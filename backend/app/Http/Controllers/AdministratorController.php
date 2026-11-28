@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Admin\StoreAdministratorRequest;
 use App\Http\Requests\Admin\UpdateAdministratorRequest;
 use App\Http\Resources\UserResource;
+use App\Models\Business;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AdministratorService;
@@ -75,6 +76,11 @@ class AdministratorController extends Controller
 
         if ($administrator->hasRole('ADMINISTRADOR_GENERAL')) {
             $data['negocio_id'] = null;
+        }
+
+        // No se puede pasar una cuenta a un negocio dado de baja.
+        if (Business::isRetiredId($data['negocio_id'] ?? null)) {
+            return $this->error(Business::RETIRED_MESSAGE, null, 422);
         }
 
         $administrator->update($data);

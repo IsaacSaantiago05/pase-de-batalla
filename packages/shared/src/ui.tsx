@@ -214,6 +214,7 @@ const statusMap: Record<string, { label: string; color: string }> = {
   INACTIVO: { label: 'Inactivo', color: '#6b7280' },
   INACTIVA: { label: 'Inactiva', color: '#6b7280' },
   SUSPENDIDO: { label: 'Suspendido', color: '#ef4444' },
+  BAJA: { label: 'Dado de baja', color: '#6b7280' },
   USADO: { label: 'Usado', color: '#10b981' },
   EXPIRADO: { label: 'Expirado', color: '#6b7280' },
   AGOTADA: { label: 'Agotada', color: '#ef4444' },

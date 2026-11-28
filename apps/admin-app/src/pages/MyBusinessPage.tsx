@@ -306,11 +306,14 @@ export function MyBusinessPage() {
             value={business?.id ?? ''}
           >
             <option value="">Elige un negocio</option>
-            {businesses.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.nombre}
-              </option>
-            ))}
+            {/* Un negocio dado de baja ya no se edita. */}
+            {businesses
+              .filter((item) => item.situacion !== 'BAJA')
+              .map((item) => (
+                <option key={item.id} value={item.id}>
+                  {`${item.nombre}${item.situacion === 'SUSPENDIDO' ? ' (suspendido)' : ''}`}
+                </option>
+              ))}
           </select>
         </div>
       )}

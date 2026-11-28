@@ -22,7 +22,7 @@ type Statistics = {
   clientes_registrados?: number
 }
 
-type Business = { id: number; nombre: string }
+type Business = { id: number; nombre: string; situacion?: string }
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: 'hoy', label: 'Hoy' },
@@ -103,8 +103,9 @@ export function StatisticsPage() {
           <select className="pb-input" id="statistics-business" onChange={(e) => setBusinessId(e.target.value)} value={businessId}>
             <option value="">Toda la plataforma</option>
             {businesses.map((business) => (
+              // Es una consulta: los suspendidos o dados de baja siguen en la lista, marcados.
               <option key={business.id} value={business.id}>
-                {business.nombre}
+                {`${business.nombre}${business.situacion === 'BAJA' ? ' (dado de baja)' : business.situacion === 'SUSPENDIDO' ? ' (suspendido)' : ''}`}
               </option>
             ))}
           </select>

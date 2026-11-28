@@ -6,6 +6,7 @@ use App\Http\Requests\Rewards\StoreRewardRequest;
 use App\Http\Requests\Rewards\UpdateRewardRequest;
 use App\Http\Requests\UploadImageRequest;
 use App\Http\Resources\RewardResource;
+use App\Models\Business;
 use App\Models\Reward;
 use App\Support\ApiResponse;
 use App\Support\MediaStorage;
@@ -24,7 +25,10 @@ class RewardController extends Controller
         $query = Reward::query()->with('business')->orderByDesc('id');
 
         if ($actor->hasRole('CLIENTE')) {
-            $query->where('estado', true)->where('cantidad_disponible', '>', 0);
+            // El cliente no ve las recompensas de un negocio suspendido o dado de baja.
+            $query->where('estado', true)
+                ->where('cantidad_disponible', '>', 0)
+                ->whereHas('business', fn ($business) => $business->where('estado', true));
             if ($request->filled('negocio_id')) {
                 $query->where('negocio_id', $request->integer('negocio_id'));
             }
@@ -71,6 +75,11 @@ class RewardController extends Controller
             unset($validated['negocio_id']);
         }
 
+        // Ni se edita la recompensa de un negocio dado de baja ni se le pasa una recompensa de otro.
+        if ($this->isRetired($reward) || Business::isRetiredId($validated['negocio_id'] ?? null)) {
+            return $this->error(Business::RETIRED_MESSAGE, null, 422);
+        }
+
         $reward->update($validated);
 
         return $this->success('Recompensa actualizada correctamente.', new RewardResource($reward->fresh()->load('business')));
@@ -81,6 +90,10 @@ class RewardController extends Controller
         $actor = $request->user();
         if ($actor->hasRole('ADMINISTRADOR_NEGOCIO') && $actor->negocio_id !== $reward->negocio_id) {
             return $this->error('No puedes modificar recompensas de otro negocio.', null, 403);
+        }
+
+        if ($this->isRetired($reward)) {
+            return $this->error(Business::RETIRED_MESSAGE, null, 422);
         }
 
         $validated = $request->validate([
@@ -103,6 +116,10 @@ class RewardController extends Controller
             return $this->error('No puedes modificar recompensas de otro negocio.', null, 403);
         }
 
+        if ($this->isRetired($reward)) {
+            return $this->error(Business::RETIRED_MESSAGE, null, 422);
+        }
+
         $previous = $reward->foto;
 
         // `foto` no es asignable en masa: solo cambia por aqui, con una imagen ya validada.
@@ -120,6 +137,10 @@ class RewardController extends Controller
             return $this->error('No puedes modificar recompensas de otro negocio.', null, 403);
         }
 
+        if ($this->isRetired($reward)) {
+            return $this->error(Business::RETIRED_MESSAGE, null, 422);
+        }
+
         $previous = $reward->foto;
         $reward->forceFill(['foto' => null])->save();
         MediaStorage::delete($previous);
@@ -132,6 +153,14 @@ class RewardController extends Controller
         $actor = $request->user();
 
         return $actor->hasRole('ADMINISTRADOR_NEGOCIO') && $actor->negocio_id !== $reward->negocio_id;
+    }
+
+    /**
+     * Las recompensas de un negocio dado de baja quedan de solo lectura.
+     */
+    private function isRetired(Reward $reward): bool
+    {
+        return (bool) $reward->business?->isRetired();
     }
 
     private function resolveBusinessId(Request $request, int|string|null $requestedBusinessId): int
@@ -152,6 +181,10 @@ class RewardController extends Controller
 
         if ($requestedBusinessId === null || (int) $requestedBusinessId <= 0) {
             throw new RuntimeException('Debes indicar un negocio para crear la recompensa.');
+        }
+
+        if (Business::isRetiredId($requestedBusinessId)) {
+            throw new RuntimeException(Business::RETIRED_MESSAGE);
         }
 
         return (int) $requestedBusinessId;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Catalog\StoreProductRequest;
 use App\Http\Requests\Catalog\UpdateProductRequest;
 use App\Http\Resources\ProductResource;
+use App\Models\Business;
 use App\Models\Product;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -75,6 +76,11 @@ class ProductController extends Controller
             return $this->error('No puedes modificar productos de otro negocio.', null, 403);
         }
 
+        // Los productos de un negocio dado de baja quedan de solo lectura.
+        if ($product->business?->isRetired()) {
+            return $this->error(Business::RETIRED_MESSAGE, null, 422);
+        }
+
         $product->update($request->validated());
 
         return $this->success('Producto actualizado correctamente.', new ProductResource($product->fresh()));
@@ -89,6 +95,10 @@ class ProductController extends Controller
         $actor = $request->user();
         if ($actor->hasRole('ADMINISTRADOR_NEGOCIO') && $actor->negocio_id !== $product->negocio_id) {
             return $this->error('No puedes modificar productos de otro negocio.', null, 403);
+        }
+
+        if ($product->business?->isRetired()) {
+            return $this->error(Business::RETIRED_MESSAGE, null, 422);
         }
 
         $validated = $request->validate([

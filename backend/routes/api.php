@@ -67,7 +67,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/{business}', [BusinessController::class, 'show']);
         Route::post('/', [BusinessController::class, 'store'])->middleware('role:ADMINISTRADOR_GENERAL');
         Route::put('/{business}', [BusinessController::class, 'update']);
+        // Suspender (estado false) o reactivar (estado true), ver el impacto antes de confirmar y dar de baja definitiva.
         Route::patch('/{business}/status', [BusinessController::class, 'updateStatus'])->middleware('role:ADMINISTRADOR_GENERAL');
+        Route::get('/{business}/impacto', [BusinessController::class, 'impact'])->middleware('role:ADMINISTRADOR_GENERAL');
+        Route::post('/{business}/baja', [BusinessController::class, 'retire'])->middleware('role:ADMINISTRADOR_GENERAL');
 
         // Perfil publico: el negocio edita el suyo y el administrador general el de cualquiera.
         Route::post('/{business}/cover', [BusinessProfileController::class, 'updateCover']);

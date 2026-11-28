@@ -21,6 +21,10 @@ class BusinessResource extends JsonResource
             'portada_url' => MediaStorage::url($this->portada),
             'enlaces' => $this->enlaces ?? [],
             'estado' => $this->estado,
+            // ACTIVO, SUSPENDIDO (se puede reactivar) o BAJA (definitiva).
+            'situacion' => $this->resource->situation(),
+            'fecha_baja' => $this->fecha_baja,
+            'motivo_baja' => $this->motivo_baja,
             'fecha_registro' => $this->fecha_registro,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

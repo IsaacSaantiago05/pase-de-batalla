@@ -47,6 +47,14 @@ class AuthService
             ]);
         }
 
+        // Los administradores de un negocio suspendido o dado de baja no entran al panel.
+        $blocked = $user->businessAccessBlockedMessage();
+        if ($blocked !== null) {
+            throw ValidationException::withMessages([
+                'correo' => [$blocked],
+            ]);
+        }
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return [$user->load('role'), $token];

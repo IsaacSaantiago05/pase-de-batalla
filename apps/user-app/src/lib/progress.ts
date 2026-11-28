@@ -49,6 +49,8 @@ export type Movement = {
   cantidad: number
   tipo: string
   motivo?: string | null
+  // Solo los ajustes manuales tienen autor; una devolucion por canje cancelado no.
+  otorgado_por?: number | null
   negocio_id: number | null
   negocio_nombre?: string | null
   fecha: string
@@ -90,8 +92,11 @@ const MOVEMENT_LABEL: Record<string, string> = {
   BONO_NIVEL: 'Bono de nivel',
 }
 
+// Devolucion de los puntos de un canje cancelado: es un ajuste que no hizo ningun administrador.
+const isRefund = (movement: Movement) => movement.tipo === 'AJUSTE' && movement.otorgado_por == null && movement.cantidad > 0
+
 export function movementLabel(movement: Movement) {
-  const label = MOVEMENT_LABEL[movement.tipo] ?? movement.tipo
+  const label = isRefund(movement) ? 'Devolución de puntos' : (MOVEMENT_LABEL[movement.tipo] ?? movement.tipo)
   if (!movement.negocio_id) return label
 
   return `${label} · ${movement.negocio_nombre ?? `Negocio #${movement.negocio_id}`}`
@@ -99,6 +104,13 @@ export function movementLabel(movement: Movement) {
 
 // El bono del pase no es de ningun negocio: en su lugar se muestra de que nivel viene
 // ("Nivel 10 · Insignia Bronce"). Va en el renglon de la fecha para no cortar el titulo.
+// Una devolucion muestra por que se cancelo el canje (por ejemplo, porque el negocio se suspendio).
 export function movementDetail(movement: Movement) {
-  return movement.tipo === 'BONO_NIVEL' ? (movement.motivo ?? null) : null
+  if (movement.tipo === 'BONO_NIVEL') return movement.motivo ?? null
+  if (!isRefund(movement) || !movement.motivo) return null
+
+  // El titulo ya dice "Devolución de puntos": aqui se quita ese inicio para no repetirlo.
+  const reason = movement.motivo.replace(/^Devolución:\s*/i, '')
+
+  return reason.charAt(0).toUpperCase() + reason.slice(1)
 }

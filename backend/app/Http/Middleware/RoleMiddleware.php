@@ -20,6 +20,16 @@ class RoleMiddleware
             ], 401);
         }
 
+        // Sesion que seguia abierta de un administrador cuyo negocio se suspendio o se dio de baja.
+        $blocked = $user->businessAccessBlockedMessage();
+        if ($blocked !== null) {
+            return response()->json([
+                'success' => false,
+                'message' => $blocked,
+                'data' => null,
+            ], 401);
+        }
+
         if (! $user->hasRole(...$roles)) {
             return response()->json([
                 'success' => false,

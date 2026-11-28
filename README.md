@@ -98,8 +98,29 @@ Negocios:
 - GET /api/businesses
 - GET /api/businesses/{business}
 - POST /api/businesses (solo ADMINISTRADOR_GENERAL)
-- PUT /api/businesses/{business}. El ADMINISTRADOR_NEGOCIO puede editar el suyo (asi cambia `descripcion`, `direccion` y `telefono` desde "Mi negocio"), pero no su `estado`. `descripcion` admite hasta 500 caracteres y `telefono` solo numeros, espacios y los signos + - ( ) . Un campo vacio borra el dato.
-- PATCH /api/businesses/{business}/status
+- PUT /api/businesses/{business}. El ADMINISTRADOR_NEGOCIO puede editar el suyo (asi cambia `descripcion`, `direccion` y `telefono` desde "Mi negocio"). `descripcion` admite hasta 500 caracteres y `telefono` solo numeros, espacios y los signos + - ( ) . Un campo vacio borra el dato. El `estado` ya no se cambia aqui: mandarlo responde 422 (403 al ADMINISTRADOR_NEGOCIO).
+- PATCH /api/businesses/{business}/status (solo ADMINISTRADOR_GENERAL): `estado: false` **suspende** el negocio y `estado: true` lo **reactiva**. La respuesta trae el negocio y, al suspender, `resumen` con lo que se hizo.
+- GET /api/businesses/{business}/impacto (solo ADMINISTRADOR_GENERAL): lo que pasaria al suspender o dar de baja, sin cambiar nada: `recompensas_activas`, `productos_activos`, `canjes_por_cancelar`, `puntos_a_devolver`, `clientes_afectados`, `qr_vigentes`, `administradores` (id, nombre, correo) y `tiene_historial`.
+- POST /api/businesses/{business}/baja (solo ADMINISTRADOR_GENERAL): **baja definitiva**. Recibe `confirmacion` (el nombre del negocio; se compara sin espacios en los extremos y sin distinguir mayusculas) y `motivo` (opcional, maximo 255). Si la confirmacion no coincide responde 422 y no cambia nada.
+
+Cada negocio trae `situacion`: `ACTIVO`, `SUSPENDIDO` o `BAJA` (ademas de `fecha_baja` y `motivo_baja`). `estado` sigue siendo `true` solo para los activos. GET /api/businesses acepta `per_page` (hasta 100) y lista al final los dados de baja.
+
+Suspender (se puede revertir). El negocio deja de operar hasta que el administrador general lo reactive:
+
+- Sus recompensas y productos dejan de verse en la app del cliente y sus recompensas no se pueden canjear ("Esta recompensa ya no está disponible.").
+- Los canjes que no habia entregado (PENDIENTE y CONFIRMADO) se cancelan y los puntos vuelven a cada cliente. La devolucion es un movimiento AJUSTE sin `otorgado_por` y con `motivo`, asi que repone el saldo sin contar como puntos ganados.
+- Sus QR vigentes se cancelan, no puede generar nuevos ni registrar ventas, y un QR suyo ya no se puede canjear.
+- Sus administradores pierden el acceso: se cierran sus sesiones y al iniciar sesion reciben "Tu negocio está suspendido. Comunícate con el administrador general." El administrador general si puede seguir editando sus datos, recompensas y productos.
+- Al reactivarlo todo vuelve a funcionar; los canjes y QR cancelados se quedan cancelados.
+
+Dar de baja (definitivo). Hace todo lo de suspender y ademas:
+
+- Desactiva para siempre sus recompensas y productos.
+- **Borra las cuentas de sus administradores de negocio**, con sus sesiones y notificaciones. Las ventas que registraron y los puntos que otorgaron se conservan sin autor (`ventas.creado_por` y `movimientos_puntos.otorgado_por` quedan en null).
+- El negocio queda marcado como `BAJA` y de solo lectura: no se puede reactivar ni editar, ni crearle recompensas, productos, administradores o QR (422 "Este negocio está dado de baja."). Su nombre queda libre para un negocio nuevo.
+- El historial (ventas, QR, movimientos y canjes) se conserva. Si el negocio no tenia ninguno, se borra por completo con sus imagenes y la respuesta lo indica con `eliminado_por_completo: true`.
+
+En ningun caso cambian los puntos ganados ni el nivel de los clientes: conservan todo lo que ganaron en ese negocio.
 
 Perfil publico del negocio (el ADMINISTRADOR_NEGOCIO edita solo el suyo; el ADMINISTRADOR_GENERAL, el de cualquiera):
 
@@ -186,7 +207,7 @@ Los QR que nadie canjeo (expirados o cancelados) se eliminan solos a los 30 dias
 
 Recompensas:
 
-- GET /api/rewards (CLIENTE: solo activas con stock / ADMIN: gestion por negocio). Cada recompensa incluye `negocio_nombre`.
+- GET /api/rewards (CLIENTE: solo activas, con stock y de negocios activos / ADMIN: gestion por negocio). Cada recompensa incluye `negocio_nombre`.
 - POST /api/rewards (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL)
 - PUT /api/rewards/{reward} (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL). Con `cantidad_disponible` (entero de 0 a 100000) el negocio repone o corrige las existencias de sus recompensas.
 - PATCH /api/rewards/{reward}/status (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL)
@@ -258,7 +279,7 @@ El flujo de recompensas permite canjear con descuento inmediato de puntos y stoc
 
 La ruta /battle-pass muestra el nivel actual y su insignia, lo que hay por reclamar (con boton por nivel y «Reclamar todo»), la proxima insignia, las 4 insignias, los proximos 10 niveles y, plegados, los niveles ya reclamados. Nunca lista los 150 niveles a la vez.
 
-Al canjear un QR, si el cliente sube de nivel se le avisa y se le lleva al pase. El inicio avisa cuando hay bonos sin reclamar, el perfil muestra la insignia junto al nivel y el historial distingue los «Bonos de nivel».
+Al canjear un QR, si el cliente sube de nivel se le avisa y se le lleva al pase. El inicio avisa cuando hay bonos sin reclamar, el perfil muestra la insignia junto al nivel y el historial distingue los «Bonos de nivel». La devolucion de un canje cancelado aparece como «Devolución de puntos», con su motivo si lo tiene (por ejemplo, que el negocio se suspendio).
 
 La ruta /island ya permite ver catalogo por nivel, desbloquear elementos y guardar posicion.
 
@@ -275,7 +296,7 @@ Rutas funcionales iniciales:
 - /redemptions
 - /history
 - /users
-- /businesses
+- /businesses (alta de negocios; suspender, reactivar y dar de baja; solo administrador general)
 - /administrators
 - /levels
 - /island-elements
@@ -287,6 +308,12 @@ Incluye proteccion de rutas por sesion y rol administrativo, mas consulta del hi
 El modulo QR de admin genera y visualiza imagen QR real (SVG) para cada codigo.
 
 En /qr el administrador de negocio arma la compra del cliente: cada toque en un producto suma una unidad, el resumen permite ajustar cantidades con + y − y un solo boton genera **un QR por toda la compra** (POST /api/sales). Al generarlo la pantalla se desplaza al codigo, que se puede cancelar mientras siga vigente. Si la compra pasa del tope de 500 puntos, el panel lo avisa y no deja generar el QR. Ya no existe la pantalla /sales: todo se hace desde /qr.
+
+En /businesses cada negocio muestra su situacion (Activo, Suspendido o Dado de baja). "Suspender" abre un dialogo con el impacto (canjes que se cancelan y puntos que se devuelven, QR que se cancelan, administradores que pierden el acceso) y "Reactivar" lo revierte. "Dar de baja" pide **doble confirmacion**: primero muestra el impacto, las cuentas que se van a borrar y lo que se conserva, con un motivo opcional; despues hay que escribir el nombre del negocio para activar el boton final. Los negocios dados de baja quedan en una seccion plegada al final, con su fecha y motivo, y ya no aparecen en los selectores para crear administradores o editar el perfil.
+
+Los dialogos usan `packages/shared/src/Dialog.tsx`, un dialogo modal accesible comun a las dos apps (elemento `<dialog>`: el foco entra al abrir y regresa al cerrar, Esc lo cierra y respeta el movimiento reducido).
+
+Si la API rechaza la sesion guardada (401: vencio, se cerro, o el negocio fue suspendido o dado de baja), el panel la borra y vuelve a /login mostrando el motivo.
 
 El modulo de recompensas/canjes permite crear recompensas y actualizar estado de canjes por negocio.
 

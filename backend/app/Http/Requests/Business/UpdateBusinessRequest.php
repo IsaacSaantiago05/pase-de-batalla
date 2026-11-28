@@ -15,14 +15,15 @@ class UpdateBusinessRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nombre' => ['sometimes', 'string', 'max:150', Rule::unique('negocios', 'nombre')->ignore($this->route('business')?->id)],
+            // El nombre de un negocio dado de baja queda libre para otro.
+            'nombre' => ['sometimes', 'string', 'max:150', Rule::unique('negocios', 'nombre')->whereNull('fecha_baja')->ignore($this->route('business')?->id)],
             // Se muestra en el perfil publico del negocio: texto corto.
             'descripcion' => ['nullable', 'string', 'max:500'],
             'direccion' => ['nullable', 'string', 'max:255'],
             // La app lo convierte en un enlace para llamar: solo caracteres de telefono.
             'telefono' => ['nullable', 'string', 'max:40', 'regex:/^[0-9+()\-.\s]{7,40}$/'],
             'correo' => ['nullable', 'email', 'max:150'],
-            'estado' => ['sometimes', 'boolean'],
+            // `estado` no va aqui: se cambia con PATCH /businesses/{id}/status (suspender o reactivar).
         ];
     }
 

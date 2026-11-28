@@ -76,6 +76,19 @@ class User extends Authenticatable
         return $this->role !== null && in_array($this->role->nombre, $roles, true);
     }
 
+    /**
+     * Para un administrador de negocio: por que no puede entrar al panel (su negocio esta suspendido
+     * o dado de baja), o null si puede. Las demas cuentas no dependen de un negocio.
+     */
+    public function businessAccessBlockedMessage(): ?string
+    {
+        if (! $this->hasRole('ADMINISTRADOR_NEGOCIO')) {
+            return null;
+        }
+
+        return $this->business?->accessBlockedMessage();
+    }
+
     public function getEmailForPasswordReset(): string
     {
         return $this->correo;

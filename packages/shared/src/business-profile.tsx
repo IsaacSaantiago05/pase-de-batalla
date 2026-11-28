@@ -17,6 +17,8 @@ export type BusinessProfile = {
   logo_url: string | null
   portada_url: string | null
   enlaces: BusinessLink[]
+  // Solo llega en el panel: ACTIVO, SUSPENDIDO o BAJA.
+  situacion?: string
 }
 
 export const MAX_BUSINESS_LINKS = 8

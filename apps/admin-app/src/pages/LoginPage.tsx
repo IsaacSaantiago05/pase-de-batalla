@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Icon, InputField, Notice } from '@shared/ui'
-import { apiPost } from '../lib/api'
+import { apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
 import { setAdminSession } from '../lib/auth'
 
 type AuthResponse = {
@@ -16,10 +16,15 @@ export function LoginPage() {
   const [password, setPassword] = useState('AdminDev1234')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  // Motivo por el que se cerro la sesion anterior (vencio, o el negocio fue suspendido), si lo hay.
+  // Se queda hasta que se intenta entrar de nuevo, aunque la pagina se recargue.
+  const [notice, setNotice] = useState(readLoginNotice)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError('')
+    setNotice('')
+    clearLoginNotice()
     setSending(true)
 
     try {
@@ -50,6 +55,7 @@ export function LoginPage() {
           <InputField autoComplete="current-password" label="Contraseña" onChange={(e) => setPassword(e.target.value)} type="password" value={password} />
         </div>
 
+        {notice && !error && <Notice tone="info">{notice}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
 
         <Button className="w-full tracking-widest" disabled={sending} type="submit">
