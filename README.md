@@ -221,16 +221,23 @@ Canjes:
 - GET /api/redemptions/my (solo CLIENTE)
 - POST /api/redemptions (solo CLIENTE)
 - GET /api/redemptions/business (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL)
-- PATCH /api/redemptions/{redemption}/status (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL)
+- PATCH /api/redemptions/{redemption}/status (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL). Recibe `estado` (CONFIRMADO, COMPLETADO o CANCELADO) y, solo al cancelar, `motivo` (opcional, maximo 255).
+
+El canje sigue un orden fijo: PENDIENTE → CONFIRMADO → COMPLETADO (entregado). Marcar como entregado un canje sin confirmar responde 422 ("Primero confirma el canje antes de marcarlo como entregado."). Se puede cancelar mientras este PENDIENTE o CONFIRMADO; COMPLETADO y CANCELADO ya no cambian. Al cancelar se repone la existencia y los puntos vuelven al cliente en ese momento (movimiento AJUSTE sin `otorgado_por`, con el motivo "Devolución: canje de «...» cancelado por {negocio}"). El motivo que escriba el administrador se guarda en `canjes.motivo_cancelacion`; si el canje se cancela porque el negocio se suspende o se da de baja, queda "El negocio se suspendió." o "El negocio se dio de baja.". Cada canje trae `motivo_cancelacion` y `negocio_nombre`.
 
 Notificaciones (cada usuario solo ve las suyas):
 
 - GET /api/notifications: las mas recientes primero, con `titulo`, `mensaje`, `leida` y `fecha`.
-- GET /api/notifications/summary: `no_leidas` y `ultima` (la mas reciente sin leer). Es la consulta que hace la campana del panel cada 20 segundos.
+- GET /api/notifications/summary: `no_leidas` y `ultima` (la mas reciente sin leer). Es la consulta que hace la campana: el panel cada 20 segundos y la app del cliente cada 30 (solo mientras esta a la vista).
 - PATCH /api/notifications/{id}/read: marca una como leida.
 - POST /api/notifications/read-all: marca todas como leidas.
 
-Hoy solo existe un aviso: cuando un cliente canjea una recompensa, se notifica a los ADMINISTRADOR_NEGOCIO activos del negocio dueño de esa recompensa (a nadie mas), con el nombre del cliente y de la recompensa. Se guardan en la tabla `notifications` (notificaciones de Laravel, canal `database`) y las de mas de 60 dias se borran con la tarea programada diaria. No son notificaciones push: el aviso aparece mientras el panel esta abierto.
+Avisos que existen (campo `tipo`):
+
+- `CANJE_NUEVO`: cuando un cliente canjea una recompensa, se notifica a los ADMINISTRADOR_NEGOCIO activos del negocio dueño de esa recompensa (a nadie mas), con el nombre del cliente y de la recompensa.
+- `CANJE_CONFIRMADO`, `CANJE_ENTREGADO` y `CANJE_CANCELADO`: se notifica al cliente dueño del canje (a nadie mas) cada vez que su canje cambia de estado. El de cancelado dice cuantos puntos se le devolvieron y el motivo si lo hay; si el canje se cancelo al suspender o dar de baja el negocio, dice que el negocio ya no esta disponible (un aviso por cada canje). Traen ademas `negocio_nombre`, `motivo` y `puntos`.
+
+Los avisos al cliente se envian cuando el cambio ya quedo guardado; si el aviso falla, el cambio de estado se conserva. Pedir el mismo estado que el canje ya tiene no avisa de nuevo. Todas se guardan en la tabla `notifications` (notificaciones de Laravel, canal `database`) y las de mas de 60 dias se borran con la tarea programada diaria. No son notificaciones push: el aviso aparece mientras el panel o la app estan abiertos.
 
 Battle Pass (solo CLIENTE):
 
@@ -266,6 +273,7 @@ Rutas funcionales iniciales:
 - /rewards
 - /rewards/:id
 - /redemptions
+- /notifications (avisos de sus canjes; la campana esta en el encabezado del inicio)
 - /history
 - /businesses
 - /businesses/:id (perfil del negocio: portada, foto de perfil y enlaces)
@@ -280,6 +288,8 @@ El flujo de recompensas permite canjear con descuento inmediato de puntos y stoc
 La ruta /battle-pass muestra el nivel actual y su insignia, lo que hay por reclamar (con boton por nivel y «Reclamar todo»), la proxima insignia, las 4 insignias, los proximos 10 niveles y, plegados, los niveles ya reclamados. Nunca lista los 150 niveles a la vez.
 
 Al canjear un QR, si el cliente sube de nivel se le avisa y se le lleva al pase. El inicio avisa cuando hay bonos sin reclamar, el perfil muestra la insignia junto al nivel y el historial distingue los «Bonos de nivel». La devolucion de un canje cancelado aparece como «Devolución de puntos», con su motivo si lo tiene (por ejemplo, que el negocio se suspendio).
+
+El cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela. Con la app abierta sube el numero de la campana del inicio, aparece un aviso emergente y suena el timbre (con vibracion en Android); el sonido se puede apagar en /notifications. Tocar un aviso, en la lista o en el emergente, lo marca como leido y lleva a /redemptions, donde un canje cancelado muestra su motivo. Con la app cerrada no llega nada: los avisos push quedan para despues del despliegue.
 
 La ruta /island ya permite ver catalogo por nivel, desbloquear elementos y guardar posicion.
 
@@ -315,7 +325,9 @@ Los dialogos usan `packages/shared/src/Dialog.tsx`, un dialogo modal accesible c
 
 Si la API rechaza la sesion guardada (401: vencio, se cerro, o el negocio fue suspendido o dado de baja), el panel la borra y vuelve a /login mostrando el motivo.
 
-El modulo de recompensas/canjes permite crear recompensas y actualizar estado de canjes por negocio.
+El modulo de recompensas/canjes permite crear recompensas y actualizar estado de canjes por negocio. En /redemptions un canje pendiente solo ofrece "Confirmar" y "Cancelar"; "Entregado" aparece hasta que esta confirmado. "Cancelar" abre un dialogo con el cliente, la recompensa, los puntos que se le devuelven y un motivo opcional que el cliente vera.
+
+El timbre, la campana, el aviso emergente y la consulta periodica de notificaciones viven en `packages/shared/src/notifications.tsx` y los usan las dos apps; cada una guarda aparte su preferencia de sonido.
 
 ## Configuracion y ejecucion
 

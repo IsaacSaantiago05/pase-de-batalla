@@ -21,6 +21,7 @@ const AboutPage = lazy(() => import('./pages/AboutPage').then((module) => ({ def
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 const HomePage = lazy(() => import('./pages/HomePage').then((module) => ({ default: module.HomePage })))
 const RewardDetailPage = lazy(() => import('./pages/RewardDetailPage').then((module) => ({ default: module.RewardDetailPage })))
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })))
 
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<LoadingState text="Cargando modulo..." />}>{children}</Suspense>
@@ -35,6 +36,7 @@ const PROTECTED = [
   { path: '/rewards', element: <RewardsPage /> },
   { path: '/rewards/:id', element: <RewardDetailPage /> },
   { path: '/redemptions', element: <RedemptionsPage /> },
+  { path: '/notifications', element: <NotificationsPage /> },
   { path: '/history', element: <HistoryPage /> },
   { path: '/businesses', element: <BusinessesPage /> },
   { path: '/businesses/:id', element: <BusinessProfilePage /> },

@@ -26,6 +26,8 @@ type Redemption = {
   recompensa_nombre: string | null
   puntos_utilizados: number
   estado: string
+  // Por que se cancelo, si el negocio lo indico (o si el negocio se suspendio o se dio de baja).
+  motivo_cancelacion?: string | null
   fecha: string
 }
 
@@ -157,8 +159,10 @@ export function RedemptionsPage() {
                   <p className="truncate font-display text-base font-bold text-white">{row.recompensa_nombre ?? 'Recompensa'}</p>
                   <p className="text-xs text-white/40">{formatDate(row.fecha)}</p>
                   <span className="mt-1 inline-block font-mono-game text-xs text-red-400">-{formatPoints(row.puntos_utilizados)} pts</span>
+                  {row.estado === 'CANCELADO' && row.motivo_cancelacion && <p className="mt-1 break-words text-xs text-white/60">Motivo: {row.motivo_cancelacion}</p>}
                 </div>
-                <StatusChip status={row.estado} />
+                {/* El estado COMPLETADO se muestra como "Entregado", igual que el aviso que recibe el cliente. */}
+                <StatusChip label={row.estado === 'COMPLETADO' ? 'Entregado' : undefined} status={row.estado} />
               </div>
             )
           })}

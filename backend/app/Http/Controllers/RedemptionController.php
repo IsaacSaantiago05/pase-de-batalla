@@ -30,7 +30,7 @@ class RedemptionController extends Controller
     public function myHistory(Request $request): JsonResponse
     {
         $rows = Redemption::query()
-            ->with(['reward'])
+            ->with(['reward.business:id,nombre'])
             ->where('usuario_id', $request->user()->id)
             ->orderByDesc('id')
             ->paginate(20);
@@ -43,7 +43,7 @@ class RedemptionController extends Controller
         $actor = $request->user();
 
         $query = Redemption::query()
-            ->with(['reward', 'user'])
+            ->with(['reward.business:id,nombre', 'user'])
             ->orderByDesc('id');
 
         if ($actor->hasRole('ADMINISTRADOR_NEGOCIO')) {
@@ -85,6 +85,7 @@ class RedemptionController extends Controller
                 $request->user(),
                 $redemption->id,
                 $validated['estado'],
+                $validated['motivo'] ?? null,
             );
         } catch (AuthorizationException $exception) {
             return $this->error($exception->getMessage(), null, 403);

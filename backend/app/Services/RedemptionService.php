@@ -7,6 +7,7 @@ use App\Models\PointMovement;
 use App\Models\Redemption;
 use App\Models\Reward;
 use App\Models\User;
+use App\Notifications\RedemptionStatusChanged;
 use App\Notifications\RewardRedeemed;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -109,15 +110,25 @@ class RedemptionService
                 'fecha' => now(),
             ]);
 
-            return $redemption->load(['reward', 'user']);
+            return $redemption->load(['reward.business', 'user']);
         });
     }
 
-    public function updateStatus(User $actor, int $redemptionId, string $newStatus): Redemption
+    /**
+     * Orden fijo del canje: PENDIENTE → CONFIRMADO → COMPLETADO (entregado). Se puede cancelar mientras no
+     * se haya entregado. `$reason` es el motivo opcional de la cancelacion, que vera el cliente.
+     */
+    public function updateStatus(User $actor, int $redemptionId, string $newStatus, ?string $reason = null): Redemption
     {
-        return DB::transaction(function () use ($actor, $redemptionId, $newStatus) {
+        $reason = trim((string) $reason) === '' ? null : trim((string) $reason);
+
+        if ($reason !== null && $newStatus !== 'CANCELADO') {
+            throw new RuntimeException('El motivo solo se puede indicar al cancelar un canje.');
+        }
+
+        return DB::transaction(function () use ($actor, $redemptionId, $newStatus, $reason) {
             $redemption = Redemption::query()
-                ->with('reward')
+                ->with('reward.business')
                 ->lockForUpdate()
                 ->find($redemptionId);
 
@@ -133,8 +144,13 @@ class RedemptionService
                 throw new AuthorizationException('No puedes gestionar canjes de otro negocio.');
             }
 
+            // Mismo estado que ya tiene: no cambia nada ni se avisa otra vez.
             if ($redemption->estado === $newStatus) {
-                return $redemption->load(['reward', 'user']);
+                return $redemption->load(['reward.business', 'user']);
+            }
+
+            if ($redemption->estado === 'PENDIENTE' && $newStatus === 'COMPLETADO') {
+                throw new RuntimeException('Primero confirma el canje antes de marcarlo como entregado.');
             }
 
             if (! $this->isValidTransition($redemption->estado, $newStatus)) {
@@ -142,14 +158,48 @@ class RedemptionService
             }
 
             if ($newStatus === 'CANCELADO') {
-                $this->cancelAndRefund($redemption);
+                $this->cancelAndRefund($redemption, $this->manualRefundReason($redemption, $reason), $reason);
             } else {
                 $redemption->update([
                     'estado' => $newStatus,
                 ]);
             }
 
-            return $redemption->fresh()->load(['reward', 'user']);
+            $this->notifyClientAfterCommit($redemption);
+
+            return $redemption->fresh()->load(['reward.business', 'user']);
+        });
+    }
+
+    /**
+     * Motivo de la devolucion cuando el negocio (o el administrador general) cancela el canje a mano.
+     * Queda en el historial de puntos del cliente; se recorta para que siempre quepa en su columna (255).
+     */
+    private function manualRefundReason(Redemption $redemption, ?string $reason): string
+    {
+        $text = sprintf(
+            'Devolución: canje de «%s» cancelado por %s',
+            Str::limit((string) $redemption->reward?->nombre, 80),
+            Str::limit((string) ($redemption->reward?->business?->nombre ?? 'el negocio'), 80),
+        );
+
+        return Str::limit($reason === null ? $text : $text.': '.$reason, 252);
+    }
+
+    /**
+     * Avisa al cliente dueño del canje de su nuevo estado. Se envia cuando la transaccion ya termino bien
+     * (tambien la de suspender o dar de baja el negocio) y, si el aviso falla, el cambio de estado se queda.
+     */
+    private function notifyClientAfterCommit(Redemption $redemption, bool $businessUnavailable = false): void
+    {
+        $redemptionId = $redemption->id;
+
+        DB::afterCommit(function () use ($redemptionId, $businessUnavailable): void {
+            rescue(function () use ($redemptionId, $businessUnavailable): void {
+                $current = Redemption::query()->with(['reward.business', 'user'])->find($redemptionId);
+
+                $current?->user?->notify(new RedemptionStatusChanged($current, $businessUnavailable));
+            });
         });
     }
 
@@ -172,12 +222,16 @@ class RedemptionService
 
             foreach ($redemptions as $redemption) {
                 // Los nombres se recortan para que el motivo siempre quepa en su columna (255).
-                $this->cancelAndRefund($redemption, sprintf(
+                $refundReason = sprintf(
                     'Devolución: canje de «%s» cancelado porque %s %s',
                     Str::limit((string) $redemption->reward?->nombre, 80),
                     Str::limit($business->nombre, 80),
                     $cause,
-                ));
+                );
+
+                // En el canje queda "El negocio se suspendió." o "El negocio se dio de baja."
+                $this->cancelAndRefund($redemption, $refundReason, 'El negocio '.$cause.'.');
+                $this->notifyClientAfterCommit($redemption, true);
             }
 
             return [
@@ -191,11 +245,15 @@ class RedemptionService
     /**
      * Cancela un canje sin entregar: repone la existencia y devuelve los puntos.
      * La devolucion es un AJUSTE sin `otorgado_por`: repone el saldo pero no cuenta como puntos ganados.
+     *
+     * @param  string|null  $refundReason  Motivo de la devolucion, para el historial de puntos del cliente.
+     * @param  string|null  $cancellationReason  Por que se cancelo, guardado en el canje.
      */
-    private function cancelAndRefund(Redemption $redemption, ?string $reason = null): void
+    private function cancelAndRefund(Redemption $redemption, ?string $refundReason = null, ?string $cancellationReason = null): void
     {
         $redemption->update([
             'estado' => 'CANCELADO',
+            'motivo_cancelacion' => $cancellationReason,
         ]);
 
         $lockedReward = Reward::query()->lockForUpdate()->findOrFail($redemption->recompensa_id);
@@ -209,7 +267,7 @@ class RedemptionService
             'qr_id' => null,
             'cantidad' => (int) $redemption->puntos_utilizados,
             'tipo' => 'AJUSTE',
-            'motivo' => $reason,
+            'motivo' => $refundReason,
             'fecha' => now(),
         ]);
     }
@@ -217,7 +275,8 @@ class RedemptionService
     private function isValidTransition(string $currentStatus, string $nextStatus): bool
     {
         $map = [
-            'PENDIENTE' => ['CONFIRMADO', 'COMPLETADO', 'CANCELADO'],
+            // Para entregar hay que confirmar antes.
+            'PENDIENTE' => ['CONFIRMADO', 'CANCELADO'],
             'CONFIRMADO' => ['COMPLETADO', 'CANCELADO'],
             'COMPLETADO' => [],
             'CANCELADO' => [],
