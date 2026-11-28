@@ -6,6 +6,7 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
+use App\Models\Business;
 use App\Models\PointMovement;
 use App\Models\QrCode;
 use App\Models\User;
@@ -20,6 +21,8 @@ use RuntimeException;
 class QrService
 {
     private const QR_LIFETIME_SECONDS = 30;
+
+    public const BUSINESS_UNAVAILABLE_MESSAGE = 'Este negocio ya no está disponible; el QR no se puede canjear.';
 
     /**
      * @param  array<int, string>  $statuses  Estados reales a incluir; vacio = todos.
@@ -75,6 +78,12 @@ class QrService
     {
         $resolvedBusinessId = $this->resolveBusinessId($actor, $businessId);
 
+        // Un negocio suspendido o dado de baja no genera QR, ni desde sus productos ni por puntos libres.
+        $blocked = Business::query()->find($resolvedBusinessId)?->operationBlockedMessage();
+        if ($blocked !== null) {
+            throw new RuntimeException($blocked);
+        }
+
         return QrCode::query()->create([
             'negocio_id' => $resolvedBusinessId,
             'venta_id' => $saleId,
@@ -123,6 +132,12 @@ class QrService
 
             if ($qrCode->estado === 'UTILIZADO') {
                 throw new RuntimeException('El código QR ya fue utilizado.');
+            }
+
+            // Los QR de un negocio suspendido o dado de baja ya no dan puntos (al suspenderlo se cancelan
+            // los vigentes; esto cubre cualquiera que hubiera quedado).
+            if (! $qrCode->business?->estado) {
+                throw new RuntimeException(self::BUSINESS_UNAVAILABLE_MESSAGE);
             }
 
             if ($qrCode->estado === 'CANCELADO') {

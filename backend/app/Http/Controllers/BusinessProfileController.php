@@ -41,7 +41,7 @@ class BusinessProfileController extends Controller
 
     public function updateLinks(UpdateBusinessLinksRequest $request, Business $business): JsonResponse
     {
-        if ($denied = $this->denyIfForeign($request, $business)) {
+        if ($denied = $this->deny($request, $business)) {
             return $denied;
         }
 
@@ -58,7 +58,7 @@ class BusinessProfileController extends Controller
 
     private function replaceImage(UploadImageRequest $request, Business $business, string $column, string $message): JsonResponse
     {
-        if ($denied = $this->denyIfForeign($request, $business)) {
+        if ($denied = $this->deny($request, $business)) {
             return $denied;
         }
 
@@ -73,7 +73,7 @@ class BusinessProfileController extends Controller
 
     private function removeImage(Request $request, Business $business, string $column, string $message): JsonResponse
     {
-        if ($denied = $this->denyIfForeign($request, $business)) {
+        if ($denied = $this->deny($request, $business)) {
             return $denied;
         }
 
@@ -84,10 +84,15 @@ class BusinessProfileController extends Controller
         return $this->success($message, new BusinessResource($business->fresh()));
     }
 
-    private function denyIfForeign(Request $request, Business $business): ?JsonResponse
+    private function deny(Request $request, Business $business): ?JsonResponse
     {
         if ($request->user()->hasRole('ADMINISTRADOR_NEGOCIO') && $request->user()->negocio_id !== $business->id) {
             return $this->error('No tienes permiso para modificar este negocio.', null, 403);
+        }
+
+        // Un negocio dado de baja queda de solo lectura.
+        if ($business->isRetired()) {
+            return $this->error(Business::RETIRED_MESSAGE, null, 422);
         }
 
         return null;

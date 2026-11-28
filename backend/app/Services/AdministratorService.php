@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Business;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,11 @@ class AdministratorService
 
         if ($payload['rol'] === 'ADMINISTRADOR_GENERAL') {
             $payload['negocio_id'] = null;
+        }
+
+        // A un negocio dado de baja ya no se le crean cuentas.
+        if (Business::isRetiredId($payload['negocio_id'] ?? null)) {
+            throw new InvalidArgumentException(Business::RETIRED_MESSAGE);
         }
 
         return DB::transaction(function () use ($payload, $role) {

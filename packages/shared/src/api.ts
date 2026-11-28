@@ -29,7 +29,13 @@ export type ApiClient = {
   apiUpload<T>(path: string, form: FormData): Promise<ApiEnvelope<T>>
 }
 
-export function createApiClient(baseUrl: string, getToken: () => string | null | undefined): ApiClient {
+type ApiClientOptions = {
+  // La API respondio 401 a una peticion que llevaba token: la sesion guardada ya no sirve.
+  // Recibe el mensaje de la API, si lo dio.
+  onUnauthorized?: (message: string | null) => void
+}
+
+export function createApiClient(baseUrl: string, getToken: () => string | null | undefined, options: ApiClientOptions = {}): ApiClient {
   async function request<T>(path: string, init?: RequestInit): Promise<ApiEnvelope<T>> {
     const token = getToken()
 
@@ -50,6 +56,10 @@ export function createApiClient(baseUrl: string, getToken: () => string | null |
       body = (await response.json()) as ApiEnvelope<T>
     } catch {
       body = null
+    }
+
+    if (response.status === 401 && token) {
+      options.onUnauthorized?.(body?.message ?? null)
     }
 
     if (!response.ok || body === null) {

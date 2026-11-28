@@ -15,7 +15,8 @@ class StoreBusinessRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nombre' => ['required', 'string', 'max:150', Rule::unique('negocios', 'nombre')],
+            // El nombre de un negocio dado de baja queda libre para otro.
+            'nombre' => ['required', 'string', 'max:150', Rule::unique('negocios', 'nombre')->whereNull('fecha_baja')],
             // Se muestra en el perfil publico del negocio: texto corto.
             'descripcion' => ['nullable', 'string', 'max:500'],
             'direccion' => ['nullable', 'string', 'max:255'],

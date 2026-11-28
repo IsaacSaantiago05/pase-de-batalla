@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Resources\UserResource;
+use App\Models\Business;
 use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
@@ -87,6 +88,11 @@ class UserController extends Controller
         $restrictedFields = ['rol_id', 'negocio_id', 'password'];
         if ($request->user()->hasRole('ADMINISTRADOR_NEGOCIO') && array_intersect($restrictedFields, array_keys($data)) !== []) {
             return $this->error('No puedes modificar rol, negocio ni contraseña de un usuario.', null, 403);
+        }
+
+        // No se puede asignar una cuenta a un negocio dado de baja.
+        if (Business::isRetiredId($data['negocio_id'] ?? null)) {
+            return $this->error(Business::RETIRED_MESSAGE, null, 422);
         }
 
         $user->update($data);

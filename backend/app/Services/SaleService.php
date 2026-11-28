@@ -40,6 +40,12 @@ class SaleService
             throw new RuntimeException('El administrador no tiene negocio asignado.');
         }
 
+        // Un negocio suspendido o dado de baja no registra ventas.
+        $blocked = $actor->business?->operationBlockedMessage();
+        if ($blocked !== null) {
+            throw new RuntimeException($blocked);
+        }
+
         $quantities = [];
         foreach ($items as $item) {
             $productId = (int) $item['producto_id'];

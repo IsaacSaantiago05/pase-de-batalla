@@ -16,7 +16,11 @@ type Client = {
 type Business = {
   id: number
   nombre: string
+  situacion?: string
 }
+
+// Es una consulta: los negocios suspendidos o dados de baja siguen en la lista, marcados.
+const situationLabel: Record<string, string> = { SUSPENDIDO: ' (suspendido)', BAJA: ' (dado de baja)' }
 
 export function BusinessClientsPage() {
   const isGeneral = getAdminSession()?.role === 'ADMINISTRADOR_GENERAL'
@@ -59,7 +63,7 @@ export function BusinessClientsPage() {
             <option value="">Elige un negocio</option>
             {businesses.map((business) => (
               <option key={business.id} value={business.id}>
-                {business.nombre}
+                {`${business.nombre}${situationLabel[business.situacion ?? ''] ?? ''}`}
               </option>
             ))}
           </select>

@@ -41,7 +41,8 @@ function MovementRow({ item }: { item: Movement }) {
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-white">{movementLabel(item)}</p>
-        {detail && <p className="truncate text-xs text-white/60">{detail}</p>}
+        {/* Hasta dos renglones: el motivo de una devolucion es mas largo que el de un bono. */}
+        {detail && <p className="line-clamp-2 text-xs text-white/60">{detail}</p>}
         <p className="text-xs text-white/40">{formatDate(item.fecha, true)}</p>
       </div>
       <span className="shrink-0 font-mono-game text-sm font-bold" style={{ color }}>

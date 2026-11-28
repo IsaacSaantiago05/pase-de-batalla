@@ -24,6 +24,7 @@ type ListResponse = {
 type Business = {
   id: number
   nombre: string
+  situacion?: string
 }
 
 type BusinessList = {
@@ -138,11 +139,14 @@ export function AdministratorsPage() {
             <FieldLabel htmlFor="admin-business">Negocio</FieldLabel>
             <select className="pb-input" id="admin-business" onChange={(e) => setNegocioId(e.target.value)} value={negocioId}>
               <option value="">Selecciona negocio</option>
-              {businesses.map((business) => (
-                <option key={business.id} value={business.id}>
-                  {business.nombre}
-                </option>
-              ))}
+              {/* A un negocio dado de baja ya no se le crean cuentas. */}
+              {businesses
+                .filter((business) => business.situacion !== 'BAJA')
+                .map((business) => (
+                  <option key={business.id} value={business.id}>
+                    {`${business.nombre}${business.situacion === 'SUSPENDIDO' ? ' (suspendido)' : ''}`}
+                  </option>
+                ))}
             </select>
           </div>
         </div>
