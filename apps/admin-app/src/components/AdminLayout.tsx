@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { shade } from '@shared/colors'
 import { ScreenHeader } from '@shared/ui'
 import { NotificationsProvider } from '../lib/notifications'
 
@@ -8,7 +9,7 @@ export function AdminLayout() {
   const { pathname } = useLocation()
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col md:max-w-3xl lg:max-w-5xl" style={{ background: '#080c18', boxShadow: '0 0 0 1px rgba(255,255,255,0.04), 0 32px 80px rgba(0,0,0,0.8)' }}>
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col md:max-w-3xl lg:max-w-5xl" style={{ background: 'var(--pb-bg)', boxShadow: `0 0 0 1px var(--pb-veil-4), 0 32px 80px ${shade(0.8)}` }}>
       {/* Vigila las notificaciones del negocio y muestra el aviso emergente en cualquier pantalla. */}
       <NotificationsProvider>
         <div className="flex flex-1 flex-col anim-fade-up" key={pathname}>
@@ -34,7 +35,7 @@ export function useGoBack(fallback = '/dashboard') {
 export function AdminPage({
   title,
   children,
-  background = 'linear-gradient(180deg, #080c18 0%, #040d1e 100%)',
+  background = 'linear-gradient(180deg, var(--pb-bg) 0%, var(--pb-bg-deep) 100%)',
 }: {
   title: string
   children: ReactNode
@@ -54,7 +55,7 @@ export function AdminPage({
 export function TableCard({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <div className="pb-card rounded-2xl p-4">
-      {title && <p className="mb-3 font-display text-xs font-bold uppercase tracking-widest text-white/50">{title}</p>}
+      {title && <p className="mb-3 font-display text-xs font-bold uppercase tracking-widest text-ink-50">{title}</p>}
       <div className="overflow-x-auto">{children}</div>
     </div>
   )

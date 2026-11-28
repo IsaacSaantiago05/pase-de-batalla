@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { alpha, dual } from '@shared/colors'
+import { ThemeSelector } from '@shared/ThemeSelector'
 import { ChevronRight, GlowButton, Icon, InputField, Notice, ScreenHeader, formatDate, formatPoints } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
@@ -118,17 +120,17 @@ export function ProfilePage() {
 
       <div className="pb-6">
         <div className="mb-5 px-5">
-          <div className="flex flex-col items-center gap-3 rounded-3xl p-6" style={{ background: 'linear-gradient(135deg, #0d1424, #1a2235)', border: '1px solid rgba(255,255,255,0.07)' }}>
+          <div className="flex flex-col items-center gap-3 rounded-3xl p-6" style={{ background: 'linear-gradient(135deg, var(--pb-navy-2), var(--pb-card-1))', border: '1px solid var(--pb-veil-7)', boxShadow: 'var(--pb-card-lift)' }}>
             <ProfilePhoto
               fotoUrl={profile?.foto_url ?? null}
               onChange={(foto_url) => setProfile((current) => (current ? { ...current, foto_url } : current))}
             />
             <div className="text-center">
-              <p className="font-display text-2xl font-bold uppercase tracking-widest text-white">{profile?.nombre ?? '-'}</p>
+              <p className="font-display text-2xl font-bold uppercase tracking-widest text-ink">{profile?.nombre ?? '-'}</p>
               <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
                 <span
                   className="inline-block rounded-full px-3 py-1 font-display text-xs font-bold"
-                  style={{ background: 'rgba(245,158,11,0.18)', color: '#fcd34d', border: '1px solid rgba(245,158,11,0.3)' }}
+                  style={{ background: alpha('var(--pb-gold)', 18), color: 'var(--pb-gold-hi)', border: `1px solid ${alpha('var(--pb-gold)', 30)}` }}
                 >
                   NV. {info.level}
                 </span>
@@ -139,15 +141,15 @@ export function ProfilePage() {
 
             <div className="mt-1 flex gap-6">
               {[
-                { value: balance === null ? '-' : formatPoints(balance), label: 'Puntos', color: 'text-yellow-400' },
-                { value: String(info.level), label: 'Nivel', color: 'text-purple-400' },
-                { value: redemptions === null ? '-' : String(redemptions), label: 'Canjes', color: 'text-emerald-400' },
+                { value: balance === null ? '-' : formatPoints(balance), label: 'Puntos', color: 'text-yellow' },
+                { value: String(info.level), label: 'Nivel', color: 'text-purple-hi' },
+                { value: redemptions === null ? '-' : String(redemptions), label: 'Canjes', color: 'text-green-hi' },
               ].map((stat, i) => (
                 <div className="flex gap-6" key={stat.label}>
-                  {i > 0 && <div className="w-px" style={{ background: 'rgba(255,255,255,0.08)' }} />}
+                  {i > 0 && <div className="w-px" style={{ background: 'var(--pb-veil-8)' }} />}
                   <div className="text-center">
                     <p className={`font-mono-game text-xl font-bold ${stat.color}`}>{stat.value}</p>
-                    <p className="font-display text-xs uppercase tracking-wide text-white/40">{stat.label}</p>
+                    <p className="font-display text-xs uppercase tracking-wide text-ink-40">{stat.label}</p>
                   </div>
                 </div>
               ))}
@@ -156,7 +158,7 @@ export function ProfilePage() {
         </div>
 
         <div className="mb-5 px-5">
-          <div className="overflow-hidden rounded-2xl" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div className="overflow-hidden rounded-2xl" style={{ border: '1px solid var(--pb-veil-6)', boxShadow: 'var(--pb-soft-lift)' }}>
             {[
               { label: 'Nombre', value: profile?.nombre ?? '-' },
               { label: 'Correo', value: profile?.correo ?? '-' },
@@ -165,10 +167,10 @@ export function ProfilePage() {
               <div
                 className="flex items-center justify-between gap-3 px-4 py-3"
                 key={item.label}
-                style={{ background: i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.015)', borderBottom: i < 2 ? '1px solid rgba(255,255,255,0.04)' : 'none' }}
+                style={{ background: i % 2 === 0 ? dual('rgba(255,255,255,0.03)', '#ffffff') : dual('rgba(255,255,255,0.015)', '#f8fafd'), borderBottom: i < 2 ? '1px solid var(--pb-veil-4)' : 'none' }}
               >
-                <span className="font-display text-xs font-bold uppercase tracking-wider text-white/40">{item.label}</span>
-                <span className="truncate text-sm font-semibold text-white">{item.value}</span>
+                <span className="font-display text-xs font-bold uppercase tracking-wider text-ink-40">{item.label}</span>
+                <span className="truncate text-sm font-semibold text-ink">{item.value}</span>
               </div>
             ))}
           </div>
@@ -185,7 +187,7 @@ export function ProfilePage() {
               <div key={item.label}>
                 <button className="pb-soft flex w-full items-center gap-3 rounded-xl px-4 py-3.5 text-left transition-all active:scale-[0.98]" onClick={item.action} type="button">
                   <Icon className="w-7 text-xl" name={item.icon} />
-                  <span className="flex-1 text-sm font-semibold text-white">{item.label}</span>
+                  <span className="flex-1 text-sm font-semibold text-ink">{item.label}</span>
                   <span className={`transition-transform ${item.open ? 'rotate-90' : ''}`}>
                     <ChevronRight size={14} />
                   </span>
@@ -235,6 +237,9 @@ export function ProfilePage() {
               </div>
             ))}
 
+            {/* Tema claro u oscuro: se guarda en este telefono. */}
+            <ThemeSelector className="mt-2" />
+
             <button
               className="mt-2 flex items-center gap-3 rounded-xl px-4 py-3.5 text-left transition-all active:scale-[0.98]"
               onClick={() => {
@@ -245,7 +250,7 @@ export function ProfilePage() {
               type="button"
             >
               <Icon className="w-7 text-xl" name="logout" />
-              <span className="flex-1 text-sm font-bold text-red-400">Cerrar sesión</span>
+              <span className="flex-1 text-sm font-bold text-red-hi">Cerrar sesión</span>
             </button>
           </div>
         </div>

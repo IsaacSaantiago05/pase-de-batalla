@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { ApiError } from '@shared/api'
 import { PasswordRequirements } from '@shared/PasswordRequirements'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
+import { ThemeSelector } from '@shared/ThemeSelector'
 import { Button, Icon, InputField, Notice, SectionTitle } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { apiGet, apiPut } from '../lib/api'
@@ -86,18 +87,22 @@ export function AccountPage() {
     <AdminPage title="MI CUENTA">
       {me && (
         <div className="pb-card flex items-center gap-3 rounded-2xl p-5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl" style={{ background: 'var(--pb-veil-5)', border: '1px solid var(--pb-veil-8)' }}>
             <Icon name="user" />
           </div>
           <div className="min-w-0">
-            <p className="truncate font-display text-base font-bold text-white">{me.nombre}</p>
-            <p className="truncate text-sm text-white/50">{me.correo}</p>
-            <p className="mt-0.5 text-xs text-white/40">{ROLE_LABEL[me.rol] ?? me.rol}</p>
+            <p className="truncate font-display text-base font-bold text-ink">{me.nombre}</p>
+            <p className="truncate text-sm text-ink-50">{me.correo}</p>
+            <p className="mt-0.5 text-xs text-ink-40">{ROLE_LABEL[me.rol] ?? me.rol}</p>
           </div>
         </div>
       )}
 
-      <SectionTitle className="text-white/40">Cambiar contraseña</SectionTitle>
+      {/* Tema claro u oscuro del panel: se guarda en este navegador. */}
+      <SectionTitle className="text-ink-40">Apariencia</SectionTitle>
+      <ThemeSelector />
+
+      <SectionTitle className="text-ink-40">Cambiar contraseña</SectionTitle>
       <form className="pb-card flex flex-col gap-3 rounded-2xl p-5" noValidate onSubmit={onSubmit}>
         <InputField
           autoComplete="current-password"
@@ -126,7 +131,7 @@ export function AccountPage() {
           />
         </div>
         <PasswordRequirements value={nueva} />
-        <p className="text-xs text-white/40">
+        <p className="text-xs text-ink-40">
           Si recibiste una contraseña temporal, cámbiala aquí por una que solo tú conozcas.
         </p>
         <Button className="w-full tracking-widest" disabled={saving} type="submit">

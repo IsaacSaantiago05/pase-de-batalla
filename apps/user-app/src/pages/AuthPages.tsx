@@ -102,9 +102,9 @@ function AuthShell({ icon, title, subtitle, children }: { icon: IconName; title:
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-6 pb-8 pt-4">
         <div className="flex flex-col items-center gap-2 pt-2">
-          <Icon className="text-6xl" color="#fbbf24" name={icon} style={{ filter: 'drop-shadow(0 0 16px rgba(245,158,11,0.35))' }} />
+          <Icon className="text-6xl" color="var(--pb-icon-amber)" name={icon} style={{ filter: 'drop-shadow(0 0 16px rgba(245,158,11,0.35))' }} />
           <h1 className="pb-text-gold text-center font-display text-3xl font-bold uppercase tracking-widest">{title}</h1>
-          <p className="text-sm text-white/60">{subtitle}</p>
+          <p className="text-sm text-ink-60">{subtitle}</p>
         </div>
         {children}
       </div>
@@ -178,7 +178,7 @@ export function LoginPage() {
             type="password"
             value={password}
           />
-          <Link className="inline-flex min-h-11 items-center self-end text-sm font-semibold" style={{ color: '#f59e0b' }} to="/forgot-password">
+          <Link className="inline-flex min-h-11 items-center self-end text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/forgot-password">
             ¿Olvidaste tu contraseña?
           </Link>
         </div>
@@ -300,9 +300,9 @@ export function RegisterPage() {
           />
         </div>
 
-        <div className="rounded-xl p-3 text-xs leading-relaxed text-white/60" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-          Al crear una cuenta aceptas nuestros <span style={{ color: '#f59e0b' }}>Términos y Condiciones</span> y{' '}
-          <span style={{ color: '#f59e0b' }}>Política de Privacidad</span>.
+        <div className="rounded-xl p-3 text-xs leading-relaxed text-ink-60" style={{ background: 'var(--pb-veil-3)', border: '1px solid var(--pb-veil-6)' }}>
+          Al crear una cuenta aceptas nuestros <span style={{ color: 'var(--pb-gold-ink)' }}>Términos y Condiciones</span> y{' '}
+          <span style={{ color: 'var(--pb-gold-ink)' }}>Política de Privacidad</span>.
         </div>
 
         {error && <Notice tone="error">{error}</Notice>}
@@ -311,7 +311,7 @@ export function RegisterPage() {
           {sending ? 'CREANDO...' : 'CREAR CUENTA'}
         </GlowButton>
 
-        <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: '#f59e0b' }} to="/login">
+        <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/login">
           Ya tengo una cuenta
         </Link>
       </form>
@@ -346,7 +346,7 @@ export function ForgotPasswordPage() {
         <GlowButton className="w-full tracking-widest" type="submit">
           ENVIAR
         </GlowButton>
-        <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: '#f59e0b' }} to="/login">
+        <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/login">
           Volver a iniciar sesión
         </Link>
       </form>
@@ -417,7 +417,7 @@ export function ResetPasswordPage() {
         <GlowButton className="w-full tracking-widest" type="submit">
           GUARDAR CONTRASEÑA
         </GlowButton>
-        <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: '#f59e0b' }} to="/login">
+        <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/login">
           Volver a iniciar sesión
         </Link>
       </form>

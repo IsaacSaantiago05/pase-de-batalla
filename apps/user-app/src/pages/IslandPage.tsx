@@ -1113,7 +1113,8 @@ export function IslandPage() {
   ]
 
   return (
-    <Page>
+    // La isla es una escena de juego: se ve siempre con el tema oscuro.
+    <Page theme="dark">
       <ScreenHeader onBack={goBack} title="PERSONALIZAR ISLA" />
 
       <div className="mb-3 px-5">
@@ -1131,7 +1132,7 @@ export function IslandPage() {
           <section className="pb-card rounded-2xl p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <SectionTitle>Vista del terreno</SectionTitle>
-              <p className="font-mono-game text-xs text-white/40">
+              <p className="font-mono-game text-xs text-ink-40">
                 Editables: {draggableItems.length} · Guardados: {serverPlacedCount}
               </p>
             </div>
@@ -1159,9 +1160,9 @@ export function IslandPage() {
               >
                 AUTOGUARDADO {autoSaveEnabled ? 'ON' : 'OFF'}
               </ChipButton>
-              <label className="flex items-center gap-1 text-xs text-white/50">
+              <label className="flex items-center gap-1 text-xs text-ink-50">
                 Intervalo
-                <select className="rounded-lg px-2 py-1 text-xs text-white" onChange={(event) => setAutoSaveSeconds(Number(event.target.value))} style={selectStyle} value={autoSaveSeconds}>
+                <select className="rounded-lg px-2 py-1 text-xs text-ink" onChange={(event) => setAutoSaveSeconds(Number(event.target.value))} style={selectStyle} value={autoSaveSeconds}>
                   {AUTOSAVE_INTERVAL_OPTIONS.map((seconds) => (
                     <option key={seconds} value={seconds}>
                       {seconds}s
@@ -1178,9 +1179,9 @@ export function IslandPage() {
               <ChipButton onClick={() => setAvoidOverlap((current) => !current)} tone={avoidOverlap ? 'purple' : 'neutral'}>
                 COLISIONES {avoidOverlap ? 'ON' : 'OFF'}
               </ChipButton>
-              <label className="flex items-center gap-1 text-xs text-white/50">
+              <label className="flex items-center gap-1 text-xs text-ink-50">
                 Paso
-                <select className="rounded-lg px-2 py-1 text-xs text-white" onChange={(event) => setGridStep(Number(event.target.value))} style={selectStyle} value={gridStep}>
+                <select className="rounded-lg px-2 py-1 text-xs text-ink" onChange={(event) => setGridStep(Number(event.target.value))} style={selectStyle} value={gridStep}>
                   {GRID_STEP_OPTIONS.map((step) => (
                     <option key={step} value={step}>
                       {step}
@@ -1193,7 +1194,7 @@ export function IslandPage() {
                 <ChipButton aria-label="Alejar" onClick={() => handleZoomButtons(-0.2)}>
                   −
                 </ChipButton>
-                <span className="min-w-16 text-center font-mono-game text-xs text-white/50">{mapZoom.toFixed(1)}x</span>
+                <span className="min-w-16 text-center font-mono-game text-xs text-ink-50">{mapZoom.toFixed(1)}x</span>
                 <ChipButton aria-label="Acercar" onClick={() => handleZoomButtons(0.2)}>
                   +
                 </ChipButton>
@@ -1201,16 +1202,16 @@ export function IslandPage() {
               </div>
             </div>
 
-            <p className="mt-2 text-xs text-white/40">
+            <p className="mt-2 text-xs text-ink-40">
               {panMode
                 ? 'Arrastra el fondo para mover la cámara. Usa la rueda para acercar.'
                 : `Arrastra los elementos para moverlos. ${avoidOverlap ? 'Si chocan, se busca una posición libre cercana.' : 'Se permite encimar elementos.'}`}
             </p>
-            {autoSaveEnabled && <p className="mt-1 text-xs text-purple-400">Autoguardado cada {autoSaveSeconds} segundos.</p>}
-            {autoSaveStatus && <p className="mt-1 text-xs text-white/50">{autoSaveStatus}</p>}
+            {autoSaveEnabled && <p className="mt-1 text-xs text-purple-hi">Autoguardado cada {autoSaveSeconds} segundos.</p>}
+            {autoSaveStatus && <p className="mt-1 text-xs text-ink-50">{autoSaveStatus}</p>}
 
             {draggableItems.length === 0 ? (
-              <p className="mt-3 text-sm text-white/40">Desbloquea elementos para colocarlos en el terreno.</p>
+              <p className="mt-3 text-sm text-ink-40">Desbloquea elementos para colocarlos en el terreno.</p>
             ) : (
               <div
                 className="relative mt-3 h-72 touch-none overflow-hidden rounded-2xl"
@@ -1222,8 +1223,8 @@ export function IslandPage() {
                 ref={mapRef}
                 style={{ background: 'radial-gradient(ellipse 80% 70% at 50% 55%, #16a34a 0%, #15803d 45%, #0a1628 75%, #040710 100%)', border: '1px solid rgba(255,255,255,0.06)' }}
               >
-                <div className="absolute inset-x-0 top-1/2 border-t border-white/10" />
-                <div className="absolute inset-y-0 left-1/2 border-l border-white/10" />
+                <div className="absolute inset-x-0 top-1/2 border-t border-ink/10" />
+                <div className="absolute inset-y-0 left-1/2 border-l border-ink/10" />
                 {snapToGrid && (
                   <div
                     className="pointer-events-none absolute inset-0 opacity-40"
@@ -1273,7 +1274,7 @@ export function IslandPage() {
           </div>
 
           <section>
-            <SectionTitle className="mb-3 text-white/40">
+            <SectionTitle className="mb-3 text-ink-40">
               Mostrando {filteredCatalog.length} de {catalog.length}
             </SectionTitle>
 
@@ -1295,8 +1296,8 @@ export function IslandPage() {
                     }}
                   >
                     <Icon className="text-4xl" name={elementIcon(item)} />
-                    <span className="text-center font-display text-sm font-bold text-white">{item.nombre}</span>
-                    <span className="text-xs text-white/40">{categoryLabel(item.categoria)}</span>
+                    <span className="text-center font-display text-sm font-bold text-ink">{item.nombre}</span>
+                    <span className="text-xs text-ink-40">{categoryLabel(item.categoria)}</span>
 
                     {item.estado_usuario === 'BLOQUEADO' && (
                       <div className="w-full rounded-xl py-1.5 text-center font-display text-xs font-bold tracking-wider" style={{ background: 'rgba(255,255,255,0.03)', color: 'rgba(255,255,255,0.3)' }}>
@@ -1336,7 +1337,7 @@ export function IslandPage() {
                           </Button>
                         </div>
 
-                        <p className="text-xs text-white/40 md:col-span-4">
+                        <p className="text-xs text-ink-40 md:col-span-4">
                           {placed
                             ? `Posición actual: X ${placed.posicion_x}, Y ${placed.posicion_y}${placed.posicion_z !== null ? `, Z ${placed.posicion_z}` : ''}`
                             : 'Aún no tiene posición guardada.'}

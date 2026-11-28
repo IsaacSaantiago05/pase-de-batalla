@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { alpha } from '@shared/colors'
 import { ChipButton, Icon, LoadingState, Notice, ScreenHeader, SectionTitle } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
@@ -64,7 +65,7 @@ export function NotificationsPage() {
         {rows && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <SectionTitle className="text-white/40">{unread > 0 ? `${unread} sin leer` : 'Todo al día'}</SectionTitle>
+              <SectionTitle className="text-ink-40">{unread > 0 ? `${unread} sin leer` : 'Todo al día'}</SectionTitle>
               <div className="flex flex-wrap gap-2">
                 {/* Al encenderlo suena una vez: sirve de prueba y deja el sonido listo en el telefono. */}
                 <ChipButton
@@ -86,7 +87,7 @@ export function NotificationsPage() {
                 )}
               </div>
             </div>
-            <p className="text-xs text-white/40">El sonido se escucha cuando llega un aviso y tienes la app abierta. Con el teléfono bloqueado o la app cerrada no suena.</p>
+            <p className="text-xs text-ink-40">El sonido se escucha cuando llega un aviso y tienes la app abierta. Con el teléfono bloqueado o la app cerrada no suena.</p>
 
             <div className="flex flex-col gap-2">
               {rows.map((row) => {
@@ -98,19 +99,19 @@ export function NotificationsPage() {
                     className="pb-card flex w-full items-start gap-3 rounded-2xl p-4 text-left transition-all active:scale-[0.99]"
                     key={row.id}
                     onClick={() => void open(row)}
-                    style={row.leida ? { opacity: 0.65 } : { borderColor: `${tone.accent}66` }}
+                    style={row.leida ? { opacity: 0.65 } : { borderColor: alpha(tone.accent, 40) }}
                     type="button"
                   >
-                    <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg" style={{ background: `${tone.accent}26`, color: tone.icon }}>
+                    <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg" style={{ background: alpha(tone.accent, 14.9), color: tone.icon }}>
                       {icon ? <Icon color="currentColor" name={icon} /> : <BellIcon size={18} />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        <span className="font-display text-sm font-bold text-white">{row.titulo}</span>
+                        <span className="font-display text-sm font-bold text-ink">{row.titulo}</span>
                         {!row.leida && <span aria-label="Sin leer" className="h-2 w-2 shrink-0 rounded-full" role="img" style={{ background: tone.accent }} />}
                       </span>
-                      <span className="mt-0.5 block break-words text-sm text-white/70">{row.mensaje}</span>
-                      <span className="mt-1 block text-xs text-white/40">{timeAgo(row.fecha)}</span>
+                      <span className="mt-0.5 block break-words text-sm text-ink-70">{row.mensaje}</span>
+                      <span className="mt-1 block text-xs text-ink-40">{timeAgo(row.fecha)}</span>
                     </span>
                   </button>
                 )
@@ -118,7 +119,7 @@ export function NotificationsPage() {
             </div>
 
             {rows.length === 0 && (
-              <div className="py-12 text-center text-white/30">
+              <div className="py-12 text-center text-ink-30">
                 <span className="mx-auto mb-2 flex justify-center opacity-70">
                   <BellIcon size={36} />
                 </span>
@@ -127,7 +128,7 @@ export function NotificationsPage() {
               </div>
             )}
 
-            {rows.length > 0 && <p className="text-center text-xs text-white/30">Se muestran las 20 más recientes. Las de más de 60 días se borran solas.</p>}
+            {rows.length > 0 && <p className="text-center text-xs text-ink-30">Se muestran las 20 más recientes. Las de más de 60 días se borran solas.</p>}
           </>
         )}
       </div>

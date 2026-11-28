@@ -1,6 +1,7 @@
 // Perfil publico de un negocio: portada, foto de perfil y enlaces.
 // Lo usan la app de usuario (vista del cliente) y el panel (vista previa en "Mi negocio"), asi se ven igual.
 import type { ReactNode } from 'react'
+import { readable } from './colors'
 import { Icon } from './icons'
 
 export type BusinessLink = {
@@ -69,7 +70,7 @@ function LinkGlyph() {
 
 function ExternalGlyph() {
   return (
-    <svg aria-hidden="true" fill="none" height="16" stroke="rgba(255,255,255,0.35)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="16">
+    <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" style={{ color: 'color-mix(in srgb, var(--pb-ink) 35%, transparent)' }} strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="16">
       <path d="M14 5h5v5M19 5l-8 8M11 7H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-5" />
     </svg>
   )
@@ -84,8 +85,8 @@ export function BusinessAvatar({ logoUrl, accent, size = 56, ring = false }: { l
         width: size,
         height: size,
         fontSize: size * 0.5,
-        background: logoUrl ? '#111827' : `linear-gradient(135deg, ${accent}40, #111827)`,
-        border: ring ? '4px solid #080c18' : `1px solid ${accent}40`,
+        background: logoUrl ? 'var(--pb-card-2)' : `linear-gradient(135deg, ${accent}40, var(--pb-card-2))`,
+        border: ring ? '4px solid var(--pb-bg)' : `1px solid ${accent}40`,
       }}
     >
       {logoUrl ? <img alt="" className="h-full w-full object-cover" loading="lazy" src={logoUrl} /> : <Icon color={accent} name="business" />}
@@ -111,16 +112,19 @@ type BusinessCoverProps = {
 export function BusinessCover({ nombre, descripcion, logoUrl, portadaUrl, accent, topLeft, coverActions, avatarAction }: BusinessCoverProps) {
   return (
     <div>
-      <div className="relative aspect-[16/9] max-h-64 w-full overflow-hidden" style={{ background: `linear-gradient(135deg, ${accent}55 0%, #111827 75%)` }}>
+      <div className="relative aspect-[16/9] max-h-64 w-full overflow-hidden" style={{ background: `linear-gradient(135deg, ${accent}55 0%, var(--pb-card-2) 75%)` }}>
         {portadaUrl ? (
           <img alt={`Portada de ${nombre}`} className="absolute inset-0 h-full w-full object-cover" src={portadaUrl} />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-7xl opacity-20">
-            <Icon color="#fff" name="business" />
+            <Icon color="var(--pb-ink)" name="business" />
           </div>
         )}
-        {/* Sombra arriba y abajo para que los botones y la foto de perfil se lean sobre cualquier imagen. */}
-        <div className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(8,12,24,0.55) 0%, transparent 35%, transparent 60%, rgba(8,12,24,0.9) 100%)' }} />
+        {/* Velo del color del fondo arriba y abajo para que los botones y la foto de perfil se lean sobre cualquier imagen. */}
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: 'linear-gradient(180deg, color-mix(in srgb, var(--pb-bg) 55%, transparent) 0%, transparent 35%, transparent 60%, color-mix(in srgb, var(--pb-bg) 90%, transparent) 100%)' }}
+        />
         {topLeft && <div className="absolute left-4 top-4">{topLeft}</div>}
         {coverActions && <div className="absolute right-3 top-3 flex flex-wrap justify-end gap-2">{coverActions}</div>}
       </div>
@@ -132,8 +136,8 @@ export function BusinessCover({ nombre, descripcion, logoUrl, portadaUrl, accent
             {avatarAction && <div className="absolute -bottom-1 -right-1">{avatarAction}</div>}
           </div>
         </div>
-        <h2 className="mt-3 font-display text-2xl font-bold tracking-wide text-white">{nombre}</h2>
-        <p className="mt-1 text-sm text-white/60">{descripcion ?? 'Negocio participante'}</p>
+        <h2 className="mt-3 font-display text-2xl font-bold tracking-wide text-ink">{nombre}</h2>
+        <p className="mt-1 text-sm text-ink-60">{descripcion ?? 'Negocio participante'}</p>
       </div>
     </div>
   )
@@ -146,13 +150,13 @@ export function BusinessContact({ direccion, telefono, accent }: { direccion: st
   return (
     <div className="pb-card flex flex-col gap-3 rounded-2xl p-4">
       {direccion && (
-        <p className="flex items-start gap-3 text-sm text-white/70">
+        <p className="flex items-start gap-3 text-sm text-ink-70">
           <Icon className="mt-0.5 text-lg" color={accent} name="location" />
           {direccion}
         </p>
       )}
       {telefono && (
-        <a className="flex items-center gap-3 text-sm font-semibold" href={`tel:${telefono.replace(/[^\d+]/g, '')}`} style={{ color: accent }}>
+        <a className="flex items-center gap-3 text-sm font-semibold" href={`tel:${telefono.replace(/[^\d+]/g, '')}`} style={{ color: readable(accent) }}>
           <Icon className="text-lg" color={accent} name="phone" />
           {telefono}
         </a>
@@ -178,12 +182,12 @@ export function BusinessLinks({ links }: { links: BusinessLink[] }) {
             rel="noopener noreferrer"
             target="_blank"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl" style={{ background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.25)', color: '#fcd34d' }}>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl" style={{ background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.25)', color: 'var(--pb-icon-gold-hi)' }}>
               {kind === 'location' ? <Icon color="currentColor" name="location" /> : kind === 'phone' ? <Icon color="currentColor" name="phone" /> : <LinkGlyph />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-white">{link.nombre}</span>
-              <span className="block truncate text-xs text-white/40">{linkHost(link.url)}</span>
+              <span className="block truncate text-sm font-semibold text-ink">{link.nombre}</span>
+              <span className="block truncate text-xs text-ink-40">{linkHost(link.url)}</span>
             </span>
             <ExternalGlyph />
           </a>

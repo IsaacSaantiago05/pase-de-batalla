@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { dual } from '@shared/colors'
 import { Button, Icon, LoadingState, Notice, ScreenHeader, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, apiPost, listData } from '../lib/api'
@@ -26,7 +27,7 @@ type CreateRedemptionPayload = {
 
 type Step = 'detail' | 'confirm' | 'done'
 
-const divider = <div className="h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
+const divider = <div className="h-px" style={{ background: 'var(--pb-veil-6)' }} />
 
 export function RewardDetailPage() {
   const { id } = useParams()
@@ -76,33 +77,33 @@ export function RewardDetailPage() {
 
   if (reward && step === 'done') {
     return (
-      <Page background="linear-gradient(180deg, #021a0e 0%, #080c18 100%)" className="items-center justify-center gap-8 px-6 py-10">
+      <Page background={`linear-gradient(180deg, ${dual('#021a0e', '#dcf5e8')} 0%, var(--pb-bg) 100%)`} className="items-center justify-center gap-8 px-6 py-10">
         <div className="flex w-full max-w-sm flex-col items-center gap-6 text-center anim-scale-in">
           <div className="flex h-28 w-28 items-center justify-center rounded-full text-5xl" style={{ background: '#10b98120', border: '3px solid #10b981', boxShadow: '0 0 48px rgba(16,185,129,0.4)' }}>
-            <Icon color="#34d399" name="reward" />
+            <Icon color="var(--pb-icon-green-hi)" name="reward" />
           </div>
           <div>
-            <p className="font-display text-3xl font-bold tracking-wide text-green-400">¡Canjeado!</p>
-            <p className="mt-1 text-lg font-semibold text-white">{reward.nombre}</p>
-            <p className="mt-1 text-sm text-white/40">{reward.negocio_nombre ?? `Negocio #${reward.negocio_id}`}</p>
+            <p className="font-display text-3xl font-bold tracking-wide text-success">¡Canjeado!</p>
+            <p className="mt-1 text-lg font-semibold text-ink">{reward.nombre}</p>
+            <p className="mt-1 text-sm text-ink-40">{reward.negocio_nombre ?? `Negocio #${reward.negocio_id}`}</p>
           </div>
           <div className="flex w-full flex-col gap-2 rounded-2xl p-4" style={{ background: '#10b98110', border: '1px solid #10b98130' }}>
             <div className="flex justify-between">
-              <span className="text-sm text-white/60">Puntos descontados</span>
-              <span className="font-mono-game font-bold text-red-400">-{formatPoints(reward.puntos_requeridos)}</span>
+              <span className="text-sm text-ink-60">Puntos descontados</span>
+              <span className="font-mono-game font-bold text-red-hi">-{formatPoints(reward.puntos_requeridos)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-sm text-white/60">Nuevo total</span>
-              <span className="font-mono-game font-bold text-yellow-400">{balance === null ? '-' : formatPoints(balance)}</span>
+              <span className="text-sm text-ink-60">Nuevo total</span>
+              <span className="font-mono-game font-bold text-yellow">{balance === null ? '-' : formatPoints(balance)}</span>
             </div>
           </div>
-          <p className="text-xs text-white/40">Muestra tu canje en el negocio para recibir la recompensa.</p>
+          <p className="text-xs text-ink-40">Muestra tu canje en el negocio para recibir la recompensa.</p>
         </div>
         <div className="flex w-full max-w-sm flex-col gap-3">
           <Button className="w-full tracking-widest" onClick={() => navigate('/redemptions')}>
             VER MIS CANJES
           </Button>
-          <button className="text-center text-sm font-semibold text-white/40" onClick={() => navigate('/rewards')} type="button">
+          <button className="text-center text-sm font-semibold text-ink-40" onClick={() => navigate('/rewards')} type="button">
             Seguir explorando
           </button>
         </div>
@@ -112,21 +113,21 @@ export function RewardDetailPage() {
 
   if (reward && step === 'confirm') {
     return (
-      <Page background="linear-gradient(180deg, #080c18 0%, #040d1e 100%)" className="items-center justify-center gap-6 px-6 py-10">
+      <Page background="linear-gradient(180deg, var(--pb-bg) 0%, var(--pb-bg-deep) 100%)" className="items-center justify-center gap-6 px-6 py-10">
         <div className="flex w-full max-w-sm flex-col items-center gap-5 text-center anim-scale-in">
           {reward.foto_url ? (
-            <img alt="" className="h-28 w-28 rounded-3xl object-cover" src={reward.foto_url} style={{ border: '1px solid rgba(255,255,255,0.1)' }} />
+            <img alt="" className="h-28 w-28 rounded-3xl object-cover" src={reward.foto_url} style={{ border: '1px solid var(--pb-veil-10)' }} />
           ) : (
             <Icon className="text-7xl" name="reward" />
           )}
           <div>
-            <p className="font-display text-2xl font-bold tracking-wide text-white">{reward.nombre}</p>
-            <p className="mt-1 text-sm text-white/50">{reward.negocio_nombre ?? `Negocio #${reward.negocio_id}`}</p>
+            <p className="font-display text-2xl font-bold tracking-wide text-ink">{reward.nombre}</p>
+            <p className="mt-1 text-sm text-ink-50">{reward.negocio_nombre ?? `Negocio #${reward.negocio_id}`}</p>
           </div>
           <div className="pb-card w-full rounded-2xl p-5">
-            <p className="mb-1 font-display text-lg font-bold text-white">¿Deseas canjear esta recompensa?</p>
-            <p className="text-sm text-white/50">
-              Se descontarán <span className="font-mono-game font-bold text-yellow-400">{formatPoints(reward.puntos_requeridos)}</span> puntos.
+            <p className="mb-1 font-display text-lg font-bold text-ink">¿Deseas canjear esta recompensa?</p>
+            <p className="text-sm text-ink-50">
+              Se descontarán <span className="font-mono-game font-bold text-yellow">{formatPoints(reward.puntos_requeridos)}</span> puntos.
             </p>
           </div>
         </div>
@@ -157,49 +158,49 @@ export function RewardDetailPage() {
           <>
             {reward.foto_url ? (
               // Foto del articulo, a lo ancho.
-              <div className="overflow-hidden rounded-3xl" style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.06)' }}>
+              <div className="overflow-hidden rounded-3xl" style={{ background: 'var(--pb-navy-2)', border: '1px solid var(--pb-veil-6)' }}>
                 <img alt={`Foto de ${reward.nombre}`} className="max-h-80 w-full object-cover" src={reward.foto_url} style={{ aspectRatio: '4 / 3' }} />
               </div>
             ) : (
-              <div className="flex items-center justify-center rounded-3xl" style={{ height: 180, background: 'linear-gradient(135deg, #1a2235, #0d1424)', border: '1px solid rgba(255,255,255,0.06)' }}>
+              <div className="flex items-center justify-center rounded-3xl" style={{ height: 180, background: 'linear-gradient(135deg, var(--pb-card-1), var(--pb-navy-2))', border: '1px solid var(--pb-veil-6)' }}>
                 <Icon className="text-8xl" name="reward" style={{ filter: 'drop-shadow(0 0 24px rgba(168,85,247,0.35))' }} />
               </div>
             )}
 
             <div>
-              <h2 className="font-display text-2xl font-bold text-white">{reward.nombre}</h2>
-              <p className="mt-0.5 text-sm font-semibold text-yellow-400"><Icon className="mr-1" color="currentColor" name="business" />
+              <h2 className="font-display text-2xl font-bold text-ink">{reward.nombre}</h2>
+              <p className="mt-0.5 text-sm font-semibold text-yellow"><Icon className="mr-1" color="currentColor" name="business" />
                 {reward.negocio_nombre ?? `Negocio #${reward.negocio_id}`}</p>
             </div>
 
             <div className="pb-card flex flex-col gap-3 rounded-2xl p-4">
               <div className="flex justify-between">
-                <span className="text-sm text-white/60">Puntos necesarios</span>
-                <span className="font-mono-game font-bold text-yellow-400"><Icon className="mr-1" name="pointsSolid" />
+                <span className="text-sm text-ink-60">Puntos necesarios</span>
+                <span className="font-mono-game font-bold text-yellow"><Icon className="mr-1" name="pointsSolid" />
                   {formatPoints(reward.puntos_requeridos)}
                 </span>
               </div>
               {divider}
               <div className="flex justify-between">
-                <span className="text-sm text-white/60">Disponibles</span>
-                <span className="font-mono-game font-bold text-white">{reward.cantidad_disponible}</span>
+                <span className="text-sm text-ink-60">Disponibles</span>
+                <span className="font-mono-game font-bold text-ink">{reward.cantidad_disponible}</span>
               </div>
               {divider}
               <div className="flex justify-between">
-                <span className="text-sm text-white/60">Tus puntos</span>
-                <span className="font-mono-game font-bold text-emerald-400">{balance === null ? '-' : formatPoints(balance)}</span>
+                <span className="text-sm text-ink-60">Tus puntos</span>
+                <span className="font-mono-game font-bold text-green-hi">{balance === null ? '-' : formatPoints(balance)}</span>
               </div>
             </div>
 
-            <p className="text-sm leading-relaxed text-white/60">{reward.descripcion ?? 'Sin descripción.'}</p>
+            <p className="text-sm leading-relaxed text-ink-60">{reward.descripcion ?? 'Sin descripción.'}</p>
 
             <div className="mt-auto">
               {outOfStock ? (
-                <div className="w-full rounded-xl py-4 text-center font-display font-bold tracking-widest text-red-400" style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)' }}>
+                <div className="w-full rounded-xl py-4 text-center font-display font-bold tracking-widest text-red-hi" style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.2)' }}>
                   AGOTADO
                 </div>
               ) : missing > 0 ? (
-                <div className="pb-soft w-full rounded-xl py-4 text-center font-display font-bold tracking-widest text-white/30">
+                <div className="pb-soft w-full rounded-xl py-4 text-center font-display font-bold tracking-widest text-ink-30">
                   PUNTOS INSUFICIENTES · FALTAN {formatPoints(missing)}
                 </div>
               ) : (

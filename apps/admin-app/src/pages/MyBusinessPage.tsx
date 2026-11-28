@@ -52,13 +52,15 @@ function isWebUrl(value: string) {
 }
 
 // Fondo oscuro para lo que va encima de la foto de portada: se lee sobre cualquier imagen.
-const OVERLAY_STYLE = { background: 'rgba(8,12,24,0.78)', border: '1px solid rgba(255,255,255,0.2)', backdropFilter: 'blur(6px)' }
+// Quien lo usa lleva data-theme="dark" para que su texto siga siendo claro tambien en el tema claro.
+const OVERLAY_STYLE = { background: 'rgba(8,12,24,0.78)', border: '1px solid var(--pb-veil-20)', backdropFilter: 'blur(6px)' }
 
 // Boton de texto sobre la foto de portada.
 function OverlayButton({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
-      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-display text-xs font-bold tracking-wide text-white transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-display text-xs font-bold tracking-wide text-ink transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      data-theme="dark"
       style={OVERLAY_STYLE}
       type="button"
       {...props}
@@ -72,7 +74,7 @@ function CameraButton({ label, ...props }: ButtonHTMLAttributes<HTMLButtonElemen
     <button
       aria-label={label}
       className="flex h-9 w-9 items-center justify-center rounded-full text-lg transition-all active:scale-90 disabled:cursor-not-allowed disabled:opacity-60"
-      style={{ background: '#f59e0b', border: '3px solid #080c18', color: '#0d0a00' }}
+      style={{ background: '#f59e0b', border: '3px solid var(--pb-bg)', color: '#0d0a00' }}
       title={label}
       type="button"
       {...props}
@@ -332,7 +334,7 @@ export function MyBusinessPage() {
 
       {business && (
         <>
-          <SectionTitle className="text-white/40">Así ven tu negocio los clientes</SectionTitle>
+          <SectionTitle className="text-ink-40">Así ven tu negocio los clientes</SectionTitle>
           <div className="pb-card overflow-hidden rounded-2xl pb-5">
             <BusinessCover
               accent={businessAccent(business.id)}
@@ -345,7 +347,7 @@ export function MyBusinessPage() {
               }
               coverActions={
                 busyImage === 'cover' ? (
-                  <span className="rounded-xl px-3 py-1.5 font-display text-xs font-bold tracking-wide text-white" role="status" style={OVERLAY_STYLE}>
+                  <span className="rounded-xl px-3 py-1.5 font-display text-xs font-bold tracking-wide text-ink" data-theme="dark" role="status" style={OVERLAY_STYLE}>
                     Guardando portada...
                   </span>
                 ) : (
@@ -373,7 +375,7 @@ export function MyBusinessPage() {
             {(business.logo_url || busyImage === 'logo') && (
               <div className="mt-4 flex flex-wrap items-center gap-2 px-5">
                 {busyImage === 'logo' ? (
-                  <p className="text-xs font-semibold text-white/50" role="status">
+                  <p className="text-xs font-semibold text-ink-50" role="status">
                     Guardando foto de perfil...
                   </p>
                 ) : (
@@ -396,7 +398,7 @@ export function MyBusinessPage() {
               </div>
             )}
 
-            <p className="mt-4 px-5 text-xs text-white/40">
+            <p className="mt-4 px-5 text-xs text-ink-40">
               Cada foto se agrega o cambia con su botón de cámara. Acepta JPG, PNG o WebP; la portada se muestra a lo ancho y la foto de perfil se recorta en
               círculo, y se ajustan solas antes de subirse.
             </p>
@@ -405,12 +407,12 @@ export function MyBusinessPage() {
             <input accept={IMAGE_ACCEPT} className="hidden" onChange={(e) => void onPickImage('logo', e)} ref={logoInput} type="file" />
           </div>
 
-          <SectionTitle className="text-white/40">Datos del negocio</SectionTitle>
+          <SectionTitle className="text-ink-40">Datos del negocio</SectionTitle>
           <form className="pb-card flex flex-col gap-4 rounded-2xl p-5" noValidate onSubmit={saveDetails}>
             <div className="flex flex-col gap-1.5">
               <div className="flex items-baseline justify-between gap-3">
                 <FieldLabel htmlFor="business-description">Descripción</FieldLabel>
-                <span className="text-xs text-white/40">
+                <span className="text-xs text-ink-40">
                   {details.descripcion.length}/{MAX_DESCRIPTION}
                 </span>
               </div>
@@ -426,7 +428,7 @@ export function MyBusinessPage() {
                 value={details.descripcion}
               />
               {detailErrors.descripcion && (
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-red-400" id="business-description-error">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-red-hi" id="business-description-error">
                   <Icon color="currentColor" name="warning" />
                   {detailErrors.descripcion}
                 </p>
@@ -457,7 +459,7 @@ export function MyBusinessPage() {
               />
             </div>
 
-            <p className="text-xs text-white/40">
+            <p className="text-xs text-ink-40">
               Lo que dejes vacío no se muestra a los clientes.{!isGeneral && ' El nombre del negocio lo cambia el administrador general.'}
             </p>
 
@@ -466,11 +468,11 @@ export function MyBusinessPage() {
             </Button>
           </form>
 
-          <SectionTitle className="text-white/40">
+          <SectionTitle className="text-ink-40">
             Enlaces ({links.length}/{MAX_BUSINESS_LINKS})
           </SectionTitle>
           <form className="pb-card flex flex-col gap-4 rounded-2xl p-5" noValidate onSubmit={saveLinks}>
-            <p className="text-sm text-white/50">
+            <p className="text-sm text-ink-50">
               Agrega la ubicación de tu negocio, tus redes sociales o tu sitio web. Tú eliges el nombre con el que aparece cada enlace.
             </p>
 
@@ -506,11 +508,11 @@ export function MyBusinessPage() {
               </div>
             ))}
 
-            {links.length === 0 && <p className="text-sm text-white/40">Aún no hay enlaces. Agrega el primero con los botones de abajo.</p>}
+            {links.length === 0 && <p className="text-sm text-ink-40">Aún no hay enlaces. Agrega el primero con los botones de abajo.</p>}
 
             {links.length < MAX_BUSINESS_LINKS && (
               <div className="flex flex-col gap-2">
-                <p className="font-display text-xs font-semibold uppercase tracking-widest text-white/50">Agregar enlace</p>
+                <p className="font-display text-xs font-semibold uppercase tracking-widest text-ink-50">Agregar enlace</p>
                 <div className="flex flex-wrap gap-2">
                   {LINK_SUGGESTIONS.map((name) => (
                     <ChipButton key={name} onClick={() => addLink(name)} tone="purple">

@@ -31,7 +31,7 @@ type BusinessList = {
   data: Business[]
 }
 
-const purpleBackground = 'linear-gradient(180deg, #0d0018 0%, #080c18 100%)'
+const purpleBackground = 'linear-gradient(180deg, var(--pb-bg-general) 0%, var(--pb-bg) 100%)'
 
 export function AdministratorsPage() {
   const [items, setItems] = useState<AdminItem[]>([])
@@ -130,7 +130,7 @@ export function AdministratorsPage() {
   return (
     <AdminPage background={purpleBackground} title="ADMINISTRADORES">
       <form className="pb-card flex flex-col gap-3 rounded-2xl p-5" onSubmit={onSubmit}>
-        <p className="font-display text-sm font-bold uppercase tracking-widest text-purple-400">Nuevo administrador de negocio</p>
+        <p className="font-display text-sm font-bold uppercase tracking-widest text-purple-hi">Nuevo administrador de negocio</p>
         <div className="grid gap-3 md:grid-cols-2">
           <InputField label="Nombre" onChange={(e) => setNombre(e.target.value)} value={nombre} />
           <InputField label="Correo" onChange={(e) => setCorreo(e.target.value)} type="email" value={correo} />
@@ -160,30 +160,30 @@ export function AdministratorsPage() {
       {error && <Notice tone="error">{error}</Notice>}
       {message && <Notice tone="success">{message}</Notice>}
 
-      <SectionTitle className="text-white/40">Administradores registrados ({items.length})</SectionTitle>
+      <SectionTitle className="text-ink-40">Administradores registrados ({items.length})</SectionTitle>
       <div className="grid gap-3 md:grid-cols-2">
         {items.map((item) => (
           <div className="pb-card flex flex-col gap-3 rounded-2xl p-4" key={item.id} style={{ opacity: item.estado ? 1 : 0.6 }}>
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg" style={{ background: 'var(--pb-veil-5)', border: '1px solid var(--pb-veil-8)' }}>
                 <Icon name="shield" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="truncate font-display text-sm font-bold text-white">{item.nombre}</p>
+                  <p className="truncate font-display text-sm font-bold text-ink">{item.nombre}</p>
                   <StatusChip status={item.estado ? 'ACTIVO' : 'INACTIVO'} />
                 </div>
-                <p className="mt-0.5 truncate text-xs text-white/40">{item.correo}</p>
-                <p className="mt-1.5 text-xs text-white/50">
+                <p className="mt-0.5 truncate text-xs text-ink-40">{item.correo}</p>
+                <p className="mt-1.5 text-xs text-ink-50">
                   {item.rol === 'ADMINISTRADOR_GENERAL' ? 'Administrador general' : `Negocio: ${businessName(item.negocio_id)}`}
                 </p>
               </div>
             </div>
 
             {item.id === myId ? (
-              <p className="text-xs text-white/40">
+              <p className="text-xs text-ink-40">
                 Esta es tu cuenta. Cambia tu contraseña en{' '}
-                <Link className="font-semibold text-purple-400 underline" to="/account">
+                <Link className="font-semibold text-purple-hi underline" to="/account">
                   Mi cuenta
                 </Link>
                 .
@@ -212,7 +212,7 @@ export function AdministratorsPage() {
             ) : (
               <div className="flex flex-col gap-2">
                 {resetDoneId === item.id && (
-                  <p className="text-xs font-semibold text-emerald-400" role="status">
+                  <p className="text-xs font-semibold text-green-hi" role="status">
                     Contraseña restablecida y sesiones cerradas. Entrégale la nueva y pídele que la cambie en "Mi cuenta".
                   </p>
                 )}

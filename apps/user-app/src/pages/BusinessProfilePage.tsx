@@ -43,8 +43,8 @@ export function BusinessProfilePage() {
         nombre={business.nombre}
         portadaUrl={business.portada_url}
         topLeft={
-          // Fondo oscuro propio: el boton debe leerse sobre cualquier foto.
-          <div className="rounded-xl" style={{ background: 'rgba(8,12,24,0.7)', backdropFilter: 'blur(6px)' }}>
+          // Fondo oscuro propio en los dos temas: el boton debe leerse sobre cualquier foto.
+          <div className="rounded-xl" data-theme="dark" style={{ background: 'rgba(8,12,24,0.7)', backdropFilter: 'blur(6px)' }}>
             <BackButton onBack={goBack} />
           </div>
         }
@@ -55,7 +55,7 @@ export function BusinessProfilePage() {
 
         {business.enlaces.length > 0 && (
           <div className="flex flex-col gap-3">
-            <SectionTitle className="text-white/40">Enlaces</SectionTitle>
+            <SectionTitle className="text-ink-40">Enlaces</SectionTitle>
             <BusinessLinks links={business.enlaces} />
           </div>
         )}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { readable } from '@shared/colors'
 import { BusinessAvatar, businessAccent } from '@shared/business-profile'
 import type { BusinessProfile } from '@shared/business-profile'
 import { ChevronRight, EmptyState, Icon, Notice, ScreenHeader, SectionTitle } from '@shared/ui'
@@ -22,7 +23,7 @@ export function BusinessesPage() {
       <ScreenHeader onBack={goBack} title="NEGOCIOS" />
 
       <div className="px-5 pb-6">
-        <SectionTitle className="mb-3 text-white/40">{businesses.length} negocios participantes</SectionTitle>
+        <SectionTitle className="mb-3 text-ink-40">{businesses.length} negocios participantes</SectionTitle>
         {error && <Notice tone="error">{error}</Notice>}
         <div className="grid gap-3 md:grid-cols-2">
           {businesses.map((business) => {
@@ -33,17 +34,17 @@ export function BusinessesPage() {
               <Link
                 className="pb-card flex items-center gap-4 rounded-2xl p-4 transition-all active:scale-[0.98]"
                 key={business.id}
-                style={{ borderColor: 'rgba(255,255,255,0.07)' }}
+                style={{ borderColor: 'var(--pb-veil-7)' }}
                 to={`/businesses/${business.id}`}
               >
                 <BusinessAvatar accent={color} logoUrl={business.logo_url} />
                 <div className="min-w-0 flex-1">
-                  <p className="font-display text-base font-bold text-white">{business.nombre}</p>
-                  <p className="text-xs text-white/40">{business.descripcion ?? 'Negocio participante'}</p>
-                  {business.direccion && <p className="mt-1 text-xs text-white/40"><Icon className="mr-1" name="location" />
+                  <p className="font-display text-base font-bold text-ink">{business.nombre}</p>
+                  <p className="text-xs text-ink-40">{business.descripcion ?? 'Negocio participante'}</p>
+                  {business.direccion && <p className="mt-1 text-xs text-ink-40"><Icon className="mr-1" name="location" />
                       {business.direccion}</p>}
                   {business.telefono && (
-                    <p className="mt-1 text-xs font-semibold" style={{ color }}>
+                    <p className="mt-1 text-xs font-semibold" style={{ color: readable(color) }}>
                       <Icon className="mr-1" name="phone" />
                       {business.telefono}
                     </p>
@@ -58,7 +59,7 @@ export function BusinessesPage() {
 
         {/* Invitacion para los dueños de negocios: abre la pantalla con los contactos de WhatsApp. */}
         <Link
-          className="mt-6 flex items-center justify-center gap-2 py-2 text-center font-display text-sm font-bold tracking-wide text-yellow-400 underline decoration-yellow-400/50 underline-offset-4 transition-colors hover:text-yellow-300"
+          className="mt-6 flex items-center justify-center gap-2 py-2 text-center font-display text-sm font-bold tracking-wide text-yellow underline decoration-yellow/50 underline-offset-4 transition-colors hover:text-yellow-hi"
           to="/join"
         >
           <Icon color="currentColor" name="business" />

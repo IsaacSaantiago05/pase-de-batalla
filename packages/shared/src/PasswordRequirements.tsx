@@ -8,8 +8,8 @@ export function PasswordRequirements({ value }: { value: string }) {
       {PASSWORD_REQUIREMENTS.map((rule) => {
         const met = rule.test(value)
         return (
-          <li className={`flex items-center gap-2 text-xs font-semibold transition-colors ${met ? 'text-emerald-400' : 'text-white/60'}`} key={rule.label}>
-            <Icon className="text-sm" color={met ? '#10b981' : 'rgba(255,255,255,0.3)'} name="check" />
+          <li className={`flex items-center gap-2 text-xs font-semibold transition-colors ${met ? 'text-green-hi' : 'text-ink-60'}`} key={rule.label}>
+            <Icon className="text-sm" color={met ? 'var(--pb-icon-green)' : 'var(--pb-ink-30)'} name="check" />
             {rule.label}
             <span className="sr-only">{met ? '(cumplido)' : '(pendiente)'}</span>
           </li>

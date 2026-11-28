@@ -1,6 +1,8 @@
 // Componentes visuales del diseño de Figma, comunes a user-app y admin-app.
 import { useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, PointerEvent, ReactNode } from 'react'
+import { alpha, dual, glow, shade, tone } from './colors'
+import type { Tone } from './colors'
 import { Icon } from './icons'
 import type { IconName } from './icons'
 
@@ -13,27 +15,27 @@ const buttonStyles: Record<ButtonVariant, CSSProperties> = {
   gold: {
     background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
     color: '#0d0a00',
-    boxShadow: '0 4px 20px rgba(245,158,11,0.4), inset 0 1px 0 rgba(255,255,255,0.2)',
+    boxShadow: `0 4px 20px ${glow('#f59e0b', 40)}, inset 0 1px 0 rgba(255,255,255,0.2)`,
   },
   ghost: {
     border: '1px solid rgba(245,158,11,0.4)',
-    color: '#f59e0b',
+    color: 'var(--pb-gold-ink)',
     background: 'rgba(245,158,11,0.06)',
   },
   purple: {
     background: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
     color: '#fff',
-    boxShadow: '0 4px 20px rgba(124,58,237,0.4)',
+    boxShadow: `0 4px 20px ${glow('#7c3aed', 40)}`,
   },
   green: {
     background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
     color: '#fff',
-    boxShadow: '0 4px 16px rgba(16,185,129,0.35)',
+    boxShadow: `0 4px 16px ${glow('#10b981', 35)}`,
   },
   danger: {
     background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
     color: '#fff',
-    boxShadow: '0 4px 16px rgba(239,68,68,0.35)',
+    boxShadow: `0 4px 16px ${glow('#ef4444', 35)}`,
   },
 }
 
@@ -48,8 +50,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: keyof typeof buttonSizes
 }
 
-// Fondo de las pantallas de acceso: el azul de la app arriba que baja a un ambar oscuro del color del proyecto.
-export const GLOW_SCREEN_BACKGROUND = 'linear-gradient(180deg, #080c18 0%, #080c18 35%, #1a1408 75%, #2b1d06 100%)'
+// Fondo de las pantallas de acceso: el fondo de la app arriba que baja a un ambar del color del proyecto.
+export const GLOW_SCREEN_BACKGROUND = `linear-gradient(180deg, var(--pb-bg) 0%, var(--pb-bg) 35%, ${dual('#1a1408', '#fbf0d9')} 75%, ${dual('#2b1d06', '#f6dfae')} 100%)`
 
 // Boton principal con brillo: relleno claro arriba, halo de color alrededor y texto blanco.
 // El blanco solo no contrasta con el dorado claro: lleva un contorno oscuro del mismo tono para leerse bien.
@@ -57,12 +59,12 @@ const glowTones = {
   gold: {
     background: 'linear-gradient(180deg, #fbbf24 0%, #f59e0b 45%, #d97706 100%)',
     textShadow: '0 1px 1px #7c2d12, 0 0 1px #7c2d12, 0 0 6px rgba(124,45,18,0.55)',
-    boxShadow: '0 0 0 1px rgba(253,230,138,0.5) inset, 0 1px 0 rgba(255,255,255,0.5) inset, 0 0 28px rgba(245,158,11,0.45), 0 10px 32px rgba(245,158,11,0.3)',
+    boxShadow: `0 0 0 1px rgba(253,230,138,0.5) inset, 0 1px 0 rgba(255,255,255,0.5) inset, 0 0 28px ${glow('#f59e0b', 45)}, 0 10px 32px ${glow('#f59e0b', 30)}`,
   },
   green: {
     background: 'linear-gradient(180deg, #34d399 0%, #10b981 45%, #059669 100%)',
     textShadow: '0 1px 1px #064e3b, 0 0 1px #064e3b, 0 0 6px rgba(6,78,59,0.55)',
-    boxShadow: '0 0 0 1px rgba(167,243,208,0.5) inset, 0 1px 0 rgba(255,255,255,0.45) inset, 0 0 24px rgba(16,185,129,0.45), 0 8px 26px rgba(16,185,129,0.3)',
+    boxShadow: `0 0 0 1px rgba(167,243,208,0.5) inset, 0 1px 0 rgba(255,255,255,0.45) inset, 0 0 24px ${glow('#10b981', 45)}, 0 8px 26px ${glow('#10b981', 30)}`,
   },
 } satisfies Record<string, CSSProperties>
 
@@ -102,12 +104,12 @@ export function Button({ variant = 'gold', size = 'md', className = '', type = '
 type ChipTone = 'neutral' | 'green' | 'red' | 'gold' | 'purple' | 'blue'
 
 const chipTones: Record<ChipTone, CSSProperties> = {
-  neutral: { background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.5)' },
-  green: { background: 'rgba(16,185,129,0.15)', color: '#10b981' },
-  red: { background: 'rgba(239,68,68,0.1)', color: '#ef4444' },
-  gold: { background: 'rgba(245,158,11,0.15)', color: '#f59e0b' },
-  purple: { background: 'rgba(124,58,237,0.18)', color: '#a855f7' },
-  blue: { background: 'rgba(96,165,250,0.15)', color: '#60a5fa' },
+  neutral: { background: 'var(--pb-veil-5)', color: 'var(--pb-ink-50)' },
+  green: { background: alpha('var(--pb-green)', 15), color: 'var(--pb-green-ink)' },
+  red: { background: alpha('var(--pb-red)', 10), color: 'var(--pb-red-ink)' },
+  gold: { background: alpha('var(--pb-gold)', 15), color: 'var(--pb-gold-ink)' },
+  purple: { background: alpha('var(--pb-purple)', 18), color: 'var(--pb-purple-ink)' },
+  blue: { background: alpha('var(--pb-blue)', 15), color: 'var(--pb-blue-ink)' },
 }
 
 export function ChipButton({ tone = 'neutral', className = '', type = 'button', style, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: ChipTone }) {
@@ -121,14 +123,15 @@ export function ChipButton({ tone = 'neutral', className = '', type = 'button', 
   )
 }
 
-export function Card({ children, className = '', glow }: { children: ReactNode; className?: string; glow?: string }) {
+// `glow` es el color del halo de la tarjeta (cualquier color; de preferencia una variable del tema).
+export function Card({ children, className = '', glow: halo }: { children: ReactNode; className?: string; glow?: string }) {
   return (
     <div
       className={`rounded-2xl p-4 ${className}`}
       style={{
-        background: 'linear-gradient(160deg, #1a2235 0%, #111827 100%)',
-        border: '1px solid rgba(255,255,255,0.07)',
-        boxShadow: glow ? `0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px ${glow}30, 0 4px 16px ${glow}20` : '0 8px 32px rgba(0,0,0,0.4)',
+        background: 'linear-gradient(160deg, var(--pb-card-1) 0%, var(--pb-card-2) 100%)',
+        border: '1px solid var(--pb-veil-7)',
+        boxShadow: halo ? `0 8px 32px ${shade(0.4)}, 0 0 0 1px ${alpha(halo, 18.82)}, 0 4px 16px ${alpha(halo, 12.55)}` : `0 8px 32px ${shade(0.4)}`,
       }}
     >
       {children}
@@ -136,7 +139,7 @@ export function Card({ children, className = '', glow }: { children: ReactNode; 
   )
 }
 
-export function ProgressBar({ current, max, color = '#f59e0b', height = 8 }: { current: number; max: number; color?: string; height?: number }) {
+export function ProgressBar({ current, max, color = 'var(--pb-gold)', height = 8 }: { current: number; max: number; color?: string; height?: number }) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (current / max) * 100)) : 0
 
   return (
@@ -146,11 +149,11 @@ export function ProgressBar({ current, max, color = '#f59e0b', height = 8 }: { c
       aria-valuenow={current}
       className="w-full rounded-full overflow-hidden"
       role="progressbar"
-      style={{ height, background: 'rgba(255,255,255,0.08)' }}
+      style={{ height, background: 'var(--pb-veil-8)' }}
     >
       <div
         className="h-full rounded-full transition-all duration-700"
-        style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${color}99 0%, ${color} 100%)`, boxShadow: `0 0 8px ${color}60` }}
+        style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${alpha(color, 60)} 0%, ${color} 100%)`, boxShadow: `0 0 8px ${glow(color, 37.65)}` }}
       />
     </div>
   )
@@ -162,7 +165,7 @@ export function LevelBadge({ level, size = 'md' }: { level: number | string; siz
   return (
     <span
       className={`inline-block font-display font-bold tracking-widest rounded-full ${sizes[size]}`}
-      style={{ background: 'linear-gradient(135deg, #f59e0b22, #f59e0b44)', border: '1px solid #f59e0b66', color: '#fcd34d' }}
+      style={{ background: `linear-gradient(135deg, ${alpha('var(--pb-gold)', 13.33)}, ${alpha('var(--pb-gold)', 26.67)})`, border: `1px solid ${alpha('var(--pb-gold)', 40)}`, color: 'var(--pb-gold-hi)' }}
     >
       NV. {level}
     </span>
@@ -175,10 +178,10 @@ export function BackButton({ onBack }: { onBack: () => void }) {
       aria-label="Volver"
       className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center transition-all active:scale-90"
       onClick={onBack}
-      style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)' }}
+      style={{ background: 'var(--pb-veil-6)', border: '1px solid var(--pb-veil-10)', color: 'var(--pb-body)' }}
       type="button"
     >
-      <svg fill="none" height="18" stroke="#f9fafb" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" viewBox="0 0 24 24" width="18">
+      <svg fill="none" height="18" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" viewBox="0 0 24 24" width="18">
         <path d="M19 12H5M12 5l-7 7 7 7" />
       </svg>
     </button>
@@ -189,7 +192,7 @@ export function ScreenHeader({ title, onBack, right }: { title: string; onBack?:
   return (
     <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
       {onBack ? <BackButton onBack={onBack} /> : <div className="w-11" />}
-      <h1 className="font-display font-bold text-xl tracking-wider text-white text-center truncate">{title}</h1>
+      <h1 className="font-display font-bold text-xl tracking-wider text-ink text-center truncate">{title}</h1>
       <div className="w-11 flex justify-end">{right}</div>
     </div>
   )
@@ -197,34 +200,38 @@ export function ScreenHeader({ title, onBack, right }: { title: string; onBack?:
 
 export function ChevronRight({ size = 18 }: { size?: number }) {
   return (
-    <svg fill="none" height={size} stroke="rgba(255,255,255,0.3)" strokeLinecap="round" strokeWidth="2" viewBox="0 0 24 24" width={size}>
+    <svg className="text-ink-30" fill="none" height={size} stroke="currentColor" strokeLinecap="round" strokeWidth="2" viewBox="0 0 24 24" width={size}>
       <path d="M9 18l6-6-6-6" />
     </svg>
   )
 }
 
 // Estados del backend (y algunos del diseño) con su color.
-const statusMap: Record<string, { label: string; color: string }> = {
-  COMPLETADO: { label: 'Completado', color: '#10b981' },
-  PENDIENTE: { label: 'Pendiente', color: '#f59e0b' },
-  CANCELADO: { label: 'Cancelado', color: '#ef4444' },
-  CONFIRMADO: { label: 'Confirmado', color: '#60a5fa' },
-  ACTIVO: { label: 'Activo', color: '#10b981' },
-  ACTIVA: { label: 'Activa', color: '#10b981' },
-  INACTIVO: { label: 'Inactivo', color: '#6b7280' },
-  INACTIVA: { label: 'Inactiva', color: '#6b7280' },
-  SUSPENDIDO: { label: 'Suspendido', color: '#ef4444' },
-  BAJA: { label: 'Dado de baja', color: '#6b7280' },
-  USADO: { label: 'Usado', color: '#10b981' },
-  EXPIRADO: { label: 'Expirado', color: '#6b7280' },
-  AGOTADA: { label: 'Agotada', color: '#ef4444' },
+const statusMap: Record<string, { label: string; tone: Tone }> = {
+  COMPLETADO: { label: 'Completado', tone: 'green' },
+  PENDIENTE: { label: 'Pendiente', tone: 'gold' },
+  CANCELADO: { label: 'Cancelado', tone: 'red' },
+  CONFIRMADO: { label: 'Confirmado', tone: 'blue' },
+  ACTIVO: { label: 'Activo', tone: 'green' },
+  ACTIVA: { label: 'Activa', tone: 'green' },
+  INACTIVO: { label: 'Inactivo', tone: 'gray' },
+  INACTIVA: { label: 'Inactiva', tone: 'gray' },
+  SUSPENDIDO: { label: 'Suspendido', tone: 'red' },
+  BAJA: { label: 'Dado de baja', tone: 'gray' },
+  USADO: { label: 'Usado', tone: 'green' },
+  EXPIRADO: { label: 'Expirado', tone: 'gray' },
+  AGOTADA: { label: 'Agotada', tone: 'red' },
 }
 
+// Color de cada estado, para pintar otros elementos (un icono, un borde) igual que su etiqueta.
+export const statusTone = (status: string): Tone => statusMap[status.toUpperCase()]?.tone ?? 'gray'
+
 export function StatusChip({ status, label }: { status: string; label?: string }) {
-  const cfg = statusMap[status.toUpperCase()] ?? { label: status, color: '#6b7280' }
+  const cfg = statusMap[status.toUpperCase()] ?? { label: status, tone: 'gray' as const }
+  const color = tone(cfg.tone)
 
   return (
-    <span className="inline-block text-xs font-bold px-2 py-0.5 rounded-full font-display tracking-wide whitespace-nowrap" style={{ color: cfg.color, background: `${cfg.color}20` }}>
+    <span className="inline-block text-xs font-bold px-2 py-0.5 rounded-full font-display tracking-wide whitespace-nowrap" style={{ color: color.ink, background: alpha(color.fill, 12.55) }}>
       {label ?? cfg.label}
     </span>
   )
@@ -248,7 +255,7 @@ export function InputField({ label, id, error, valid = false, hint, className = 
 
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label className="text-xs font-display font-semibold tracking-widest uppercase text-white/60" htmlFor={inputId}>
+      <label className="text-xs font-display font-semibold tracking-widest uppercase text-ink-60" htmlFor={inputId}>
         {label}
       </label>
       <div className="relative">
@@ -263,7 +270,7 @@ export function InputField({ label, id, error, valid = false, hint, className = 
         />
         {showValid && (
           <span className={`pointer-events-none absolute inset-y-0 flex items-center text-lg ${isPassword ? 'right-12' : 'right-3.5'}`}>
-            <Icon color="#10b981" label="Correcto" name="success" />
+            <Icon label="Correcto" name="success" />
           </span>
         )}
         {/* Ojo para ver lo que se escribio: evita errores sin pedir confirmar la contraseña. */}
@@ -272,7 +279,7 @@ export function InputField({ label, id, error, valid = false, hint, className = 
             aria-controls={inputId}
             aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
             aria-pressed={visible}
-            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-white/60 transition-colors hover:text-white"
+            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-ink-60 transition-colors hover:text-ink"
             onClick={() => setVisible((v) => !v)}
             type="button"
           >
@@ -285,7 +292,7 @@ export function InputField({ label, id, error, valid = false, hint, className = 
         )}
       </div>
       {error && (
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-red-400" id={errorId}>
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-red-hi" id={errorId}>
           <Icon color="currentColor" name="warning" />
           {error}
         </p>
@@ -297,23 +304,24 @@ export function InputField({ label, id, error, valid = false, hint, className = 
 
 export function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   return (
-    <label className="text-xs font-display font-semibold tracking-widest uppercase text-white/50" htmlFor={htmlFor}>
+    <label className="text-xs font-display font-semibold tracking-widest uppercase text-ink-50" htmlFor={htmlFor}>
       {children}
     </label>
   )
 }
 
 export function SectionTitle({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <p className={`text-xs font-display font-bold tracking-widest text-white/50 uppercase ${className}`}>{children}</p>
+  return <p className={`text-xs font-display font-bold tracking-widest text-ink-50 uppercase ${className}`}>{children}</p>
 }
 
+const noticeTones = { error: 'red', success: 'green', info: 'blue' } as const
+
 // Mensaje de exito o error en el estilo del diseño.
-export function Notice({ tone, children }: { tone: 'error' | 'success' | 'info'; children: ReactNode }) {
-  const colors = { error: '#ef4444', success: '#10b981', info: '#60a5fa' }
-  const color = colors[tone]
+export function Notice({ tone: kind, children }: { tone: 'error' | 'success' | 'info'; children: ReactNode }) {
+  const color = tone(noticeTones[kind])
 
   return (
-    <p className="rounded-xl px-4 py-3 text-sm font-semibold" role={tone === 'error' ? 'alert' : 'status'} style={{ background: `${color}12`, border: `1px solid ${color}35`, color }}>
+    <p className="rounded-xl px-4 py-3 text-sm font-semibold" role={kind === 'error' ? 'alert' : 'status'} style={{ background: alpha(color.fill, 7.06), border: `1px solid ${alpha(color.fill, 20.78)}`, color: color.ink }}>
       {children}
     </p>
   )
@@ -331,8 +339,8 @@ export function FilterTabs<T extends string>({
   accent?: 'gold' | 'purple'
 }) {
   const active = accent === 'gold'
-    ? { background: 'rgba(245,158,11,0.18)', border: '1px solid rgba(245,158,11,0.4)', color: '#fcd34d' }
-    : { background: 'rgba(168,85,247,0.18)', border: '1px solid rgba(168,85,247,0.4)', color: '#a855f7' }
+    ? { background: alpha('var(--pb-gold)', 18), border: `1px solid ${alpha('var(--pb-gold)', 40)}`, color: 'var(--pb-gold-hi)' }
+    : { background: alpha('var(--pb-purple-ink)', 18), border: `1px solid ${alpha('var(--pb-purple-ink)', 40)}`, color: 'var(--pb-purple-ink)' }
 
   return (
     <div className="flex gap-2 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
@@ -341,7 +349,7 @@ export function FilterTabs<T extends string>({
           className="px-3 py-1.5 rounded-xl text-xs font-display font-bold tracking-wide whitespace-nowrap transition-all"
           key={option.key}
           onClick={() => onChange(option.key)}
-          style={value === option.key ? active : { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.4)' }}
+          style={value === option.key ? active : { background: 'var(--pb-veil-4)', border: '1px solid var(--pb-veil-6)', color: 'var(--pb-ink-40)' }}
           type="button"
         >
           {option.label}
@@ -353,7 +361,7 @@ export function FilterTabs<T extends string>({
 
 export function EmptyState({ icon = 'empty', title = 'Sin registros', text }: { icon?: IconName; title?: string; text?: string }) {
   return (
-    <div className="text-center py-12 text-white/30">
+    <div className="text-center py-12 text-ink-30">
       <Icon className="mx-auto mb-2 text-4xl opacity-70" color="currentColor" name={icon} />
       <p className="font-display font-bold">{title}</p>
       {text && <p className="text-xs mt-1">{text}</p>}
@@ -362,7 +370,7 @@ export function EmptyState({ icon = 'empty', title = 'Sin registros', text }: { 
 }
 
 export function LoadingState({ text = 'Cargando...' }: { text?: string }) {
-  return <p className="py-8 text-center text-sm font-display font-semibold tracking-widest uppercase text-white/40">{text}</p>
+  return <p className="py-8 text-center text-sm font-display font-semibold tracking-widest uppercase text-ink-40">{text}</p>
 }
 
 // Imagen de la isla (apps/user-app/public/island). Recortada y en WebP a partir de IslaNv1.PNG.

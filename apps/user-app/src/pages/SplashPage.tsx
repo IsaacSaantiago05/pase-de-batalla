@@ -1,4 +1,5 @@
 import { Navigate, useNavigate } from 'react-router-dom'
+import { dual } from '@shared/colors'
 import { GLOW_SCREEN_BACKGROUND, GlowButton, Icon, IslandView } from '@shared/ui'
 import { getSession } from '../lib/auth'
 
@@ -34,9 +35,9 @@ export function SplashPage() {
           <div className="relative">
             <div
               className="flex h-20 w-20 items-center justify-center rounded-3xl text-5xl anim-pulse-gold"
-              style={{ background: 'linear-gradient(135deg, #1a2a0a 0%, #0a1628 100%)', border: '2px solid rgba(245,158,11,0.4)' }}
+              style={{ background: `linear-gradient(135deg, ${dual('#1a2a0a', '#fff1cc')} 0%, ${dual('#0a1628', '#ffffff')} 100%)`, border: '2px solid rgba(245,158,11,0.4)' }}
             >
-              <Icon color="#fbbf24" name="island" />
+              <Icon color="var(--pb-icon-amber)" name="island" />
             </div>
             <div className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold" style={{ background: '#f59e0b', color: '#000' }}>
               <Icon color="#000" name="pointsSolid" />
@@ -54,8 +55,8 @@ export function SplashPage() {
         </div>
 
         <div className="text-center">
-          <p className="font-display text-2xl font-bold tracking-wide text-white">Convierte tus compras en progreso</p>
-          <p className="mt-2 text-sm leading-relaxed text-white/60">Gana puntos, sube de nivel y construye tu propia isla.</p>
+          <p className="font-display text-2xl font-bold tracking-wide text-ink">Convierte tus compras en progreso</p>
+          <p className="mt-2 text-sm leading-relaxed text-ink-60">Gana puntos, sube de nivel y construye tu propia isla.</p>
         </div>
       </div>
 
@@ -63,7 +64,7 @@ export function SplashPage() {
         <GlowButton className="w-full tracking-widest" onClick={() => navigate('/register')}>
           COMENZAR
         </GlowButton>
-        <button className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-white/60 transition-colors hover:text-white/80" onClick={() => navigate('/login')} type="button">
+        <button className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink-60 transition-colors hover:text-ink-80" onClick={() => navigate('/login')} type="button">
           Ya tengo una cuenta
         </button>
       </div>

@@ -31,10 +31,10 @@ const PERIODS: { key: Period; label: string }[] = [
 ]
 
 const QR_STATES: { key: keyof QrCount; label: string; color: string }[] = [
-  { key: 'utilizados', label: 'Canjeados', color: '#10b981' },
-  { key: 'activos', label: 'Activos', color: '#60a5fa' },
-  { key: 'expirados', label: 'Expirados', color: '#f59e0b' },
-  { key: 'cancelados', label: 'Cancelados', color: '#ef4444' },
+  { key: 'utilizados', label: 'Canjeados', color: 'var(--pb-green-ink)' },
+  { key: 'activos', label: 'Activos', color: 'var(--pb-blue-ink)' },
+  { key: 'expirados', label: 'Expirados', color: 'var(--pb-gold-ink)' },
+  { key: 'cancelados', label: 'Cancelados', color: 'var(--pb-red-ink)' },
 ]
 
 const formatNumber = (value: number) => value.toLocaleString('es-MX')
@@ -44,23 +44,23 @@ function QrPeriodCard({ label, count }: { label: string; count: QrCount }) {
 
   return (
     <div className="pb-card flex flex-col gap-3 rounded-2xl p-5">
-      <p className="font-display text-xs font-bold uppercase tracking-widest text-white/50">{label}</p>
+      <p className="font-display text-xs font-bold uppercase tracking-widest text-ink-50">{label}</p>
       <div className="flex items-end gap-2">
-        <span className="font-mono-game text-4xl font-bold text-white">{formatNumber(count.generados)}</span>
-        <span className="pb-1 font-display text-xs font-semibold tracking-wide text-white/40">QR generados</span>
+        <span className="font-mono-game text-4xl font-bold text-ink">{formatNumber(count.generados)}</span>
+        <span className="pb-1 font-display text-xs font-semibold tracking-wide text-ink-40">QR generados</span>
       </div>
       <div>
-        <ProgressBar color="#10b981" current={count.utilizados} height={6} max={Math.max(count.generados, 1)} />
-        <p className="mt-1.5 text-xs text-white/40">{redeemedRate}% canjeados por clientes</p>
+        <ProgressBar color="var(--pb-icon-green)" current={count.utilizados} height={6} max={Math.max(count.generados, 1)} />
+        <p className="mt-1.5 text-xs text-ink-40">{redeemedRate}% canjeados por clientes</p>
       </div>
       <div className="flex flex-col gap-1.5">
         {QR_STATES.map((state) => (
           <p className="flex items-center justify-between text-sm" key={state.key}>
-            <span className="flex items-center gap-2 text-white/60">
+            <span className="flex items-center gap-2 text-ink-60">
               <span className="h-2 w-2 rounded-full" style={{ background: state.color }} />
               {state.label}
             </span>
-            <span className="font-mono-game font-bold text-white">{formatNumber(count[state.key])}</span>
+            <span className="font-mono-game font-bold text-ink">{formatNumber(count[state.key])}</span>
           </p>
         ))}
       </div>
@@ -116,7 +116,7 @@ export function StatisticsPage() {
 
       {stats && (
         <>
-          <SectionTitle className="text-white/40">Códigos QR generados</SectionTitle>
+          <SectionTitle className="text-ink-40">Códigos QR generados</SectionTitle>
           <div className="grid gap-3 md:grid-cols-3">
             {PERIODS.map((period) => (
               <QrPeriodCard count={stats.qr[period.key]} key={period.key} label={period.label} />
@@ -125,17 +125,17 @@ export function StatisticsPage() {
 
           {stats.clientes_activos && (
             <>
-              <SectionTitle className="mt-2 text-white/40">Clientes activos</SectionTitle>
+              <SectionTitle className="mt-2 text-ink-40">Clientes activos</SectionTitle>
               <div className="pb-card rounded-2xl p-5">
                 <div className="grid grid-cols-3 gap-3">
                   {PERIODS.map((period) => (
                     <div key={period.key}>
-                      <p className="font-display text-xs font-bold uppercase tracking-widest text-white/50">{period.label}</p>
-                      <p className="mt-1 font-mono-game text-3xl font-bold text-white">{formatNumber(stats.clientes_activos?.[period.key] ?? 0)}</p>
+                      <p className="font-display text-xs font-bold uppercase tracking-widest text-ink-50">{period.label}</p>
+                      <p className="mt-1 font-mono-game text-3xl font-bold text-ink">{formatNumber(stats.clientes_activos?.[period.key] ?? 0)}</p>
                     </div>
                   ))}
                 </div>
-                <p className="mt-4 flex items-center gap-2 text-xs text-white/40">
+                <p className="mt-4 flex items-center gap-2 text-xs text-ink-40">
                   <Icon name="clients" />
                   Clientes que ganaron puntos en el periodo
                   {stats.clientes_registrados !== undefined && ` · ${formatNumber(stats.clientes_registrados)} registrados en total`}

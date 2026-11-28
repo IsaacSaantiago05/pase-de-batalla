@@ -5,6 +5,7 @@
 // esta activo y que hacer al tocar un aviso (ver apps/*/src/lib/notifications.tsx).
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { alpha, dual, shade } from './colors'
 
 export type NotificationItem = {
   id: string
@@ -38,14 +39,15 @@ type NotificationsState = {
 // Cuanto dura en pantalla el aviso emergente.
 const TOAST_MS = 8_000
 
-// Colores por tipo de aviso: el borde o fondo (`accent`) y el icono (`icon`).
+// Colores por tipo de aviso: el borde o fondo (`accent`) y el icono (`icon`). Son variables del tema:
+// para darles transparencia se usa alpha() de colors.ts.
 const TONES: Record<string, { accent: string; icon: string }> = {
-  CANJE_CONFIRMADO: { accent: '#60a5fa', icon: '#93c5fd' },
-  CANJE_ENTREGADO: { accent: '#10b981', icon: '#34d399' },
-  CANJE_CANCELADO: { accent: '#ef4444', icon: '#f87171' },
+  CANJE_CONFIRMADO: { accent: 'var(--pb-blue)', icon: 'var(--pb-icon-blue-hi)' },
+  CANJE_ENTREGADO: { accent: 'var(--pb-green)', icon: 'var(--pb-icon-green-hi)' },
+  CANJE_CANCELADO: { accent: 'var(--pb-red)', icon: 'var(--pb-icon-red-hi)' },
 }
 
-const DEFAULT_TONE = { accent: '#f59e0b', icon: '#fcd34d' }
+const DEFAULT_TONE = { accent: 'var(--pb-gold)', icon: 'var(--pb-icon-gold-hi)' }
 
 export const notificationTone = (tipo: string | null) => TONES[tipo ?? ''] ?? DEFAULT_TONE
 
@@ -276,7 +278,7 @@ export function createNotificationCenter(options: CenterOptions) {
           <div className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3 anim-fade-up" role="status">
             <div
               className="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl p-4"
-              style={{ background: 'linear-gradient(135deg, #1f2a44, #111827)', border: `1px solid ${tone.accent}73`, boxShadow: '0 18px 40px rgba(0,0,0,0.6)' }}
+              style={{ background: `linear-gradient(135deg, ${dual('#1f2a44', '#ffffff')}, var(--pb-card-2))`, border: `1px solid ${alpha(tone.accent, 45.1)}`, boxShadow: `0 18px 40px ${shade(0.6)}` }}
             >
               <button
                 className="flex min-w-0 flex-1 items-start gap-3 text-left"
@@ -288,15 +290,15 @@ export function createNotificationCenter(options: CenterOptions) {
                 }}
                 type="button"
               >
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: `${tone.accent}26`, color: tone.icon }}>
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: alpha(tone.accent, 14.9), color: tone.icon }}>
                   <BellIcon size={18} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-display text-sm font-bold text-white">{toast.titulo}</span>
-                  <span className="block text-sm text-white/70">{toast.mensaje}</span>
+                  <span className="block font-display text-sm font-bold text-ink">{toast.titulo}</span>
+                  <span className="block text-sm text-ink-70">{toast.mensaje}</span>
                 </span>
               </button>
-              <button aria-label="Cerrar aviso" className="shrink-0 rounded-lg px-2 py-1 text-sm text-white/40 hover:text-white/80" onClick={() => setToast(null)} type="button">
+              <button aria-label="Cerrar aviso" className="shrink-0 rounded-lg px-2 py-1 text-sm text-ink-40 hover:text-ink-80" onClick={() => setToast(null)} type="button">
                 ✕
               </button>
             </div>

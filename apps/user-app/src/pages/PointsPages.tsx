@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { dual } from '@shared/colors'
 import { EmptyState, FilterTabs, Icon, LevelBadge, Notice, ProgressBar, ScreenHeader, SectionTitle, formatDate, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { BadgeChip } from '../components/Badge'
@@ -31,7 +32,7 @@ function useMovements() {
 
 function MovementRow({ item }: { item: Movement }) {
   const positive = item.cantidad >= 0
-  const color = positive ? '#10b981' : '#ef4444'
+  const color = positive ? 'var(--pb-green-ink)' : 'var(--pb-red-ink)'
   const detail = movementDetail(item)
 
   return (
@@ -40,10 +41,10 @@ function MovementRow({ item }: { item: Movement }) {
         <Icon color={color} name={positive ? 'pointsSolid' : 'reward'} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-white">{movementLabel(item)}</p>
+        <p className="truncate text-sm font-semibold text-ink">{movementLabel(item)}</p>
         {/* Hasta dos renglones: el motivo de una devolucion es mas largo que el de un bono. */}
-        {detail && <p className="line-clamp-2 text-xs text-white/60">{detail}</p>}
-        <p className="text-xs text-white/40">{formatDate(item.fecha, true)}</p>
+        {detail && <p className="line-clamp-2 text-xs text-ink-60">{detail}</p>}
+        <p className="text-xs text-ink-40">{formatDate(item.fecha, true)}</p>
       </div>
       <span className="shrink-0 font-mono-game text-sm font-bold" style={{ color }}>
         {positive ? '+' : ''}
@@ -70,18 +71,18 @@ export function PointsPage() {
   const info = levelInfo(progress)
 
   return (
-    <Page background="linear-gradient(180deg, #0a0c04 0%, #080c18 100%)">
+    <Page background={`linear-gradient(180deg, ${dual('#0a0c04', '#fbf1d6')} 0%, var(--pb-bg) 100%)`}>
       <ScreenHeader onBack={goBack} title="MIS PUNTOS" />
 
       <div className="mb-4 px-5">
         <div
           className="relative flex flex-col items-center gap-3 overflow-hidden rounded-3xl p-6"
-          style={{ background: 'linear-gradient(135deg, #1c1600, #0a1628)', border: '1px solid rgba(245,158,11,0.3)', boxShadow: '0 8px 40px rgba(245,158,11,0.12)' }}
+          style={{ background: `linear-gradient(135deg, ${dual('#1c1600', '#fff0c7')}, ${dual('#0a1628', '#ffffff')})`, border: '1px solid rgba(245,158,11,0.3)', boxShadow: '0 8px 40px rgba(245,158,11,0.12)' }}
         >
           <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full opacity-20" style={{ background: 'radial-gradient(circle, #f59e0b, transparent)' }} />
           <Icon className="text-5xl" name="pointsSolid" style={{ filter: 'drop-shadow(0 0 16px rgba(245,158,11,0.45))' }} />
           <div className="pb-text-gold font-mono-game text-6xl font-bold">{saldo === null ? '-' : formatPoints(saldo)}</div>
-          <p className="font-display text-sm font-bold uppercase tracking-widest text-white/60">Puntos para canjear</p>
+          <p className="font-display text-sm font-bold uppercase tracking-widest text-ink-60">Puntos para canjear</p>
 
           <div className="mt-1 w-full">
             <div className="mb-2 flex items-center justify-between">
@@ -89,10 +90,10 @@ export function PointsPage() {
                 <LevelBadge level={info.level} size="sm" />
                 {info.badge && <BadgeChip badge={info.badge} />}
               </span>
-              <span className="font-mono-game text-xs text-white/40">{info.maxed ? 'NIVEL MÁXIMO' : info.noTiers ? '' : <><Icon className="mr-1" name="arrowRight" />NV. {info.nextLevel}</>}</span>
+              <span className="font-mono-game text-xs text-ink-40">{info.maxed ? 'NIVEL MÁXIMO' : info.noTiers ? '' : <><Icon className="mr-1" name="arrowRight" />NV. {info.nextLevel}</>}</span>
             </div>
             <ProgressBar current={info.barCurrent} height={10} max={info.barMax} />
-            <p className="mt-1.5 text-center text-xs text-white/40">
+            <p className="mt-1.5 text-center text-xs text-ink-40">
               {info.maxed || info.noTiers
                 ? `${formatPoints(info.earned)} puntos ganados en total`
                 : `${formatPoints(info.remaining)} puntos ganados para el siguiente nivel`}
@@ -107,7 +108,7 @@ export function PointsPage() {
       </div>
 
       <div className="px-5">
-        <SectionTitle className="mb-3 text-white/40">Historial de Puntos</SectionTitle>
+        <SectionTitle className="mb-3 text-ink-40">Historial de Puntos</SectionTitle>
       </div>
       <div className="px-5 pb-6">
         {/* grid-cols-1: sin el, un texto largo ensancha la columna y la fila se sale de la pantalla. */}
