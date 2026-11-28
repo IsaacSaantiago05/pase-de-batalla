@@ -6,6 +6,7 @@ import type { IconName } from '@shared/ui'
 import { Page } from '../components/AppLayout'
 import { BadgeIcon, badgeName } from '../components/Badge'
 import { apiGet, listData } from '../lib/api'
+import { BellIcon, useNotifications } from '../lib/notifications'
 import { levelInfo, movementDetail, movementLabel } from '../lib/progress'
 import type { BattlePassProgress, Movement } from '../lib/progress'
 
@@ -30,6 +31,8 @@ export function HomePage() {
   const [balance, setBalance] = useState<number | null>(null)
   const [progress, setProgress] = useState<BattlePassProgress | null>(null)
   const [recent, setRecent] = useState<Movement[]>([])
+  // Avisos sin leer (cambios en sus canjes).
+  const { unread } = useNotifications()
 
   useEffect(() => {
     apiGet<Me>('/auth/me').then((response) => setMe(response.data)).catch(() => setMe(null))
@@ -65,9 +68,25 @@ export function HomePage() {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5" style={{ background: 'linear-gradient(135deg, #1a2235, #111827)', border: '1px solid rgba(245,158,11,0.3)' }}>
-          <Icon className="text-base" name="pointsSolid" />
-          <span className="font-mono-game text-sm font-bold text-yellow-400">{balance === null ? '-' : formatPoints(balance)}</span>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="flex items-center gap-1.5 rounded-full px-3 py-1.5" style={{ background: 'linear-gradient(135deg, #1a2235, #111827)', border: '1px solid rgba(245,158,11,0.3)' }}>
+            <Icon className="text-base" name="pointsSolid" />
+            <span className="font-mono-game text-sm font-bold text-yellow-400">{balance === null ? '-' : formatPoints(balance)}</span>
+          </div>
+          <Link
+            aria-label={unread > 0 ? `Notificaciones, ${unread} sin leer` : 'Notificaciones'}
+            className="relative flex h-10 w-10 items-center justify-center rounded-full transition-all active:scale-90"
+            style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: unread > 0 ? '#fcd34d' : 'rgba(255,255,255,0.6)' }}
+            title="Notificaciones"
+            to="/notifications"
+          >
+            <BellIcon />
+            {unread > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 font-mono-game text-xs font-bold text-white">
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
+          </Link>
         </div>
       </div>
 

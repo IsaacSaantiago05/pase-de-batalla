@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Una notificacion tal como la muestra el panel: titulo, mensaje, si ya se leyo y cuando llego.
+ * Una notificacion tal como la muestran el panel y la app: titulo, mensaje, si ya se leyo y cuando llego.
  */
 class NotificationResource extends JsonResource
 {
@@ -22,6 +22,9 @@ class NotificationResource extends JsonResource
             'canje_id' => $data['canje_id'] ?? null,
             'recompensa_nombre' => $data['recompensa_nombre'] ?? null,
             'cliente_nombre' => $data['cliente_nombre'] ?? null,
+            // Solo en los avisos al cliente sobre su canje.
+            'negocio_nombre' => $data['negocio_nombre'] ?? null,
+            'motivo' => $data['motivo'] ?? null,
             'puntos' => $data['puntos'] ?? null,
             'leida' => $this->read_at !== null,
             'fecha' => $this->created_at,

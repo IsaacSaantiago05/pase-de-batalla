@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from '@shared/ui'
 import type { IconName } from '@shared/ui'
+import { NotificationsProvider } from '../lib/notifications'
 
 // Navegacion inferior del diseño: solo aparece en las pantallas principales.
 const NAV_ITEMS: { to: string; icon: IconName; label: string }[] = [
@@ -47,10 +48,13 @@ export function AppLayout() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col md:max-w-2xl lg:max-w-3xl" style={{ background: '#080c18', boxShadow: '0 0 0 1px rgba(255,255,255,0.04), 0 32px 80px rgba(0,0,0,0.8)' }}>
-      <div className="flex flex-1 flex-col anim-fade-up" key={pathname}>
-        <Outlet />
-      </div>
-      {showNav && <BottomNav />}
+      {/* Vigila los avisos del cliente (sus canjes) y muestra el aviso emergente en cualquier pantalla. */}
+      <NotificationsProvider>
+        <div className="flex flex-1 flex-col anim-fade-up" key={pathname}>
+          <Outlet />
+        </div>
+        {showNav && <BottomNav />}
+      </NotificationsProvider>
     </div>
   )
 }

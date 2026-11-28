@@ -17,6 +17,7 @@ class Redemption extends Model
         'recompensa_id',
         'puntos_utilizados',
         'estado',
+        'motivo_cancelacion',
         'fecha',
     ];
 

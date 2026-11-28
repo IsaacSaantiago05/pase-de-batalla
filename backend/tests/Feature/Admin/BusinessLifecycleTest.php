@@ -686,6 +686,11 @@ class BusinessLifecycleTest extends TestCase
         $service = app(RedemptionService::class);
         $redemption = $service->create($client, $reward->id);
 
+        // Para entregar hay que confirmar antes.
+        if ($status === 'COMPLETADO') {
+            $service->updateStatus($admin, $redemption->id, 'CONFIRMADO');
+        }
+
         if ($status !== null) {
             $redemption = $service->updateStatus($admin, $redemption->id, $status);
         }
