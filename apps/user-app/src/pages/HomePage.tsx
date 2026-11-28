@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { alpha, dual, tone } from '@shared/colors'
 import { Card, Icon, IslandView, LevelBadge, ProgressBar, SectionTitle, formatDate, formatPoints } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { Page } from '../components/AppLayout'
@@ -14,9 +15,9 @@ type Me = { nombre: string; foto_url: string | null }
 type Balance = { saldo_global: number }
 
 const ACTIONS: { to: string; icon: IconName; label: string; color: string; style: CSSProperties }[] = [
-  { to: '/battle-pass', icon: 'points', label: 'PASE', color: 'text-yellow-400', style: { background: 'linear-gradient(135deg, #1e2a14, #111827)', border: '1px solid rgba(245,158,11,0.25)' } },
-  { to: '/island', icon: 'palette', label: 'ISLA', color: 'text-purple-400', style: { background: 'linear-gradient(135deg, #1a1040, #111827)', border: '1px solid rgba(124,58,237,0.25)' } },
-  { to: '/scan-qr', icon: 'scan', label: 'ESCANEAR', color: 'text-emerald-400', style: { background: 'linear-gradient(135deg, #0a2018, #111827)', border: '1px solid rgba(16,185,129,0.25)' } },
+  { to: '/battle-pass', icon: 'points', label: 'PASE', color: 'text-yellow', style: { background: `linear-gradient(135deg, ${dual('#1e2a14', '#fff1cf')}, var(--pb-card-2))`, border: `1px solid ${alpha('var(--pb-gold)', 25)}` } },
+  { to: '/island', icon: 'palette', label: 'ISLA', color: 'text-purple-hi', style: { background: `linear-gradient(135deg, ${dual('#1a1040', '#ece3ff')}, var(--pb-card-2))`, border: `1px solid ${alpha('var(--pb-purple)', 25)}` } },
+  { to: '/scan-qr', icon: 'scan', label: 'ESCANEAR', color: 'text-green-hi', style: { background: `linear-gradient(135deg, ${dual('#0a2018', '#dcf6ea')}, var(--pb-card-2))`, border: `1px solid ${alpha('var(--pb-green)', 25)}` } },
 ]
 
 const QUICK_LINKS: { to: string; icon: IconName; label: string }[] = [
@@ -46,21 +47,21 @@ export function HomePage() {
   const info = levelInfo(progress)
 
   return (
-    <Page background="#080c18">
+    <Page background="var(--pb-bg)">
       <div
         className="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 pb-3 pt-5"
-        style={{ background: 'linear-gradient(180deg, #080c18 80%, transparent 100%)', backdropFilter: 'blur(8px)' }}
+        style={{ background: 'linear-gradient(180deg, var(--pb-bg) 80%, transparent 100%)', backdropFilter: 'blur(8px)' }}
       >
         <div className="flex min-w-0 items-center gap-3">
           <div
             className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-2xl"
-            style={{ background: 'linear-gradient(135deg, #1e3a5f, #0d1424)', border: '2px solid rgba(245,158,11,0.4)' }}
+            style={{ background: 'linear-gradient(135deg, var(--pb-navy-1), var(--pb-navy-2))', border: '2px solid rgba(245,158,11,0.4)' }}
           >
             {/* Foto de perfil del usuario; sin foto queda el icono. */}
             {me?.foto_url ? <img alt="" className="h-full w-full object-cover" src={me.foto_url} /> : <Icon name="avatar" />}
           </div>
           <div className="min-w-0">
-            <p className="truncate font-display text-base font-bold uppercase tracking-widest text-white">{me?.nombre ?? 'Jugador'}</p>
+            <p className="truncate font-display text-base font-bold uppercase tracking-widest text-ink">{me?.nombre ?? 'Jugador'}</p>
             <div className="flex items-center gap-1.5">
               <LevelBadge level={info.level} size="sm" />
               {info.badge && <BadgeIcon badge={info.badge} size={20} />}
@@ -69,14 +70,14 @@ export function HomePage() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-full px-3 py-1.5" style={{ background: 'linear-gradient(135deg, #1a2235, #111827)', border: '1px solid rgba(245,158,11,0.3)' }}>
+          <div className="flex items-center gap-1.5 rounded-full px-3 py-1.5" style={{ background: 'linear-gradient(135deg, var(--pb-card-1), var(--pb-card-2))', border: '1px solid rgba(245,158,11,0.3)' }}>
             <Icon className="text-base" name="pointsSolid" />
-            <span className="font-mono-game text-sm font-bold text-yellow-400">{balance === null ? '-' : formatPoints(balance)}</span>
+            <span className="font-mono-game text-sm font-bold text-yellow">{balance === null ? '-' : formatPoints(balance)}</span>
           </div>
           <Link
             aria-label={unread > 0 ? `Notificaciones, ${unread} sin leer` : 'Notificaciones'}
             className="relative flex h-10 w-10 items-center justify-center rounded-full transition-all active:scale-90"
-            style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', color: unread > 0 ? '#fcd34d' : 'rgba(255,255,255,0.6)' }}
+            style={{ background: 'var(--pb-veil-6)', border: '1px solid var(--pb-veil-10)', color: unread > 0 ? 'var(--pb-icon-gold-hi)' : 'var(--pb-ink-60)' }}
             title="Notificaciones"
             to="/notifications"
           >
@@ -92,13 +93,13 @@ export function HomePage() {
 
       <div className="px-5 pb-3">
         <div className="mb-2 flex items-center justify-between">
-          <span className="font-display text-xs font-semibold tracking-wider text-white/50">NIVEL {info.level}</span>
-          <span className="font-mono-game text-xs text-white/60">
+          <span className="font-display text-xs font-semibold tracking-wider text-ink-50">NIVEL {info.level}</span>
+          <span className="font-mono-game text-xs text-ink-60">
             {formatPoints(info.earned)} / {formatPoints(info.goal)} PTS
           </span>
         </div>
         <ProgressBar current={info.barCurrent} height={10} max={info.barMax} />
-        <p className="mt-1.5 text-right text-xs text-white/40">
+        <p className="mt-1.5 text-right text-xs text-ink-40">
           {info.noTiers
             ? 'Aún no hay niveles configurados'
             : info.maxed
@@ -108,7 +109,7 @@ export function HomePage() {
       </div>
 
       <div className="mb-4 px-5">
-        <div className="relative overflow-hidden rounded-3xl" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="relative overflow-hidden rounded-3xl" style={{ border: '1px solid var(--pb-veil-6)' }}>
           <IslandView level={info.level} size="lg" />
           <Link
             className="absolute left-3 top-3 rounded-full px-3 py-1 font-display text-xs font-bold tracking-wider"
@@ -155,36 +156,36 @@ export function HomePage() {
         <Card className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <Icon className="text-lg" name="target" />
-            <span className="font-display text-xs font-bold uppercase tracking-wider text-white/70">Próximo Nivel</span>
+            <span className="font-display text-xs font-bold uppercase tracking-wider text-ink-70">Próximo Nivel</span>
           </div>
-          <div className="font-mono-game text-2xl font-bold text-yellow-400">{formatPoints(info.remaining)}</div>
-          <div className="text-xs text-white/40">puntos restantes</div>
+          <div className="font-mono-game text-2xl font-bold text-yellow">{formatPoints(info.remaining)}</div>
+          <div className="text-xs text-ink-40">puntos restantes</div>
           <ProgressBar current={info.barCurrent} height={5} max={info.barMax} />
         </Card>
 
-        <Card className="flex flex-col gap-2" glow="#7c3aed">
+        <Card className="flex flex-col gap-2" glow="var(--pb-purple)">
           <div className="flex items-center gap-2">
             <Icon className="text-lg" name="reward" />
-            <span className="font-display text-xs font-bold uppercase tracking-wider text-purple-400">Próxima Insignia</span>
+            <span className="font-display text-xs font-bold uppercase tracking-wider text-purple-hi">Próxima Insignia</span>
           </div>
           {info.nextBadge ? (
             <BadgeIcon badge={info.nextBadge.insignia} locked size={28} />
           ) : (
-            <Icon className="text-xl" color={info.maxed ? undefined : 'rgba(255,255,255,0.5)'} name={info.maxed ? 'trophy' : 'lock'} />
+            <Icon className="text-xl" color={info.maxed ? undefined : 'var(--pb-ink-50)'} name={info.maxed ? 'trophy' : 'lock'} />
           )}
-          <div className="text-xs font-semibold text-white">{info.nextBadge ? badgeName(info.nextBadge.insignia) : info.maxed ? 'Todo desbloqueado' : 'Próximamente'}</div>
-          {info.nextBadge && <div className="text-xs text-white/40">Nivel {info.nextBadge.nivel}</div>}
+          <div className="text-xs font-semibold text-ink">{info.nextBadge ? badgeName(info.nextBadge.insignia) : info.maxed ? 'Todo desbloqueado' : 'Próximamente'}</div>
+          {info.nextBadge && <div className="text-xs text-ink-40">Nivel {info.nextBadge.nivel}</div>}
         </Card>
       </div>
 
       <div className="mb-6 px-5">
         <Card>
-          <SectionTitle className="mb-3 text-white/60">Accesos Rápidos</SectionTitle>
+          <SectionTitle className="mb-3 text-ink-60">Accesos Rápidos</SectionTitle>
           <div className="grid grid-cols-4 gap-2">
             {QUICK_LINKS.map((item) => (
               <Link className="pb-soft flex flex-col items-center gap-1.5 rounded-xl py-2.5 transition-all active:scale-90" key={item.to} to={item.to}>
                 <Icon className="text-xl" name={item.icon} />
-                <span className="font-display text-xs font-semibold text-white/50">{item.label}</span>
+                <span className="font-display text-xs font-semibold text-ink-50">{item.label}</span>
               </Link>
             ))}
           </div>
@@ -193,35 +194,35 @@ export function HomePage() {
 
       <div className="mb-8 px-5">
         <div className="mb-3 flex items-center justify-between">
-          <SectionTitle className="text-white/60">Actividad Reciente</SectionTitle>
-          <Link className="text-xs font-semibold" style={{ color: '#f59e0b' }} to="/history">
+          <SectionTitle className="text-ink-60">Actividad Reciente</SectionTitle>
+          <Link className="text-xs font-semibold text-gold-ink" to="/history">
             Ver todo
           </Link>
         </div>
         <div className="flex flex-col gap-2">
           {recent.map((item) => {
             const positive = item.cantidad >= 0
-            const color = positive ? '#10b981' : '#ef4444'
+            const color = tone(positive ? 'green' : 'red')
 
             return (
               <div className="pb-soft flex items-center justify-between gap-3 rounded-xl px-4 py-3" key={item.id}>
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base" style={{ background: `${color}20` }}>
-                    <Icon color={color} name={positive ? 'pointsSolid' : 'reward'} />
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base" style={{ background: alpha(color.fill, 12.55) }}>
+                    <Icon color={color.ink} name={positive ? 'pointsSolid' : 'reward'} />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-white">{movementLabel(item)}</p>
-                    <p className="truncate text-xs text-white/40">{[movementDetail(item), formatDate(item.fecha)].filter(Boolean).join(' · ')}</p>
+                    <p className="truncate text-sm font-semibold text-ink">{movementLabel(item)}</p>
+                    <p className="truncate text-xs text-ink-40">{[movementDetail(item), formatDate(item.fecha)].filter(Boolean).join(' · ')}</p>
                   </div>
                 </div>
-                <span className="shrink-0 font-mono-game text-sm font-bold" style={{ color }}>
+                <span className="shrink-0 font-mono-game text-sm font-bold" style={{ color: color.ink }}>
                   {positive ? '+' : ''}
                   {item.cantidad} pts
                 </span>
               </div>
             )
           })}
-          {recent.length === 0 && <p className="pb-soft rounded-xl px-4 py-3 text-sm text-white/40">Aún no tienes movimientos. Escanea un QR para ganar tus primeros puntos.</p>}
+          {recent.length === 0 && <p className="pb-soft rounded-xl px-4 py-3 text-sm text-ink-40">Aún no tienes movimientos. Escanea un QR para ganar tus primeros puntos.</p>}
         </div>
       </div>
     </Page>

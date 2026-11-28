@@ -55,7 +55,7 @@ type PendingAction = {
   step: 1 | 2
 }
 
-const purpleBackground = 'linear-gradient(180deg, #0d0018 0%, #080c18 100%)'
+const purpleBackground = 'linear-gradient(180deg, var(--pb-bg-general) 0%, var(--pb-bg) 100%)'
 
 const emptyForm = { nombre: '', descripcion: '', direccion: '', telefono: '', correo: '' }
 
@@ -116,7 +116,7 @@ function summaryText(kind: PendingAction['kind'], name: string, summary: Summary
 }
 
 function Bullets({ children }: { children: ReactNode }) {
-  return <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-white/30">{children}</ul>
+  return <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-ink-30">{children}</ul>
 }
 
 function AdminList({ admins }: { admins: Impact['administradores'] }) {
@@ -124,8 +124,8 @@ function AdminList({ admins }: { admins: Impact['administradores'] }) {
     <ul className="flex flex-col gap-1.5">
       {admins.map((admin) => (
         <li className="pb-soft rounded-xl px-3 py-2" key={admin.id}>
-          <p className="truncate text-sm font-semibold text-white">{admin.nombre}</p>
-          <p className="truncate text-xs text-white/50">{admin.correo}</p>
+          <p className="truncate text-sm font-semibold text-ink">{admin.nombre}</p>
+          <p className="truncate text-xs text-ink-50">{admin.correo}</p>
         </li>
       ))}
     </ul>
@@ -259,7 +259,7 @@ export function BusinessesPage() {
   return (
     <AdminPage background={purpleBackground} title="NEGOCIOS">
       <form className="pb-card flex flex-col gap-3 rounded-2xl p-5" onSubmit={onSubmit}>
-        <p className="font-display text-sm font-bold uppercase tracking-widest text-purple-400">Nuevo negocio</p>
+        <p className="font-display text-sm font-bold uppercase tracking-widest text-purple-hi">Nuevo negocio</p>
         <div className="grid gap-3 md:grid-cols-2">
           <InputField label="Nombre" maxLength={150} onChange={(e) => setField('nombre')(e.target.value)} required value={form.nombre} />
           <InputField label="Correo de contacto" maxLength={150} onChange={(e) => setField('correo')(e.target.value)} type="email" value={form.correo} />
@@ -275,22 +275,22 @@ export function BusinessesPage() {
       {error && <Notice tone="error">{error}</Notice>}
       {message && <Notice tone="success">{message}</Notice>}
 
-      <SectionTitle className="text-white/40">Negocios registrados ({current.length})</SectionTitle>
+      <SectionTitle className="text-ink-40">Negocios registrados ({current.length})</SectionTitle>
       <div className="grid gap-3 md:grid-cols-2">
         {current.map((business) => (
-          <div className="pb-card flex flex-col gap-3 rounded-2xl p-4" key={business.id}>
+          <div className="pb-card flex min-w-0 flex-col gap-3 rounded-2xl p-4" key={business.id}>
             <div className="flex items-start gap-3" style={{ opacity: business.estado ? 1 : 0.65 }}>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg" style={{ background: 'var(--pb-veil-5)', border: '1px solid var(--pb-veil-8)' }}>
                 <Icon name="business" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="truncate font-display text-sm font-bold text-white">{business.nombre}</p>
+                  <p className="truncate font-display text-sm font-bold text-ink">{business.nombre}</p>
                   <StatusChip status={business.situacion} />
                 </div>
-                {business.descripcion && <p className="mt-0.5 truncate text-xs text-white/50">{business.descripcion}</p>}
-                <p className="mt-1.5 truncate text-xs text-white/40">{[business.correo, business.telefono].filter(Boolean).join(' · ') || 'Sin datos de contacto'}</p>
-                {business.direccion && <p className="truncate text-xs text-white/40">{business.direccion}</p>}
+                {business.descripcion && <p className="mt-0.5 truncate text-xs text-ink-50">{business.descripcion}</p>}
+                <p className="mt-1.5 truncate text-xs text-ink-40">{[business.correo, business.telefono].filter(Boolean).join(' · ') || 'Sin datos de contacto'}</p>
+                {business.direccion && <p className="truncate text-xs text-ink-40">{business.direccion}</p>}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -321,23 +321,23 @@ export function BusinessesPage() {
             onClick={() => setShowRetired((shown) => !shown)}
             type="button"
           >
-            <span className="font-display text-xs font-bold uppercase tracking-widest text-white/40">Dados de baja ({retired.length})</span>
-            <span className="font-display text-xs font-bold tracking-wide text-white/50">{showRetired ? 'Ocultar' : 'Ver'}</span>
+            <span className="font-display text-xs font-bold uppercase tracking-widest text-ink-40">Dados de baja ({retired.length})</span>
+            <span className="font-display text-xs font-bold tracking-wide text-ink-50">{showRetired ? 'Ocultar' : 'Ver'}</span>
           </button>
           {showRetired && (
             <div className="grid gap-3 md:grid-cols-2" id="retired-businesses">
               {retired.map((business) => (
                 <div className="pb-soft flex items-start gap-3 rounded-2xl p-4" key={business.id}>
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg opacity-50" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg opacity-50" style={{ background: 'var(--pb-veil-5)', border: '1px solid var(--pb-veil-8)' }}>
                     <Icon name="business" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <p className="truncate font-display text-sm font-bold text-white/70">{business.nombre}</p>
+                      <p className="truncate font-display text-sm font-bold text-ink-70">{business.nombre}</p>
                       <StatusChip status="BAJA" />
                     </div>
-                    <p className="mt-1 text-xs text-white/50">Baja: {formatDate(business.fecha_baja)}</p>
-                    <p className="mt-0.5 break-words text-xs text-white/40">{business.motivo_baja ? `Motivo: ${business.motivo_baja}` : 'Sin motivo registrado'}</p>
+                    <p className="mt-1 text-xs text-ink-50">Baja: {formatDate(business.fecha_baja)}</p>
+                    <p className="mt-0.5 break-words text-xs text-ink-40">{business.motivo_baja ? `Motivo: ${business.motivo_baja}` : 'Sin motivo registrado'}</p>
                   </div>
                 </div>
               ))}
@@ -374,7 +374,7 @@ export function BusinessesPage() {
               <li>{impact.administradores.length === 0 ? 'No tiene administradores registrados.' : 'Estas cuentas pierden el acceso al panel:'}</li>
             </Bullets>
             {impact.administradores.length > 0 && <AdminList admins={impact.administradores} />}
-            <p className="text-white/50">Podrás reactivarlo después. Los canjes y QR cancelados no se recuperan; los clientes conservan todos sus puntos.</p>
+            <p className="text-ink-50">Podrás reactivarlo después. Los canjes y QR cancelados no se recuperan; los clientes conservan todos sus puntos.</p>
           </>
         )}
         {dialogError && <Notice tone="error">{dialogError}</Notice>}
@@ -423,7 +423,7 @@ export function BusinessesPage() {
         {impact && action?.step === 1 && (
           <>
             <p>
-              Es la salida definitiva del negocio. <strong className="text-red-400">No se puede deshacer.</strong>
+              Es la salida definitiva del negocio. <strong className="text-red-hi">No se puede deshacer.</strong>
             </p>
             {!impact.tiene_historial && <Notice tone="info">Este negocio no tiene historial: se eliminará por completo.</Notice>}
             <Bullets>
@@ -432,10 +432,10 @@ export function BusinessesPage() {
               <li>{qrLine(impact)}</li>
             </Bullets>
 
-            <p className="font-display text-xs font-bold uppercase tracking-widest text-red-400">Cuentas que se borrarán</p>
-            {impact.administradores.length > 0 ? <AdminList admins={impact.administradores} /> : <p className="text-white/50">No tiene cuentas de administrador.</p>}
+            <p className="font-display text-xs font-bold uppercase tracking-widest text-red-hi">Cuentas que se borrarán</p>
+            {impact.administradores.length > 0 ? <AdminList admins={impact.administradores} /> : <p className="text-ink-50">No tiene cuentas de administrador.</p>}
 
-            <p className="font-display text-xs font-bold uppercase tracking-widest text-emerald-400">Qué se conserva</p>
+            <p className="font-display text-xs font-bold uppercase tracking-widest text-green-hi">Qué se conserva</p>
             <Bullets>
               {impact.tiene_historial && <li>El historial de ventas y de puntos del negocio.</li>}
               <li>Los clientes conservan todos sus puntos y su nivel.</li>
@@ -448,7 +448,7 @@ export function BusinessesPage() {
         {impact && action?.step === 2 && (
           <>
             <p>
-              Para confirmar, escribe el nombre del negocio: <strong className="break-words text-white">{action.business.nombre}</strong>
+              Para confirmar, escribe el nombre del negocio: <strong className="break-words text-ink">{action.business.nombre}</strong>
             </p>
             <InputField
               autoCapitalize="off"
@@ -461,7 +461,7 @@ export function BusinessesPage() {
               valid={nameMatches}
               value={confirmation}
             />
-            <p className="text-white/50">{finalWarning(impact)}</p>
+            <p className="text-ink-50">{finalWarning(impact)}</p>
           </>
         )}
 

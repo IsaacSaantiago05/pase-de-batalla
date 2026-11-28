@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { dual } from '@shared/colors'
 import { ApiError } from '@shared/api'
 import { ChipButton, Icon, InputField, StatusChip, formatPoints } from '@shared/ui'
 import { apiGet, apiPatch, apiPost, apiPut } from '../lib/api'
@@ -164,8 +165,8 @@ export function ProductsAdminPage() {
     <div className="space-y-6 px-5 py-5">
       <div className="pb-card rounded-2xl p-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold font-display tracking-wider text-white">Productos</h1>
-          <Link className="rounded-md border px-3 py-1 text-sm border-white/10" to="/dashboard">
+          <h1 className="text-2xl font-semibold font-display tracking-wider text-ink">Productos</h1>
+          <Link className="rounded-md border px-3 py-1 text-sm border-ink/10" to="/dashboard">
             Volver
           </Link>
         </div>
@@ -183,24 +184,24 @@ export function ProductsAdminPage() {
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
             />
-            <p className="mt-3 text-sm text-amber-300/90">
+            <p className="mt-3 text-sm" style={{ color: dual('color-mix(in oklab, oklch(87.9% 0.169 91.605) 90%, transparent)', '#92400e') }}>
               Sugerencia: {POINTS_RULE}. Máximo {BUSINESS_PRODUCT_MAX} puntos por producto.
             </p>
-            <p className="mt-2 text-xs text-white/40">
+            <p className="mt-2 text-xs text-ink-40">
               Cada producto activo aparece como botón en Códigos QR. Con "Editar" puedes cambiar su nombre y sus puntos; los QR que ya generaste conservan los puntos que tenían. Un producto inactivo se elimina solo a los 7 días.
             </p>
           </>
         ) : (
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-ink-60">
             Cada negocio crea sus productos. Aquí puedes corregir el nombre y los puntos, o activarlos y desactivarlos. Un producto inactivo se elimina solo a los 7 días.
           </p>
         )}
-        {message && <p className="mt-3 text-sm text-emerald-400">{message}</p>}
-        {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+        {message && <p className="mt-3 text-sm text-green-hi">{message}</p>}
+        {error && <p className="mt-3 text-sm text-red-hi">{error}</p>}
       </div>
 
       <div>
-        <h2 className="mb-3 text-xl font-semibold font-display tracking-wider text-white">Listado ({rows.length})</h2>
+        <h2 className="mb-3 text-xl font-semibold font-display tracking-wider text-ink">Listado ({rows.length})</h2>
 
         {/* Tarjetas en lugar de tabla: en un telefono los botones quedan debajo de cada producto, siempre a la vista. */}
         <div className="grid gap-3 md:grid-cols-2">
@@ -222,7 +223,7 @@ export function ProductsAdminPage() {
                     <InputField
                       error={draftErrors.puntos}
                       hint={
-                        <p className="text-xs text-white/40">
+                        <p className="text-xs text-ink-40">
                           {isGeneral
                             ? `Los negocios tienen un máximo de ${BUSINESS_PRODUCT_MAX} puntos por producto (${POINTS_RULE}); aquí puedes poner más.`
                             : `Sugerencia: ${POINTS_RULE}. Máximo ${BUSINESS_PRODUCT_MAX} puntos.`}
@@ -235,7 +236,7 @@ export function ProductsAdminPage() {
                       value={draft.puntos}
                     />
                     {draftErrors.general && (
-                      <p className="text-xs font-semibold text-red-400" role="alert">
+                      <p className="text-xs font-semibold text-red-hi" role="alert">
                         {draftErrors.general}
                       </p>
                     )}
@@ -251,11 +252,11 @@ export function ProductsAdminPage() {
                 ) : (
                   <>
                     <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 break-words font-display text-base font-bold text-white">{row.nombre}</p>
+                      <p className="min-w-0 break-words font-display text-base font-bold text-ink">{row.nombre}</p>
                       <StatusChip status={row.estado ? 'ACTIVO' : 'INACTIVO'} />
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/40">
-                      <span className="font-mono-game text-yellow-400">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-40">
+                      <span className="font-mono-game text-yellow">
                         <Icon className="mr-1" name="pointsSolid" />
                         {formatPoints(row.puntos)} pts
                       </span>
@@ -266,7 +267,7 @@ export function ProductsAdminPage() {
                         </>
                       )}
                     </div>
-                    {!row.estado && row.se_elimina_en && <p className="mt-1 text-xs text-amber-400">{deletionNotice(row.se_elimina_en)}</p>}
+                    {!row.estado && row.se_elimina_en && <p className="mt-1 text-xs" style={{ color: dual('oklch(82.8% 0.189 84.429)', '#b45309') }}>{deletionNotice(row.se_elimina_en)}</p>}
                     <div className="mt-3 flex flex-wrap gap-2">
                       <ChipButton onClick={() => startEditing(row)} tone="gold">
                         Editar
@@ -282,7 +283,7 @@ export function ProductsAdminPage() {
           })}
         </div>
 
-        {rows.length === 0 && <p className="pb-card rounded-2xl p-4 text-sm text-white/40">Sin productos todavía.</p>}
+        {rows.length === 0 && <p className="pb-card rounded-2xl p-4 text-sm text-ink-40">Sin productos todavía.</p>}
       </div>
     </div>
   )

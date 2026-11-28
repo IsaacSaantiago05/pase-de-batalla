@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
+import { glow } from '@shared/colors'
 import { AVATAR_PRESET, IMAGE_ACCEPT, prepareImage } from '@shared/image'
 import { ChipButton, Icon } from '@shared/ui'
 import { ApiError, apiDelete, apiUpload } from '../lib/api'
@@ -57,7 +58,7 @@ export function ProfilePhoto({ fotoUrl, onChange }: { fotoUrl: string | null; on
       <div className="relative">
         <div
           className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full text-4xl"
-          style={{ background: 'linear-gradient(135deg, #1e3a5f, #0d1424)', border: '3px solid rgba(245,158,11,0.4)', boxShadow: '0 0 24px rgba(245,158,11,0.15)' }}
+          style={{ background: 'linear-gradient(135deg, var(--pb-navy-1), var(--pb-navy-2))', border: '3px solid rgba(245,158,11,0.4)', boxShadow: `0 0 24px ${glow('#f59e0b', 15)}` }}
         >
           {fotoUrl ? <img alt="Tu foto de perfil" className="h-full w-full object-cover" src={fotoUrl} /> : <Icon name="avatar" />}
         </div>
@@ -66,7 +67,7 @@ export function ProfilePhoto({ fotoUrl, onChange }: { fotoUrl: string | null; on
           className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full text-base transition-all active:scale-90 disabled:cursor-not-allowed disabled:opacity-60"
           disabled={busy}
           onClick={pick}
-          style={{ background: '#f59e0b', border: '3px solid #111827', color: '#0d0a00' }}
+          style={{ background: '#f59e0b', border: '3px solid var(--pb-card-2)', color: '#0d0a00' }}
           title={fotoUrl ? 'Cambiar foto de perfil' : 'Agregar foto de perfil'}
           type="button"
         >
@@ -76,7 +77,7 @@ export function ProfilePhoto({ fotoUrl, onChange }: { fotoUrl: string | null; on
 
       {/* La foto se agrega o cambia con el boton de camara; aqui solo va quitarla y el aviso mientras se guarda. */}
       {busy ? (
-        <p className="text-xs font-semibold text-white/50" role="status">
+        <p className="text-xs font-semibold text-ink-50" role="status">
           Guardando foto...
         </p>
       ) : (
@@ -88,7 +89,7 @@ export function ProfilePhoto({ fotoUrl, onChange }: { fotoUrl: string | null; on
       )}
 
       {error && (
-        <p className="text-center text-xs font-semibold text-red-400" role="alert">
+        <p className="text-center text-xs font-semibold text-red-hi" role="alert">
           {error}
         </p>
       )}

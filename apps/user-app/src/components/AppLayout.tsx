@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { shade } from '@shared/colors'
 import { Icon } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { NotificationsProvider } from '../lib/notifications'
@@ -18,8 +19,8 @@ function BottomNav() {
     <nav
       className="sticky bottom-0 z-20 flex items-stretch"
       style={{
-        background: 'linear-gradient(180deg, rgba(10,14,26,0.95) 0%, #080c18 100%)',
-        borderTop: '1px solid rgba(255,255,255,0.07)',
+        background: 'linear-gradient(180deg, var(--pb-nav-1) 0%, var(--pb-nav-2) 100%)',
+        borderTop: '1px solid var(--pb-veil-7)',
         backdropFilter: 'blur(20px)',
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
@@ -28,11 +29,11 @@ function BottomNav() {
         <NavLink className="relative flex-1 flex flex-col items-center justify-center py-2.5 gap-1 transition-all active:scale-90" key={item.to} to={item.to}>
           {({ isActive }) => (
             <>
-              <Icon className="text-2xl" color={isActive ? '#f59e0b' : 'rgba(255,255,255,0.4)'} name={item.icon} />
-              <span className="text-xs font-display font-semibold tracking-wide" style={{ color: isActive ? '#f59e0b' : 'rgba(255,255,255,0.4)' }}>
+              <Icon className="text-2xl" color={isActive ? 'var(--pb-gold-ink)' : 'var(--pb-ink-40)'} name={item.icon} />
+              <span className="text-xs font-display font-semibold tracking-wide" style={{ color: isActive ? 'var(--pb-gold-ink)' : 'var(--pb-ink-40)' }}>
                 {item.label}
               </span>
-              {isActive && <span className="absolute bottom-0 h-0.5 w-8 rounded-full" style={{ background: '#f59e0b' }} />}
+              {isActive && <span className="absolute bottom-0 h-0.5 w-8 rounded-full" style={{ background: 'var(--pb-gold)' }} />}
             </>
           )}
         </NavLink>
@@ -47,7 +48,7 @@ export function AppLayout() {
   const showNav = NAV_ITEMS.some((item) => item.to === pathname)
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col md:max-w-2xl lg:max-w-3xl" style={{ background: '#080c18', boxShadow: '0 0 0 1px rgba(255,255,255,0.04), 0 32px 80px rgba(0,0,0,0.8)' }}>
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col md:max-w-2xl lg:max-w-3xl" style={{ background: 'var(--pb-bg)', boxShadow: `0 0 0 1px var(--pb-veil-4), 0 32px 80px ${shade(0.8)}` }}>
       {/* Vigila los avisos del cliente (sus canjes) y muestra el aviso emergente en cualquier pantalla. */}
       <NotificationsProvider>
         <div className="flex flex-1 flex-col anim-fade-up" key={pathname}>
@@ -59,10 +60,21 @@ export function AppLayout() {
   )
 }
 
-// Fondo de cada pantalla (cada una tiene su degradado en el diseño).
-export function Page({ children, background = 'linear-gradient(180deg, #080c18 0%, #040d1e 100%)', className = '' }: { children: ReactNode; background?: string; className?: string }) {
+// Fondo de cada pantalla (cada una tiene su degradado en el diseño). Usa variables del tema, no colores fijos.
+// `theme="dark"` deja la pantalla siempre oscura (la isla y la pantalla de arranque son escenas de juego).
+export function Page({
+  children,
+  background = 'linear-gradient(180deg, var(--pb-bg) 0%, var(--pb-bg-deep) 100%)',
+  className = '',
+  theme,
+}: {
+  children: ReactNode
+  background?: string
+  className?: string
+  theme?: 'dark'
+}) {
   return (
-    <div className={`flex flex-1 flex-col ${className}`} style={{ background }}>
+    <div className={`flex flex-1 flex-col ${className}`} data-theme={theme} style={{ background }}>
       {children}
     </div>
   )

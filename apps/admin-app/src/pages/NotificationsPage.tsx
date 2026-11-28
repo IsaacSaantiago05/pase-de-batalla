@@ -60,7 +60,7 @@ export function NotificationsPage() {
       {rows && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <SectionTitle className="text-white/40">{unread > 0 ? `${unread} sin leer` : 'Todo al día'}</SectionTitle>
+            <SectionTitle className="text-ink-40">{unread > 0 ? `${unread} sin leer` : 'Todo al día'}</SectionTitle>
             <div className="flex flex-wrap gap-2">
               {/* Al activarlo suena una vez: sirve de prueba y deja el sonido listo en el telefono. */}
               <ChipButton
@@ -82,7 +82,7 @@ export function NotificationsPage() {
               )}
             </div>
           </div>
-          <p className="text-xs text-white/40">El timbre suena cuando llega un canje y tienes el panel abierto. Con el teléfono bloqueado o el panel cerrado no suena.</p>
+          <p className="text-xs text-ink-40">El timbre suena cuando llega un canje y tienes el panel abierto. Con el teléfono bloqueado o el panel cerrado no suena.</p>
 
           <div className="flex flex-col gap-2">
             {rows.map((row) => (
@@ -95,24 +95,24 @@ export function NotificationsPage() {
               >
                 <span
                   className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                  style={{ background: row.leida ? 'rgba(255,255,255,0.05)' : 'rgba(245,158,11,0.15)', color: row.leida ? 'rgba(255,255,255,0.4)' : '#fcd34d' }}
+                  style={{ background: row.leida ? 'var(--pb-veil-5)' : 'rgba(245,158,11,0.15)', color: row.leida ? 'var(--pb-ink-40)' : 'var(--pb-icon-gold-hi)' }}
                 >
                   <BellIcon size={18} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
-                    <span className="font-display text-sm font-bold text-white">{row.titulo}</span>
-                    {!row.leida && <span aria-label="Sin leer" className="h-2 w-2 shrink-0 rounded-full bg-yellow-400" role="img" />}
+                    <span className="font-display text-sm font-bold text-ink">{row.titulo}</span>
+                    {!row.leida && <span aria-label="Sin leer" className="h-2 w-2 shrink-0 rounded-full bg-yellow" role="img" />}
                   </span>
-                  <span className="mt-0.5 block text-sm text-white/70">{row.mensaje}</span>
-                  <span className="mt-1 block text-xs text-white/40">{timeAgo(row.fecha)}</span>
+                  <span className="mt-0.5 block text-sm text-ink-70">{row.mensaje}</span>
+                  <span className="mt-1 block text-xs text-ink-40">{timeAgo(row.fecha)}</span>
                 </span>
               </button>
             ))}
           </div>
 
           {rows.length === 0 && (
-            <div className="py-12 text-center text-white/30">
+            <div className="py-12 text-center text-ink-30">
               <span className="mx-auto mb-2 flex justify-center opacity-70">
                 <BellIcon size={36} />
               </span>
@@ -121,7 +121,7 @@ export function NotificationsPage() {
             </div>
           )}
 
-          {rows.length > 0 && <p className="text-center text-xs text-white/30">Se muestran las 20 más recientes. Las de más de 60 días se borran solas.</p>}
+          {rows.length > 0 && <p className="text-center text-xs text-ink-30">Se muestran las 20 más recientes. Las de más de 60 días se borran solas.</p>}
         </>
       )}
     </AdminPage>

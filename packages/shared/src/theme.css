@@ -9,6 +9,238 @@
   --font-mono-game: 'JetBrains Mono', monospace;
 }
 
+/*
+ * Colores con nombre para las clases de Tailwind (text-ink-40, bg-ink/5, text-gold-hi, border-gold/25...).
+ * Cada uno apunta a una variable --pb-* que cambia con el tema; los valores estan en "Temas", abajo.
+ *
+ *   Texto:            text-ink (principal) y text-ink-80 ... text-ink-30 (cada vez mas tenue).
+ *   Fondos y bordes:  bg-ink/5, border-ink/10 (un velo del color del texto sobre el fondo).
+ *   Colores:          gold, green, red, purple, blue y gray, cada uno con tres variantes:
+ *                       gold      relleno (botones, barras, velos como bg-gold/15 o border-gold/25)
+ *                       gold-ink  texto del color
+ *                       gold-hi   texto resaltado
+ *
+ * No uses text-white, text-yellow-400 ni colores fijos en las pantallas: en el tema claro no se leen.
+ * Para texto tenue usa text-ink-40 (con guion), no text-ink/40: el primero se ajusta en el tema claro.
+ */
+@theme inline {
+  --color-page: var(--pb-bg);
+  --color-ink: var(--pb-ink);
+  --color-ink-80: var(--pb-ink-80);
+  --color-ink-70: var(--pb-ink-70);
+  --color-ink-60: var(--pb-ink-60);
+  --color-ink-50: var(--pb-ink-50);
+  --color-ink-40: var(--pb-ink-40);
+  --color-ink-30: var(--pb-ink-30);
+  --color-gold: var(--pb-gold);
+  --color-gold-ink: var(--pb-gold-ink);
+  --color-gold-hi: var(--pb-gold-hi);
+  --color-yellow: var(--pb-yellow);
+  --color-yellow-hi: var(--pb-yellow-hi);
+  --color-success: var(--pb-success);
+  --color-green: var(--pb-green);
+  --color-green-ink: var(--pb-green-ink);
+  --color-green-hi: var(--pb-green-hi);
+  --color-red: var(--pb-red);
+  --color-red-ink: var(--pb-red-ink);
+  --color-red-hi: var(--pb-red-hi);
+  --color-purple: var(--pb-purple);
+  --color-purple-ink: var(--pb-purple-ink);
+  --color-purple-hi: var(--pb-purple-hi);
+  --color-blue: var(--pb-blue);
+  --color-blue-ink: var(--pb-blue-ink);
+  --color-gray: var(--pb-gray);
+  --color-gray-ink: var(--pb-gray-ink);
+  --color-gray-hi: var(--pb-gray-hi);
+}
+
+/*
+ * Temas. El oscuro es el diseño original y el que se usa si no se ha elegido otro; el claro se activa con
+ * data-theme="light" en <html> (lo pone packages/shared/src/theme.ts segun la preferencia guardada).
+ * Una zona que deba verse siempre oscura lleva data-theme="dark" en su contenedor.
+ */
+:root,
+[data-theme='dark'] {
+  /* Fondos. */
+  --pb-bg: #080c18;
+  --pb-bg-deep: #040d1e;
+  /* Tinte de arriba de las pantallas del panel: morado para el administrador general y verde para el negocio. */
+  --pb-bg-general: #0d0018;
+  --pb-bg-business: #060c04;
+  --pb-card-1: #1a2235;
+  --pb-card-2: #111827;
+  --pb-card-lift: none;
+  --pb-soft-bg: rgba(255, 255, 255, 0.04);
+  --pb-soft-line: rgba(255, 255, 255, 0.05);
+  --pb-soft-lift: none;
+  --pb-field-bg: rgba(255, 255, 255, 0.05);
+  --pb-field-line: rgba(255, 255, 255, 0.1);
+  --pb-menu: #111827;
+  --pb-nav-1: rgba(10, 14, 26, 0.95);
+  --pb-nav-2: #080c18;
+  --pb-backdrop: rgba(3, 6, 14, 0.8);
+  --pb-navy-1: #1e3a5f;
+  --pb-navy-2: #0d1424;
+  --pb-scheme: dark;
+  /* 1 en el tema oscuro y 0 en el claro: lo usa dual() en colors.ts para elegir entre dos colores. */
+  --pb-dark: 1;
+
+  /* Texto. --pb-ink tambien es la base de los velos y bordes (bg-ink/5, border-ink/10). */
+  --pb-body: #f9fafb;
+  --pb-ink: #ffffff;
+  --pb-ink-80: rgb(255 255 255 / 0.8);
+  --pb-ink-70: rgb(255 255 255 / 0.7);
+  --pb-ink-60: rgb(255 255 255 / 0.6);
+  --pb-ink-50: rgb(255 255 255 / 0.5);
+  --pb-ink-40: rgb(255 255 255 / 0.4);
+  --pb-ink-30: rgb(255 255 255 / 0.3);
+
+  /* Velos: el color del texto muy diluido, para fondos y bordes sutiles en estilos en linea
+     (border: '1px solid var(--pb-veil-6)'). El numero es la opacidad en el tema oscuro. */
+  --pb-veil-3: rgb(255 255 255 / 0.03);
+  --pb-veil-4: rgb(255 255 255 / 0.04);
+  --pb-veil-5: rgb(255 255 255 / 0.05);
+  --pb-veil-6: rgb(255 255 255 / 0.06);
+  --pb-veil-7: rgb(255 255 255 / 0.07);
+  --pb-veil-8: rgb(255 255 255 / 0.08);
+  --pb-veil-10: rgb(255 255 255 / 0.1);
+  --pb-veil-12: rgb(255 255 255 / 0.12);
+  --pb-veil-15: rgb(255 255 255 / 0.15);
+  --pb-veil-20: rgb(255 255 255 / 0.2);
+
+  /* Colores: relleno, texto (-ink) y texto resaltado (-hi). */
+  --pb-gold: #f59e0b;
+  --pb-gold-ink: #f59e0b;
+  --pb-gold-hi: #fcd34d;
+  --pb-yellow: oklch(85.2% 0.199 91.936);
+  --pb-yellow-hi: oklch(90.5% 0.182 98.111);
+  --pb-success: oklch(79.2% 0.209 151.711);
+  --pb-green: #10b981;
+  --pb-green-ink: #10b981;
+  --pb-green-hi: oklch(76.5% 0.177 163.223);
+  --pb-red: #ef4444;
+  --pb-red-ink: #ef4444;
+  --pb-red-hi: oklch(70.4% 0.191 22.216);
+  --pb-purple: #7c3aed;
+  --pb-purple-ink: #a855f7;
+  --pb-purple-hi: oklch(71.4% 0.203 305.504);
+  --pb-blue: #60a5fa;
+  --pb-blue-ink: #60a5fa;
+  --pb-gray: #6b7280;
+  --pb-gray-ink: #6b7280;
+  --pb-gray-hi: #9ca3af;
+
+  /* Iconos (packages/shared/src/icons.tsx). */
+  --pb-icon-gold: #f59e0b;
+  --pb-icon-gold-hi: #fcd34d;
+  --pb-icon-amber: #fbbf24;
+  --pb-icon-green: #10b981;
+  --pb-icon-green-hi: #34d399;
+  --pb-icon-lime: #4ade80;
+  --pb-icon-purple: #a855f7;
+  --pb-icon-purple-hi: #c084fc;
+  --pb-icon-violet: #a78bfa;
+  --pb-icon-blue: #60a5fa;
+  --pb-icon-blue-hi: #93c5fd;
+  --pb-icon-red: #ef4444;
+  --pb-icon-red-hi: #f87171;
+
+  /* Sombras y brillos: el color de la sombra y cuanto se atenuan (ver shade() y glow() en colors.ts). */
+  --pb-shadow-rgb: 0 0 0;
+  --pb-shadow-k: 1;
+  --pb-glow-k: 1;
+}
+
+[data-theme='light'] {
+  --pb-bg: #f3f5fa;
+  --pb-bg-deep: #e8ecf5;
+  --pb-bg-general: #efe7fc;
+  --pb-bg-business: #edf4e6;
+  --pb-card-1: #ffffff;
+  --pb-card-2: #fbfcfe;
+  --pb-card-lift: 0 1px 2px rgb(15 26 46 / 0.04), 0 6px 18px rgb(15 26 46 / 0.06);
+  --pb-soft-bg: rgba(255, 255, 255, 0.72);
+  --pb-soft-line: rgb(15 26 46 / 0.08);
+  --pb-soft-lift: 0 1px 2px rgb(15 26 46 / 0.04);
+  --pb-field-bg: #ffffff;
+  --pb-field-line: rgb(15 26 46 / 0.18);
+  --pb-menu: #ffffff;
+  --pb-nav-1: rgba(255, 255, 255, 0.9);
+  --pb-nav-2: #ffffff;
+  --pb-backdrop: rgba(15, 26, 46, 0.45);
+  --pb-navy-1: #d3e2f6;
+  --pb-navy-2: #edf2fa;
+  --pb-scheme: light;
+  --pb-dark: 0;
+
+  /* Sobre fondo claro el texto tenue necesita mas tinta que sobre el oscuro para leerse igual de bien. */
+  --pb-body: #0f1a2e;
+  --pb-ink: #0f1a2e;
+  --pb-ink-80: rgb(15 26 46 / 0.92);
+  --pb-ink-70: rgb(15 26 46 / 0.84);
+  --pb-ink-60: rgb(15 26 46 / 0.76);
+  --pb-ink-50: rgb(15 26 46 / 0.7);
+  --pb-ink-40: rgb(15 26 46 / 0.64);
+  --pb-ink-30: rgb(15 26 46 / 0.56);
+
+  --pb-veil-3: rgb(15 26 46 / 0.03);
+  --pb-veil-4: rgb(15 26 46 / 0.04);
+  --pb-veil-5: rgb(15 26 46 / 0.05);
+  --pb-veil-6: rgb(15 26 46 / 0.07);
+  --pb-veil-7: rgb(15 26 46 / 0.08);
+  --pb-veil-8: rgb(15 26 46 / 0.09);
+  --pb-veil-10: rgb(15 26 46 / 0.11);
+  --pb-veil-12: rgb(15 26 46 / 0.13);
+  --pb-veil-15: rgb(15 26 46 / 0.16);
+  --pb-veil-20: rgb(15 26 46 / 0.2);
+
+  /* Los rellenos siguen vivos; el texto de color se oscurece para leerse sobre blanco. */
+  --pb-gold: #f59e0b;
+  --pb-gold-ink: #b45309;
+  --pb-gold-hi: #92400e;
+  --pb-yellow: #b45309;
+  --pb-yellow-hi: #92400e;
+  --pb-success: #15803d;
+  --pb-green: #10b981;
+  --pb-green-ink: #047857;
+  --pb-green-hi: #047857;
+  --pb-red: #ef4444;
+  --pb-red-ink: #b91c1c;
+  --pb-red-hi: #b91c1c;
+  --pb-purple: #7c3aed;
+  --pb-purple-ink: #7e22ce;
+  --pb-purple-hi: #7e22ce;
+  --pb-blue: #3b82f6;
+  --pb-blue-ink: #1d4ed8;
+  --pb-gray: #6b7280;
+  --pb-gray-ink: #4b5563;
+  --pb-gray-hi: #6b7280;
+
+  --pb-icon-gold: #d97706;
+  --pb-icon-gold-hi: #d97706;
+  --pb-icon-amber: #d97706;
+  --pb-icon-green: #059669;
+  --pb-icon-green-hi: #059669;
+  --pb-icon-lime: #16a34a;
+  --pb-icon-purple: #9333ea;
+  --pb-icon-purple-hi: #9333ea;
+  --pb-icon-violet: #7c3aed;
+  --pb-icon-blue: #2563eb;
+  --pb-icon-blue-hi: #2563eb;
+  --pb-icon-red: #dc2626;
+  --pb-icon-red-hi: #dc2626;
+
+  /* Sombras azuladas y suaves en lugar de negras; los brillos de color casi desaparecen. */
+  --pb-shadow-rgb: 15 26 46;
+  --pb-shadow-k: 0.22;
+  --pb-glow-k: 0.55;
+}
+
+/* Una zona con tema propio (por ejemplo, siempre oscura) tambien cambia el color de su texto. */
+[data-theme] {
+  color: var(--pb-body);
+}
+
 html,
 body,
 #root {
@@ -17,8 +249,8 @@ body,
 
 body {
   margin: 0;
-  background-color: #080c18;
-  color: #f9fafb;
+  background-color: var(--pb-bg);
+  color: var(--pb-body);
   font-family: 'Nunito', sans-serif;
 }
 
@@ -34,17 +266,17 @@ body {
   border-radius: 2px;
 }
 
-/* Los select nativos heredan el tema oscuro. */
+/* Los select nativos siguen el tema. */
 select,
 option {
-  color-scheme: dark;
+  color-scheme: var(--pb-scheme);
 }
 
 /* La lista desplegable necesita un fondo opaco: con el fondo translucido del campo, el navegador la pinta blanca y el texto blanco no se lee. */
 select option,
 select optgroup {
-  background-color: #111827;
-  color: #fff;
+  background-color: var(--pb-menu);
+  color: var(--pb-ink);
 }
 
 /* Lista desplegable con el estilo del tema y animacion al abrir y cerrar.
@@ -64,12 +296,12 @@ select optgroup {
 
   /* La flecha apunta hacia arriba mientras la lista esta abierta. */
   select::picker-icon {
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--pb-ink-60);
     transition: color 0.2s ease;
   }
   select:open::picker-icon {
     rotate: 180deg;
-    color: #f59e0b;
+    color: var(--pb-gold-ink);
   }
 
   /* La lista aparece y desaparece con un desvanecido.
@@ -79,11 +311,11 @@ select optgroup {
   select::picker(select) {
     margin-block: 6px;
     padding: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid color-mix(in srgb, var(--pb-ink) 10%, transparent);
     border-radius: 0.75rem;
-    background-color: #111827;
-    color: #fff;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    background-color: var(--pb-menu);
+    color: var(--pb-ink);
+    box-shadow: 0 18px 40px rgb(var(--pb-shadow-rgb) / calc(0.55 * var(--pb-shadow-k)));
     opacity: 0;
     transition:
       opacity 0.18s ease-out,
@@ -122,25 +354,25 @@ select optgroup {
   select option {
     padding: 0.55em 0.75em;
     border-radius: 0.5rem;
-    color: rgba(255, 255, 255, 0.85);
+    color: color-mix(in srgb, var(--pb-ink) 85%, transparent);
     cursor: pointer;
     transition: background-color 0.12s ease, color 0.12s ease;
   }
   select option:hover,
   select option:focus-visible {
     background-color: rgba(245, 158, 11, 0.14);
-    color: #fff;
+    color: var(--pb-ink);
     outline: none;
   }
   select option:checked {
-    color: #fcd34d;
+    color: var(--pb-gold-hi);
     font-weight: 700;
   }
   /* La marca de la opcion elegida va al final de la fila. */
   select option::checkmark {
     order: 1;
     margin-inline-start: auto;
-    color: #f59e0b;
+    color: var(--pb-gold-ink);
   }
 }
 
@@ -209,13 +441,21 @@ select optgroup {
 
 /* Superficies repetidas del diseño. */
 .pb-card {
-  background: linear-gradient(135deg, #1a2235 0%, #111827 100%);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(135deg, var(--pb-card-1) 0%, var(--pb-card-2) 100%);
+  border: 1px solid color-mix(in srgb, var(--pb-ink) 6%, transparent);
 }
 
 .pb-soft {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--pb-soft-bg);
+  border: 1px solid var(--pb-soft-line);
+}
+
+/* En el tema claro las tarjetas blancas se separan del fondo con una sombra suave. */
+[data-theme='light'] .pb-card {
+  box-shadow: var(--pb-card-lift);
+}
+[data-theme='light'] .pb-soft {
+  box-shadow: var(--pb-soft-lift);
 }
 
 .pb-text-gold {
@@ -232,21 +472,29 @@ select optgroup {
   -webkit-text-fill-color: transparent;
 }
 
+/* Sobre blanco los tonos claros del degradado no se leen: se usan los oscuros. */
+[data-theme='light'] .pb-text-gold {
+  background-image: linear-gradient(135deg, #d97706 0%, #b45309 55%, #92400e 100%);
+}
+[data-theme='light'] .pb-text-purple {
+  background-image: linear-gradient(135deg, #9333ea, #6d28d9);
+}
+
 .pb-input {
   width: 100%;
   border-radius: 0.75rem;
   padding: 0.75rem 1rem;
   /* 16px: con menos, Safari en iPhone acerca la pantalla al tocar el campo. */
   font-size: 1rem;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--pb-ink);
+  background: var(--pb-field-bg);
+  border: 1px solid var(--pb-field-line);
   outline: none;
   font-family: 'Nunito', sans-serif;
   transition: border-color 0.15s;
 }
 .pb-input::placeholder {
-  color: rgba(255, 255, 255, 0.45);
+  color: color-mix(in srgb, var(--pb-ink) 45%, transparent);
 }
 .pb-input:focus {
   border-color: rgba(245, 158, 11, 0.5);
@@ -275,7 +523,7 @@ select optgroup {
   background: transparent;
 }
 .pb-dialog::backdrop {
-  background: rgba(3, 6, 14, 0.8);
+  background: var(--pb-backdrop);
 }
 .pb-dialog-panel {
   display: flex;
@@ -286,14 +534,14 @@ select optgroup {
   overflow-y: auto;
   padding: 1.25rem;
   border-radius: 1.25rem;
-  background: linear-gradient(160deg, #1a2235 0%, #111827 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(160deg, var(--pb-card-1) 0%, var(--pb-card-2) 100%);
+  border: 1px solid color-mix(in srgb, var(--pb-ink) 10%, transparent);
+  box-shadow: 0 24px 64px rgb(var(--pb-shadow-rgb) / calc(0.6 * var(--pb-shadow-k)));
   outline: none;
 }
 .pb-dialog-danger {
   border-color: rgba(239, 68, 68, 0.45);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(239, 68, 68, 0.15);
+  box-shadow: 0 24px 64px rgb(var(--pb-shadow-rgb) / calc(0.6 * var(--pb-shadow-k))), 0 0 0 1px rgba(239, 68, 68, 0.15);
 }
 /* Con un dialogo abierto la pagina de atras no se desplaza. */
 html:has(.pb-dialog[open]) {
@@ -330,11 +578,11 @@ html:has(.pb-dialog[open]) {
   font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--pb-ink-40);
+  border-bottom: 1px solid color-mix(in srgb, var(--pb-ink) 6%, transparent);
 }
 .pb-table td {
   padding: 0.625rem 0.75rem;
-  color: rgba(255, 255, 255, 0.8);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  color: var(--pb-ink-80);
+  border-bottom: 1px solid color-mix(in srgb, var(--pb-ink) 4%, transparent);
 }

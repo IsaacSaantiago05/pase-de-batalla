@@ -54,7 +54,7 @@ export function BusinessClientsPage() {
 
   return (
     <AdminPage title="CLIENTES">
-      <p className="text-sm text-white/50">Clientes que han ganado o usado puntos en el negocio.</p>
+      <p className="text-sm text-ink-50">Clientes que han ganado o usado puntos en el negocio.</p>
 
       {isGeneral && (
         <div className="flex flex-col gap-1.5">
@@ -74,19 +74,19 @@ export function BusinessClientsPage() {
       <div className="grid gap-3 md:grid-cols-2">
         {clients.map((client) => (
           <div className="pb-card flex items-start gap-3 rounded-2xl p-4" key={client.usuario_id}>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg" style={{ background: 'var(--pb-veil-5)', border: '1px solid var(--pb-veil-8)' }}>
               <Icon name="avatar" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-sm font-bold text-white">{client.nombre}</p>
-              <p className="mt-0.5 truncate text-xs text-white/40">{client.correo}</p>
+              <p className="truncate font-display text-sm font-bold text-ink">{client.nombre}</p>
+              <p className="mt-0.5 truncate text-xs text-ink-40">{client.correo}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <span className="font-mono-game text-yellow-400"><Icon className="mr-1" name="pointsSolid" />
+                <span className="font-mono-game text-yellow"><Icon className="mr-1" name="pointsSolid" />
                   {formatPoints(client.puntos_ganados)}</span>
-                <span className="text-white/30">·</span>
-                <span className="text-white/50">{client.visitas} visitas</span>
-                <span className="text-white/30">·</span>
-                <span className="text-white/50">Última: {formatDate(client.ultima_visita, true)}</span>
+                <span className="text-ink-30">·</span>
+                <span className="text-ink-50">{client.visitas} visitas</span>
+                <span className="text-ink-30">·</span>
+                <span className="text-ink-50">Última: {formatDate(client.ultima_visita, true)}</span>
               </div>
             </div>
           </div>

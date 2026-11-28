@@ -263,8 +263,8 @@ export function QrManagementPage() {
     <AdminPage title="CÓDIGOS QR">
       <div className="pb-card flex flex-col gap-4 rounded-2xl p-5">
         <div>
-          <p className="font-display text-base font-bold tracking-wide text-white">Generar código QR</p>
-          <p className="mt-1 text-xs text-white/40">
+          <p className="font-display text-base font-bold tracking-wide text-ink">Generar código QR</p>
+          <p className="mt-1 text-xs text-ink-40">
             {isGeneral
               ? 'Elige el negocio y los puntos. El QR expira automáticamente en 30 segundos.'
               : 'Toca los productos que compró el cliente (cada toque suma uno) y genera un solo QR por toda la compra. El QR expira automáticamente en 30 segundos.'}
@@ -273,7 +273,7 @@ export function QrManagementPage() {
 
         {!isGeneral && (
           <div className="flex flex-col gap-3">
-            <SectionTitle className="text-white/40">Productos</SectionTitle>
+            <SectionTitle className="text-ink-40">Productos</SectionTitle>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
               {products.map((product) => {
                 const quantity = cart[product.id] ?? 0
@@ -286,13 +286,13 @@ export function QrManagementPage() {
                     key={product.id}
                     onClick={() => changeQuantity(product.id, 1)}
                     style={{
-                      background: `linear-gradient(135deg, rgba(245,158,11,${quantity > 0 ? 0.28 : 0.14}), #111827)`,
+                      background: `linear-gradient(135deg, rgba(245,158,11,${quantity > 0 ? 0.28 : 0.14}), var(--pb-card-2))`,
                       border: `1px solid rgba(245,158,11,${quantity > 0 ? 0.8 : 0.35})`,
                     }}
                     type="button"
                   >
-                    <span className="w-full truncate font-display text-sm font-bold text-white">{product.nombre}</span>
-                    <span className="font-mono-game text-xs font-bold text-yellow-400">{product.puntos} pts</span>
+                    <span className="w-full truncate font-display text-sm font-bold text-ink">{product.nombre}</span>
+                    <span className="font-mono-game text-xs font-bold text-yellow">{product.puntos} pts</span>
                     {/* Unidades de este producto que ya estan en la compra. */}
                     {quantity > 0 && (
                       <span
@@ -308,9 +308,9 @@ export function QrManagementPage() {
               })}
             </div>
             {products.length === 0 && (
-              <p className="text-sm text-white/40">
+              <p className="text-sm text-ink-40">
                 Aún no tienes productos activos. Créalos en{' '}
-                <Link className="font-semibold text-yellow-400 underline" to="/products">
+                <Link className="font-semibold text-yellow underline" to="/products">
                   Productos
                 </Link>{' '}
                 y aparecerán aquí como botones.
@@ -318,9 +318,9 @@ export function QrManagementPage() {
             )}
 
             {lines.length > 0 && (
-              <section aria-label="Compra del cliente" className="flex flex-col gap-3 rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)' }}>
+              <section aria-label="Compra del cliente" className="flex flex-col gap-3 rounded-xl p-4" style={{ background: 'var(--pb-veil-3)', border: '1px solid var(--pb-veil-10)' }}>
                 <div className="flex items-center justify-between gap-3">
-                  <SectionTitle className="text-white/40">Compra del cliente</SectionTitle>
+                  <SectionTitle className="text-ink-40">Compra del cliente</SectionTitle>
                   <ChipButton disabled={busy !== null} onClick={() => setCart({})}>
                     Vaciar
                   </ChipButton>
@@ -330,31 +330,31 @@ export function QrManagementPage() {
                   {lines.map((product) => (
                     <li className="flex items-center gap-3" key={product.id}>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-white">{product.nombre}</p>
-                        <p className="font-mono-game text-xs text-white/40">
-                          {cart[product.id]} × {product.puntos} = <span className="text-yellow-400">{formatPoints(product.puntos * cart[product.id])} pts</span>
+                        <p className="truncate text-sm font-semibold text-ink">{product.nombre}</p>
+                        <p className="font-mono-game text-xs text-ink-40">
+                          {cart[product.id]} × {product.puntos} = <span className="text-yellow">{formatPoints(product.puntos * cart[product.id])} pts</span>
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
                         <button
                           aria-label={`Quitar un ${product.nombre}`}
-                          className="h-10 w-10 rounded-xl font-display text-lg font-bold text-white transition-all active:scale-90 disabled:opacity-40"
+                          className="h-10 w-10 rounded-xl font-display text-lg font-bold text-ink transition-all active:scale-90 disabled:opacity-40"
                           disabled={busy !== null}
                           onClick={() => changeQuantity(product.id, -1)}
-                          style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}
+                          style={{ background: 'var(--pb-veil-6)', border: '1px solid var(--pb-veil-12)' }}
                           type="button"
                         >
                           −
                         </button>
-                        <span aria-live="polite" className="w-8 text-center font-mono-game text-base font-bold text-white">
+                        <span aria-live="polite" className="w-8 text-center font-mono-game text-base font-bold text-ink">
                           {cart[product.id]}
                         </span>
                         <button
                           aria-label={`Agregar un ${product.nombre}`}
-                          className="h-10 w-10 rounded-xl font-display text-lg font-bold text-white transition-all active:scale-90 disabled:opacity-40"
+                          className="h-10 w-10 rounded-xl font-display text-lg font-bold text-ink transition-all active:scale-90 disabled:opacity-40"
                           disabled={busy !== null || cart[product.id] >= MAX_UNITS}
                           onClick={() => changeQuantity(product.id, 1)}
-                          style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}
+                          style={{ background: 'var(--pb-veil-6)', border: '1px solid var(--pb-veil-12)' }}
                           type="button"
                         >
                           +
@@ -364,14 +364,14 @@ export function QrManagementPage() {
                   ))}
                 </ul>
 
-                <div className="flex items-center justify-between gap-3 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-                  <span className="font-display text-sm font-bold text-white">
+                <div className="flex items-center justify-between gap-3 pt-3" style={{ borderTop: '1px solid var(--pb-veil-8)' }}>
+                  <span className="font-display text-sm font-bold text-ink">
                     Puntos para el cliente
-                    <span className="ml-2 font-normal text-white/40">
+                    <span className="ml-2 font-normal text-ink-40">
                       {cartUnits} {cartUnits === 1 ? 'producto' : 'productos'}
                     </span>
                   </span>
-                  <span className="font-mono-game text-xl font-bold text-yellow-400">{formatPoints(cartPoints)}</span>
+                  <span className="font-mono-game text-xl font-bold text-yellow">{formatPoints(cartPoints)}</span>
                 </div>
 
                 {overLimit && (
@@ -414,10 +414,10 @@ export function QrManagementPage() {
       {preview && (
         <div className="pb-card flex flex-col gap-4 rounded-2xl p-5 anim-scale-in" ref={previewRef}>
           <div className="flex items-start justify-between gap-3">
-            <p className="min-w-0 break-words font-display text-base font-bold tracking-wide text-white">
+            <p className="min-w-0 break-words font-display text-base font-bold tracking-wide text-ink">
               QR #{preview.image.qr_id} · {preview.concept}
             </p>
-            <button className="shrink-0 font-display text-xs font-semibold tracking-wide text-white/40 hover:text-white/70" onClick={() => setPreview(null)} type="button">
+            <button className="shrink-0 font-display text-xs font-semibold tracking-wide text-ink-40 hover:text-ink-70" onClick={() => setPreview(null)} type="button">
               Cerrar
             </button>
           </div>
@@ -428,20 +428,20 @@ export function QrManagementPage() {
               className={`mx-auto aspect-square w-full max-w-[280px] rounded-xl bg-white p-2 ${previewExpired ? 'opacity-30' : ''}`}
               src={preview.image.data_url}
             />
-            <div className="flex flex-col gap-2 text-sm text-white/60">
+            <div className="flex flex-col gap-2 text-sm text-ink-60">
               {previewActive && (
-                <p className={`font-display text-base font-bold ${previewExpired ? 'text-red-400' : 'text-white'}`}>
+                <p className={`font-display text-base font-bold ${previewExpired ? 'text-red-hi' : 'text-ink'}`}>
                   {previewExpired ? 'QR expirado: genera uno nuevo' : `Expira en ${secondsLeft} s`}
                 </p>
               )}
               <p>
-                Puntos: <span className="font-mono-game font-bold text-yellow-400">{preview.image.puntos}</span>
+                Puntos: <span className="font-mono-game font-bold text-yellow">{preview.image.puntos}</span>
               </p>
               <p className="flex items-center gap-2">
                 Estado: <StatusChip status={previewExpired ? 'EXPIRADO' : preview.image.estado} />
               </p>
               <p>
-                Token: <span className="break-all font-mono-game text-xs text-white">{preview.image.token}</span>
+                Token: <span className="break-all font-mono-game text-xs text-ink">{preview.image.token}</span>
               </p>
               {/* Mientras siga vigente se puede anular, por ejemplo si la compra se armo mal. */}
               {previewActive && !previewExpired && (
@@ -474,7 +474,7 @@ export function QrManagementPage() {
               <tr key={row.id}>
                 {isGeneral && <td>{row.negocio_nombre ?? `#${row.negocio_id}`}</td>}
                 <td>{conceptOf(row)}</td>
-                <td className="font-mono-game text-yellow-400">{row.puntos}</td>
+                <td className="font-mono-game text-yellow">{row.puntos}</td>
                 <td>
                   {statusOf(row) === 'UTILIZADO' ? <StatusChip label="Canjeado" status="USADO" /> : <StatusChip status={statusOf(row)} />}
                 </td>
@@ -482,12 +482,12 @@ export function QrManagementPage() {
                 <td>{formatDate(row.fecha_expiracion, true)}</td>
                 <td>
                   <button
-                    className="rounded-lg px-3 py-1 font-display text-xs font-bold tracking-wide text-white/70"
+                    className="rounded-lg px-3 py-1 font-display text-xs font-bold tracking-wide text-ink-70"
                     onClick={() => {
                       setError('')
                       void showQr(row, conceptOf(row))
                     }}
-                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}
+                    style={{ background: 'var(--pb-veil-6)', border: '1px solid var(--pb-veil-12)' }}
                     type="button"
                   >
                     {loadingPreviewId === row.id ? 'Cargando...' : 'Ver QR'}
@@ -497,9 +497,9 @@ export function QrManagementPage() {
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="py-4 text-center text-sm text-white/30">{currentView.empty}</p>}
+        {rows.length === 0 && <p className="py-4 text-center text-sm text-ink-30">{currentView.empty}</p>}
       </TableCard>
-      <p className="text-xs text-white/30">
+      <p className="text-xs text-ink-30">
         Se muestran los 20 más recientes. Los códigos que nadie canjeó (expirados o cancelados) se eliminan solos a los 30 días; los canjeados se conservan.
       </p>
     </AdminPage>

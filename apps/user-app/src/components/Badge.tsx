@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { dual } from '@shared/colors'
 import type { BadgeKey } from '../lib/progress'
 
 // Insignias del pase de batalla: se ganan en los niveles 10, 50, 100 y 150.
@@ -10,6 +11,9 @@ export const BADGES: Record<BadgeKey, { nombre: string; color: string; claro: st
 }
 
 export const badgeName = (badge: BadgeKey) => `Insignia ${BADGES[badge].nombre}`
+
+// Color de la insignia para texto: su color sobre fondo oscuro y su tono oscuro sobre fondo claro, para que se lea.
+export const badgeInk = (badge: BadgeKey) => dual(BADGES[badge].color, BADGES[badge].oscuro)
 
 // Medalla hexagonal con una estrella. `locked` la deja apagada para las que aun no se alcanzan.
 export function BadgeIcon({ badge, size = 40, locked = false }: { badge: BadgeKey; size?: number; locked?: boolean }) {
@@ -53,7 +57,7 @@ export function BadgeChip({ badge }: { badge: BadgeKey }) {
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2.5 font-display text-xs font-bold tracking-wide"
-      style={{ background: `${color}22`, border: `1px solid ${color}66`, color }}
+      style={{ background: `${color}22`, border: `1px solid ${color}66`, color: badgeInk(badge) }}
     >
       <BadgeIcon badge={badge} size={18} />
       {BADGES[badge].nombre}

@@ -39,15 +39,15 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-center" style={{ background: 'linear-gradient(180deg, #060c04 0%, #080c18 100%)' }}>
+    <div className="flex flex-1 flex-col justify-center" style={{ background: 'linear-gradient(180deg, var(--pb-bg-business) 0%, var(--pb-bg) 100%)' }}>
       <form className="mx-auto flex w-full max-w-md flex-col gap-8 px-6 py-10" onSubmit={onSubmit}>
         <div className="flex flex-col items-center gap-2">
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl text-4xl" style={{ background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.3)' }}>
             <Icon name="business" />
           </div>
-          <p className="font-display text-xs uppercase tracking-widest text-white/40">Pase de Batalla</p>
-          <h1 className="font-display text-3xl font-bold tracking-widest text-yellow-400">ADMINISTRACIÓN</h1>
-          <p className="text-sm text-white/40">Acceso para negocios y administración general</p>
+          <p className="font-display text-xs uppercase tracking-widest text-ink-40">Pase de Batalla</p>
+          <h1 className="font-display text-3xl font-bold tracking-widest text-yellow">ADMINISTRACIÓN</h1>
+          <p className="text-sm text-ink-40">Acceso para negocios y administración general</p>
         </div>
 
         <div className="flex flex-col gap-4">

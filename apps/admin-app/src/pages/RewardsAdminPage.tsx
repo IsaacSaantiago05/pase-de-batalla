@@ -38,7 +38,7 @@ function PhotoPicker({ photoUrl, label, disabled, onPick }: { photoUrl: string |
 
   return (
     <div className="relative shrink-0">
-      <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl text-3xl" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+      <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl text-3xl" style={{ background: 'var(--pb-veil-4)', border: '1px solid var(--pb-veil-8)' }}>
         {photoUrl ? <img alt="" className="h-full w-full object-cover" src={photoUrl} /> : <Icon name="reward" />}
       </div>
       <button
@@ -46,7 +46,7 @@ function PhotoPicker({ photoUrl, label, disabled, onPick }: { photoUrl: string |
         className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-full text-sm transition-all active:scale-90 disabled:cursor-not-allowed disabled:opacity-60"
         disabled={disabled}
         onClick={() => input.current?.click()}
-        style={{ background: '#f59e0b', border: '2px solid #111827', color: '#0d0a00' }}
+        style={{ background: '#f59e0b', border: '2px solid var(--pb-card-2)', color: '#0d0a00' }}
         title={label}
         type="button"
       >
@@ -241,20 +241,20 @@ export function RewardsAdminPage() {
       <button
         className="flex w-full items-center justify-center gap-2 rounded-2xl py-3 font-display text-sm font-bold tracking-widest transition-all active:scale-95"
         onClick={() => setShowForm((current) => !current)}
-        style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.15), rgba(16,185,129,0.05))', border: '1px solid rgba(16,185,129,0.3)', color: '#10b981' }}
+        style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.15), rgba(16,185,129,0.05))', border: '1px solid rgba(16,185,129,0.3)', color: 'var(--pb-green-ink)' }}
         type="button"
       >
         <span>{showForm ? '−' : '+'}</span> NUEVA RECOMPENSA
       </button>
 
       {showForm && (
-        <form className="flex flex-col gap-3 rounded-2xl p-5" onSubmit={onSubmit} style={{ background: 'linear-gradient(135deg, #1a2235, #111827)', border: '1px solid rgba(16,185,129,0.2)' }}>
-          <p className="font-display text-sm font-bold uppercase tracking-widest text-green-400">Nueva Recompensa</p>
+        <form className="flex flex-col gap-3 rounded-2xl p-5" onSubmit={onSubmit} style={{ background: 'linear-gradient(135deg, var(--pb-card-1), var(--pb-card-2))', border: '1px solid rgba(16,185,129,0.2)' }}>
+          <p className="font-display text-sm font-bold uppercase tracking-widest text-success">Nueva Recompensa</p>
           <div className="flex items-center gap-4">
             <PhotoPicker disabled={saving} label={newPhoto ? 'Cambiar foto del artículo' : 'Agregar foto del artículo'} onPick={(file) => void pickNewPhoto(file)} photoUrl={newPhoto?.preview ?? null} />
             <div className="min-w-0">
-              <p className="font-display text-xs font-semibold uppercase tracking-widest text-white/50">Foto del artículo</p>
-              <p className="text-xs text-white/40">Opcional. Usa el botón de cámara; acepta JPG, PNG o WebP.</p>
+              <p className="font-display text-xs font-semibold uppercase tracking-widest text-ink-50">Foto del artículo</p>
+              <p className="text-xs text-ink-40">Opcional. Usa el botón de cámara; acepta JPG, PNG o WebP.</p>
               {newPhoto && (
                 <ChipButton className="mt-1.5" disabled={saving} onClick={() => setNewPhoto(null)} tone="red">
                   Quitar foto
@@ -286,7 +286,7 @@ export function RewardsAdminPage() {
         </Notice>
       )}
 
-      <SectionTitle className="text-white/40">Recompensas ({rows.length})</SectionTitle>
+      <SectionTitle className="text-ink-40">Recompensas ({rows.length})</SectionTitle>
 
       <div className="grid gap-3 md:grid-cols-2">
         {rows.map((row) => {
@@ -305,15 +305,15 @@ export function RewardsAdminPage() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex items-center justify-between gap-2">
-                    <p className="truncate font-display text-base font-bold text-white">{row.nombre}</p>
+                    <p className="truncate font-display text-base font-bold text-ink">{row.nombre}</p>
                     <StatusChip status={status} />
                   </div>
-                  {row.descripcion && <p className="mb-2 text-xs text-white/50">{row.descripcion}</p>}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/40">
-                    <span className="font-mono-game text-yellow-400"><Icon className="mr-1" name="pointsSolid" />
+                  {row.descripcion && <p className="mb-2 text-xs text-ink-50">{row.descripcion}</p>}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-40">
+                    <span className="font-mono-game text-yellow"><Icon className="mr-1" name="pointsSolid" />
                       {formatPoints(row.puntos_requeridos)} pts</span>
                     <span>·</span>
-                    <span className={row.cantidad_disponible > 0 ? '' : 'font-semibold text-red-400'}>{row.cantidad_disponible} disponibles</span>
+                    <span className={row.cantidad_disponible > 0 ? '' : 'font-semibold text-red-hi'}>{row.cantidad_disponible} disponibles</span>
                     {isGeneral && (
                       <>
                         <span>·</span>
@@ -355,7 +355,7 @@ export function RewardsAdminPage() {
                     Editar cantidad
                   </ChipButton>
                   {busyPhoto ? (
-                    <span className="self-center text-xs font-semibold text-white/50" role="status">
+                    <span className="self-center text-xs font-semibold text-ink-50" role="status">
                       Guardando foto...
                     </span>
                   ) : (

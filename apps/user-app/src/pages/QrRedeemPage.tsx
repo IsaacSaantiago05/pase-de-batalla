@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode'
+import { dual } from '@shared/colors'
 import { Button, GlowButton, Icon, Notice, ScreenHeader, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiPost } from '../lib/api'
@@ -28,7 +29,7 @@ const CORNERS = [
   { bottom: 10, right: 10, borderBottom: '3px solid #f59e0b', borderRight: '3px solid #f59e0b', borderRadius: '0 0 14px 0' },
 ]
 
-const divider = <div className="h-px" style={{ background: 'rgba(255,255,255,0.06)' }} />
+const divider = <div className="h-px" style={{ background: 'var(--pb-veil-6)' }} />
 
 export function QrRedeemPage() {
   const scannerElementId = 'qr-reader'
@@ -140,7 +141,7 @@ export function QrRedeemPage() {
 
   if (result) {
     return (
-      <Page background="linear-gradient(180deg, #021a0e 0%, #080c18 100%)" className="items-center justify-center gap-8 px-6 py-10">
+      <Page background={`linear-gradient(180deg, ${dual('#021a0e', '#dcf5e8')} 0%, var(--pb-bg) 100%)`} className="items-center justify-center gap-8 px-6 py-10">
         <div className="flex w-full max-w-sm flex-col items-center gap-6 anim-scale-in">
           <div
             className="flex h-28 w-28 items-center justify-center rounded-full text-6xl"
@@ -151,28 +152,28 @@ export function QrRedeemPage() {
 
           <div className="text-center">
             <p className="pb-text-gold font-display text-5xl font-bold tracking-wider">+{formatPoints(result.movimiento.cantidad)} PUNTOS</p>
-            <p className="mt-1 font-display text-xl font-bold tracking-wide text-green-400">¡Puntos agregados!</p>
+            <p className="mt-1 font-display text-xl font-bold tracking-wide text-success">¡Puntos agregados!</p>
           </div>
 
-          <div className="flex w-full flex-col gap-3 rounded-2xl p-5" style={{ background: 'linear-gradient(135deg, #10b98112, #1a2235)', border: '1px solid rgba(16,185,129,0.25)' }}>
+          <div className="flex w-full flex-col gap-3 rounded-2xl p-5" style={{ background: 'linear-gradient(135deg, #10b98112, var(--pb-card-1))', border: '1px solid rgba(16,185,129,0.25)' }}>
             <div className="flex items-center justify-between">
-              <span className="font-display text-sm font-semibold tracking-wide text-white/60">Puntos ganados</span>
-              <span className="font-mono-game font-bold text-yellow-400">+{formatPoints(result.movimiento.cantidad)}</span>
+              <span className="font-display text-sm font-semibold tracking-wide text-ink-60">Puntos ganados</span>
+              <span className="font-mono-game font-bold text-yellow">+{formatPoints(result.movimiento.cantidad)}</span>
             </div>
             {divider}
             <div className="flex items-center justify-between">
-              <span className="font-display text-sm font-semibold tracking-wide text-white/60">Nuevo total</span>
-              <span className="font-mono-game font-bold text-yellow-400">{formatPoints(result.saldo_global)} PTS</span>
+              <span className="font-display text-sm font-semibold tracking-wide text-ink-60">Nuevo total</span>
+              <span className="font-mono-game font-bold text-yellow">{formatPoints(result.saldo_global)} PTS</span>
             </div>
           </div>
 
           {/* Al subir de nivel hay un bono esperando en el pase: se reclama a mano. */}
           {result.nivel > result.nivel_anterior && (
-            <div className="flex w-full items-center gap-3 rounded-2xl p-4" role="status" style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.16), #1a2235)', border: '1px solid rgba(245,158,11,0.35)' }}>
+            <div className="flex w-full items-center gap-3 rounded-2xl p-4" role="status" style={{ background: 'linear-gradient(135deg, rgba(245,158,11,0.16), var(--pb-card-1))', border: '1px solid rgba(245,158,11,0.35)' }}>
               <Icon className="text-3xl" name="trophy" />
               <div className="min-w-0">
-                <p className="font-display text-base font-bold tracking-wide text-yellow-400">Subiste al nivel {result.nivel}</p>
-                <p className="text-xs text-white/60">Reclama tu bono en el Pase de Batalla.</p>
+                <p className="font-display text-base font-bold tracking-wide text-yellow">Subiste al nivel {result.nivel}</p>
+                <p className="text-xs text-ink-60">Reclama tu bono en el Pase de Batalla.</p>
               </div>
             </div>
           )}
@@ -194,17 +195,17 @@ export function QrRedeemPage() {
 
   if (error) {
     return (
-      <Page background="linear-gradient(180deg, #1a0404 0%, #080c18 100%)" className="items-center justify-center gap-8 px-6 py-10">
+      <Page background={`linear-gradient(180deg, ${dual('#1a0404', '#fde4e4')} 0%, var(--pb-bg) 100%)`} className="items-center justify-center gap-8 px-6 py-10">
         <div className="flex w-full max-w-sm flex-col items-center gap-6 anim-scale-in">
           <div
             className="flex h-28 w-28 items-center justify-center rounded-full text-5xl"
             style={{ background: 'linear-gradient(135deg, #ef444420, #dc2626 20%)', border: '3px solid #ef4444', boxShadow: '0 0 48px rgba(239,68,68,0.35)' }}
           >
-            <Icon color="#f87171" name="close" />
+            <Icon color="var(--pb-icon-red-hi)" name="close" />
           </div>
           <div className="text-center">
-            <p className="font-display text-3xl font-bold tracking-wide text-red-400">Código no válido</p>
-            <p className="mt-2 text-sm text-white/60">{error}</p>
+            <p className="font-display text-3xl font-bold tracking-wide text-red-hi">Código no válido</p>
+            <p className="mt-2 text-sm text-ink-60">{error}</p>
           </div>
         </div>
 
@@ -212,7 +213,7 @@ export function QrRedeemPage() {
           <Button className="w-full tracking-widest" onClick={retry} variant="danger">
             INTENTAR NUEVAMENTE
           </Button>
-          <button className="text-center text-sm font-semibold text-white/40" onClick={goBack} type="button">
+          <button className="text-center text-sm font-semibold text-ink-40" onClick={goBack} type="button">
             Volver atrás
           </button>
         </div>
@@ -221,19 +222,19 @@ export function QrRedeemPage() {
   }
 
   return (
-    <Page background="linear-gradient(180deg, #040d1e 0%, #080c18 100%)">
+    <Page background="linear-gradient(180deg, var(--pb-bg-deep) 0%, var(--pb-bg) 100%)">
       <ScreenHeader onBack={goBack} title="ESCANEAR QR" />
 
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pb-8">
         <div
           className="relative h-64 w-64 overflow-hidden rounded-3xl"
-          style={{ background: 'rgba(255,255,255,0.03)', border: '2px solid rgba(245,158,11,0.4)', boxShadow: '0 0 48px rgba(245,158,11,0.1), inset 0 0 32px rgba(245,158,11,0.05)' }}
+          style={{ background: 'var(--pb-veil-3)', border: '2px solid rgba(245,158,11,0.4)', boxShadow: '0 0 48px rgba(245,158,11,0.1), inset 0 0 32px rgba(245,158,11,0.05)' }}
         >
           {/* La camara de html5-qrcode se dibuja aqui dentro. */}
           <div className="absolute inset-0 [&_video]:h-full! [&_video]:w-full! [&_video]:object-cover" id={scannerElementId} />
 
           {!isScanning && (
-            <button className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-white/50" onClick={() => void startScanner()} type="button">
+            <button className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-ink-50" onClick={() => void startScanner()} type="button">
               <Icon className="text-5xl" name="camera" />
               <span className="font-display text-sm font-bold tracking-widest">{redeeming ? 'VALIDANDO...' : 'TOCA PARA ACTIVAR LA CÁMARA'}</span>
             </button>
@@ -252,9 +253,9 @@ export function QrRedeemPage() {
         </div>
 
         <div className="w-full max-w-sm text-center">
-          <p className="font-display text-lg font-bold tracking-wide text-white">{isScanning ? 'Escaneando...' : 'Listo para escanear'}</p>
-          <p className="mx-auto mt-1 max-w-xs text-balance text-sm leading-relaxed text-white/50">Escanea el código QR proporcionado por el negocio.</p>
-          <p className="mx-auto mt-2 max-w-xs text-balance text-xs text-white/30">Los códigos QR solo pueden utilizarse una vez y tienen fecha de expiración.</p>
+          <p className="font-display text-lg font-bold tracking-wide text-ink">{isScanning ? 'Escaneando...' : 'Listo para escanear'}</p>
+          <p className="mx-auto mt-1 max-w-xs text-balance text-sm leading-relaxed text-ink-50">Escanea el código QR proporcionado por el negocio.</p>
+          <p className="mx-auto mt-2 max-w-xs text-balance text-xs text-ink-30">Los códigos QR solo pueden utilizarse una vez y tienen fecha de expiración.</p>
         </div>
 
         <div className="flex w-full max-w-sm flex-col gap-3">

@@ -36,15 +36,15 @@ export function JoinPage() {
           >
             <Icon name="business" />
           </div>
-          <h2 className="font-display text-2xl font-bold tracking-wide text-white">¿Tienes un negocio?</h2>
-          <p className="text-sm leading-relaxed text-white/60">
-            Si quieres formar parte de <span className="font-semibold text-white">Pase de Batalla</span> con tu negocio, contáctanos por WhatsApp y te
+          <h2 className="font-display text-2xl font-bold tracking-wide text-ink">¿Tienes un negocio?</h2>
+          <p className="text-sm leading-relaxed text-ink-60">
+            Si quieres formar parte de <span className="font-semibold text-ink">Pase de Batalla</span> con tu negocio, contáctanos por WhatsApp y te
             ayudamos a darlo de alta.
           </p>
         </div>
 
         <section className="flex flex-col gap-3">
-          <SectionTitle className="text-white/40">Escríbenos por WhatsApp</SectionTitle>
+          <SectionTitle className="text-ink-40">Escríbenos por WhatsApp</SectionTitle>
           <div className="flex flex-col gap-2">
             {WHATSAPP_NUMBERS.map((number) => (
               <a
@@ -55,27 +55,27 @@ export function JoinPage() {
                 style={{ background: 'linear-gradient(135deg, rgba(16,185,129,0.18), rgba(16,185,129,0.06))', border: '1px solid rgba(16,185,129,0.35)' }}
                 target="_blank"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl" style={{ background: 'rgba(16,185,129,0.2)', color: '#34d399' }}>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl" style={{ background: 'rgba(16,185,129,0.2)', color: 'var(--pb-icon-green-hi)' }}>
                   <Icon color="currentColor" name="phone" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-mono-game text-lg font-bold tracking-wide text-white">{formatPhone(number)}</span>
-                  <span className="block text-xs font-semibold text-emerald-400">Abrir chat de WhatsApp</span>
+                  <span className="block font-mono-game text-lg font-bold tracking-wide text-ink">{formatPhone(number)}</span>
+                  <span className="block text-xs font-semibold text-green-hi">Abrir chat de WhatsApp</span>
                 </span>
-                <svg aria-hidden="true" fill="none" height="16" stroke="rgba(255,255,255,0.35)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="16">
+                <svg aria-hidden="true" fill="none" height="16" stroke="currentColor" style={{ color: 'color-mix(in srgb, var(--pb-ink) 35%, transparent)' }} strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="16">
                   <path d="M14 5h5v5M19 5l-8 8M11 7H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-5" />
                 </svg>
               </a>
             ))}
           </div>
-          <p className="text-xs text-white/40">El chat se abre con un mensaje ya escrito; solo tienes que enviarlo.</p>
+          <p className="text-xs text-ink-40">El chat se abre con un mensaje ya escrito; solo tienes que enviarlo.</p>
         </section>
 
         <section className="flex flex-col gap-3">
-          <SectionTitle className="text-white/40">Qué obtiene tu negocio</SectionTitle>
+          <SectionTitle className="text-ink-40">Qué obtiene tu negocio</SectionTitle>
           <div className="pb-card flex flex-col gap-3 rounded-2xl p-4">
             {BENEFITS.map((benefit) => (
-              <p className="flex items-start gap-3 text-sm text-white/70" key={benefit.texto}>
+              <p className="flex items-start gap-3 text-sm text-ink-70" key={benefit.texto}>
                 <Icon className="mt-0.5 shrink-0 text-lg" name={benefit.icon} />
                 {benefit.texto}
               </p>

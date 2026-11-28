@@ -35,10 +35,10 @@ export function BusinessPointsPage() {
   }, [])
 
   return (
-    <AdminPage background="linear-gradient(180deg, #060c04 0%, #080c18 100%)" title="MOVIMIENTOS DE PUNTOS">
+    <AdminPage background="linear-gradient(180deg, var(--pb-bg-business) 0%, var(--pb-bg) 100%)" title="MOVIMIENTOS DE PUNTOS">
       {error && <Notice tone="error">{error}</Notice>}
 
-      <SectionTitle className="text-white/40">Historial de puntos del negocio</SectionTitle>
+      <SectionTitle className="text-ink-40">Historial de puntos del negocio</SectionTitle>
       <TableCard>
         <table className="pb-table">
           <thead>
@@ -54,7 +54,7 @@ export function BusinessPointsPage() {
               <tr key={row.id}>
                 <td>#{row.usuario_id}</td>
                 <td>{row.tipo}</td>
-                <td className="font-mono-game font-bold" style={{ color: row.cantidad < 0 ? '#ef4444' : '#10b981' }}>
+                <td className="font-mono-game font-bold" style={{ color: row.cantidad < 0 ? 'var(--pb-red-ink)' : 'var(--pb-green-ink)' }}>
                   {row.cantidad > 0 ? `+${row.cantidad}` : row.cantidad}
                 </td>
                 <td>{formatDate(row.fecha, true)}</td>
@@ -62,7 +62,7 @@ export function BusinessPointsPage() {
             ))}
             {history.length === 0 && (
               <tr>
-                <td className="text-white/40" colSpan={4}>
+                <td className="text-ink-40" colSpan={4}>
                   Sin movimientos todavía.
                 </td>
               </tr>

@@ -80,10 +80,10 @@ export function Dialog({ open, title, onClose, children, footer, busy = false, t
       {/* Solo se dibuja abierto: asi cada vez empieza limpio y no deja campos ocultos en la pagina. */}
       {open && (
         <div className={`pb-dialog-panel ${tone === 'danger' ? 'pb-dialog-danger' : ''}`} ref={panelRef} tabIndex={-1}>
-          <h2 className="font-display text-lg font-bold leading-snug tracking-wide text-white" id={titleId}>
+          <h2 className="font-display text-lg font-bold leading-snug tracking-wide text-ink" id={titleId}>
             {title}
           </h2>
-          <div className="flex flex-col gap-3 text-sm leading-relaxed text-white/70">{children}</div>
+          <div className="flex flex-col gap-3 text-sm leading-relaxed text-ink-70">{children}</div>
           {footer && <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">{footer}</div>}
         </div>
       )}

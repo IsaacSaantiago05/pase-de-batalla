@@ -293,6 +293,8 @@ El cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela.
 
 La ruta /island ya permite ver catalogo por nivel, desbloquear elementos y guardar posicion.
 
+En /profile esta el selector de tema (Automatico, Claro u Oscuro). Ver "Tema claro y oscuro".
+
 ## Frontend admin
 
 Rutas funcionales iniciales:
@@ -328,6 +330,26 @@ Si la API rechaza la sesion guardada (401: vencio, se cerro, o el negocio fue su
 El modulo de recompensas/canjes permite crear recompensas y actualizar estado de canjes por negocio. En /redemptions un canje pendiente solo ofrece "Confirmar" y "Cancelar"; "Entregado" aparece hasta que esta confirmado. "Cancelar" abre un dialogo con el cliente, la recompensa, los puntos que se le devuelven y un motivo opcional que el cliente vera.
 
 El timbre, la campana, el aviso emergente y la consulta periodica de notificaciones viven en `packages/shared/src/notifications.tsx` y los usan las dos apps; cada una guarda aparte su preferencia de sonido.
+
+## Tema claro y oscuro
+
+Las dos apps tienen tema oscuro (el original, y el que se ve mientras no se elija otro) y tema claro. El selector esta en /profile (app del cliente) y en /account (panel), con tres opciones: Automatico (sigue al dispositivo), Claro y Oscuro. La preferencia se guarda en el navegador (`localStorage`, clave `pb_theme`), no en la cuenta: cada dispositivo recuerda la suya.
+
+Como funciona:
+
+- `packages/shared/src/theme.ts` lee la preferencia y escribe `data-theme="light"` o `data-theme="dark"` en `<html>`. Cada `index.html` repite esa lectura en un script corto para que la pantalla no parpadee al abrir la app.
+- `packages/shared/src/theme.css` define los colores de cada tema como variables `--pb-*` (seccion "Temas") y los expone como clases de Tailwind. Para ajustar el tema claro basta cambiar los valores del bloque `[data-theme='light']`.
+- `packages/shared/src/ThemeSelector.tsx` es el selector, comun a las dos apps.
+- La isla (/island) se ve siempre oscura porque es una escena de juego: su pantalla lleva `data-theme="dark"` (propiedad `theme="dark"` de `Page`). Tambien lo llevan los botones que van encima de una foto de portada.
+
+Reglas para que una pantalla nueva se lea en los dos temas:
+
+- Texto: `text-ink` y `text-ink-80` ... `text-ink-30` (cada vez mas tenue). No usar `text-white` ni `text-white/40`; `text-white` solo sobre un relleno de color (un boton, la insignia roja de la campana).
+- Fondos y bordes sutiles: `bg-ink/5` o `border-ink/10` en clases, y `var(--pb-veil-6)` en estilos en linea.
+- Superficies: las clases `pb-card` y `pb-soft`, o `var(--pb-card-1)` y `var(--pb-card-2)`. El fondo de la pantalla es `var(--pb-bg)`.
+- Colores: `text-gold-ink`, `text-green-ink`, `text-red-ink`... para texto, y `var(--pb-gold)`, `var(--pb-green)`... para rellenos. Los estados (Pendiente, Activo...) usan `tone()` y `statusTone()`.
+- Un color suelto que no esta en la paleta: `dual(oscuro, claro)` de `packages/shared/src/colors.ts`. Ahi tambien estan `alpha()` (transparencia), `shade()` (sombras), `glow()` (brillos) y `readable()` (un color vivo usado como texto).
+- No concatenar la transparencia a un color (`${color}20`) si ese color puede ser una variable del tema: usar `alpha(color, 12.55)`.
 
 ## Configuracion y ejecucion
 

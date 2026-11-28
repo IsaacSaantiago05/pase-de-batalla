@@ -61,9 +61,9 @@ export function PointAdjustmentsPage() {
   }
 
   return (
-    <AdminPage background="linear-gradient(180deg, #0d0018 0%, #080c18 100%)" title="AJUSTES DE PUNTOS">
+    <AdminPage background="linear-gradient(180deg, var(--pb-bg-general) 0%, var(--pb-bg) 100%)" title="AJUSTES DE PUNTOS">
       <form className="pb-card flex flex-col gap-3 rounded-2xl p-5" onSubmit={onSubmit}>
-        <p className="text-sm leading-relaxed text-white/50">
+        <p className="text-sm leading-relaxed text-ink-50">
           Usa un número negativo para restar. El motivo es obligatorio y queda registrado junto con quien hizo el ajuste.
         </p>
         <div className="grid gap-3 md:grid-cols-[1fr_160px]">
@@ -95,7 +95,7 @@ export function PointAdjustmentsPage() {
               <tr key={row.id}>
                 <td>{new Date(row.fecha).toLocaleString()}</td>
                 <td>#{row.usuario_id}</td>
-                <td className="font-mono-game font-bold" style={{ color: row.cantidad < 0 ? '#ef4444' : '#10b981' }}>
+                <td className="font-mono-game font-bold" style={{ color: row.cantidad < 0 ? 'var(--pb-red-ink)' : 'var(--pb-green-ink)' }}>
                   {row.cantidad > 0 ? `+${row.cantidad}` : row.cantidad}
                 </td>
                 <td>{row.motivo ?? '-'}</td>
@@ -104,7 +104,7 @@ export function PointAdjustmentsPage() {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td className="text-white/40" colSpan={5}>
+                <td className="text-ink-40" colSpan={5}>
                   Sin ajustes todavía.
                 </td>
               </tr>

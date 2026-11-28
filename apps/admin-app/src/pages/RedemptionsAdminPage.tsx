@@ -98,7 +98,7 @@ export function RedemptionsAdminPage() {
 
   return (
     <AdminPage title="CANJES">
-      <p className="text-sm leading-relaxed text-white/50">Primero confirma el canje; cuando el cliente recoja su recompensa, márcalo como entregado. Cancelar repone el stock y devuelve los puntos al cliente.</p>
+      <p className="text-sm leading-relaxed text-ink-50">Primero confirma el canje; cuando el cliente recoja su recompensa, márcalo como entregado. Cancelar repone el stock y devuelve los puntos al cliente.</p>
       {message && <Notice tone="success">{message}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
 
@@ -110,18 +110,18 @@ export function RedemptionsAdminPage() {
           return (
             <div className="pb-card rounded-2xl p-4" key={row.id}>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="truncate font-display text-base font-bold text-white">{clientName(row)}</p>
+                <p className="truncate font-display text-base font-bold text-ink">{clientName(row)}</p>
                 {/* El estado COMPLETADO se muestra como "Entregado", igual que el boton y el aviso al cliente. */}
                 <StatusChip label={row.estado === 'COMPLETADO' ? 'Entregado' : undefined} status={row.estado} />
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/40">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-40">
                 <span>{row.recompensa_nombre ?? '-'}</span>
                 <span>·</span>
-                <span className="font-mono-game text-yellow-400">-{formatPoints(row.puntos_utilizados)} pts</span>
+                <span className="font-mono-game text-yellow">-{formatPoints(row.puntos_utilizados)} pts</span>
                 <span>·</span>
                 <span>{formatDate(row.fecha, true)}</span>
               </div>
-              {row.estado === 'CANCELADO' && row.motivo_cancelacion && <p className="mt-2 break-words text-xs text-white/60">Motivo: {row.motivo_cancelacion}</p>}
+              {row.estado === 'CANCELADO' && row.motivo_cancelacion && <p className="mt-2 break-words text-xs text-ink-60">Motivo: {row.motivo_cancelacion}</p>}
               {open && (
                 <div className="mt-3 flex gap-2">
                   {/* "Entregado" solo aparece cuando el canje ya esta confirmado. */}
@@ -165,13 +165,13 @@ export function RedemptionsAdminPage() {
         {cancelling && (
           <>
             <p>
-              Vas a cancelar el canje de <strong className="text-white">{cancelling.recompensa_nombre ?? 'la recompensa'}</strong> de <strong className="text-white">{clientName(cancelling)}</strong>.
+              Vas a cancelar el canje de <strong className="text-ink">{cancelling.recompensa_nombre ?? 'la recompensa'}</strong> de <strong className="text-ink">{clientName(cancelling)}</strong>.
             </p>
             <p>
-              Se le {cancelling.puntos_utilizados === 1 ? 'devolverá' : 'devolverán'} <strong className="text-yellow-400">{points(cancelling.puntos_utilizados)}</strong>, la recompensa vuelve a tus existencias y el cliente recibe un aviso. No se puede deshacer.
+              Se le {cancelling.puntos_utilizados === 1 ? 'devolverá' : 'devolverán'} <strong className="text-yellow">{points(cancelling.puntos_utilizados)}</strong>, la recompensa vuelve a tus existencias y el cliente recibe un aviso. No se puede deshacer.
             </p>
             <InputField
-              hint={<p className="text-xs text-white/40">Opcional. Por ejemplo: "Se nos acabó el producto".</p>}
+              hint={<p className="text-xs text-ink-40">Opcional. Por ejemplo: "Se nos acabó el producto".</p>}
               label="Motivo (lo verá el cliente)"
               maxLength={255}
               onChange={(e) => setReason(e.target.value)}
