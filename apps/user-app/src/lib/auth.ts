@@ -3,8 +3,13 @@ import type { StoredSession } from '@shared/session'
 
 export type Session = StoredSession
 
-const store = createSessionStore<Session>('pb_user_session')
+// Esta app solo acepta cuentas de cliente; las de administrador entran por el panel.
+export const APP_NAME = 'cliente'
+export const CLIENT_ROLE = 'CLIENTE'
+export const WRONG_ACCOUNT_MESSAGE = 'Esta cuenta es del panel de administración. Inicia sesión en el panel.'
 
-export const getSession = store.get
-export const setSession = store.set
-export const clearSession = store.clear
+export const sessionStore = createSessionStore<Session>('pb_user_session')
+
+export const getSession = sessionStore.get
+export const setSession = sessionStore.set
+export const clearSession = sessionStore.clear

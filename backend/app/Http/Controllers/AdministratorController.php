@@ -74,6 +74,14 @@ class AdministratorController extends Controller
             return $this->error('Para cambiar tu propia contraseña usa "Mi cuenta" e indica tu contraseña actual.', null, 422);
         }
 
+        // Reenviar el mismo correo (o cambiarle solo mayusculas) no cuenta como cambio.
+        $changesEmail = isset($data['correo']) && mb_strtolower($data['correo']) !== mb_strtolower((string) $administrator->correo);
+
+        // El correo propio tampoco se cambia por aqui: como la contrasena, pide la contrasena actual (PUT /profile).
+        if ($changesEmail && $administrator->is($request->user())) {
+            return $this->error('Tu propio correo no se cambia desde aquí: hace falta tu contraseña actual.', null, 422);
+        }
+
         if ($administrator->hasRole('ADMINISTRADOR_GENERAL')) {
             $data['negocio_id'] = null;
         }
@@ -85,8 +93,8 @@ class AdministratorController extends Controller
 
         $administrator->update($data);
 
-        if ($resetsPassword) {
-            // Al restablecer la contrasena se cierran las sesiones abiertas de esa cuenta.
+        if ($resetsPassword || $changesEmail) {
+            // Al restablecer la contrasena o cambiar el correo se cierran las sesiones abiertas de esa cuenta.
             $administrator->tokens()->delete();
         }
 

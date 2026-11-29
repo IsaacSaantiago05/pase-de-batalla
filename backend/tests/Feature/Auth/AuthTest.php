@@ -48,6 +48,7 @@ class AuthTest extends TestCase
         $response = $this->postJson('/api/auth/login', [
             'correo' => 'luis@example.com',
             'password' => 'Password123!',
+            'app' => 'cliente',
         ]);
 
         $response
@@ -89,6 +90,7 @@ class AuthTest extends TestCase
         $response = $this->postJson('/api/auth/login', [
             'correo' => 'missing@example.com',
             'password' => 'BadPassword',
+            'app' => 'cliente',
         ]);
 
         $response->assertStatus(422);
@@ -127,6 +129,7 @@ class AuthTest extends TestCase
         $loginResponse = $this->postJson('/api/auth/login', [
             'correo' => 'reset.user@example.com',
             'password' => 'Password456!',
+            'app' => 'cliente',
         ]);
 
         $loginResponse->assertOk();
@@ -138,6 +141,7 @@ class AuthTest extends TestCase
             $response = $this->postJson('/api/auth/login', [
                 'correo' => 'throttle@example.com',
                 'password' => 'WrongPassword',
+                'app' => 'cliente',
             ]);
 
             $response->assertStatus(422);
@@ -146,6 +150,7 @@ class AuthTest extends TestCase
         $limitedResponse = $this->postJson('/api/auth/login', [
             'correo' => 'throttle@example.com',
             'password' => 'WrongPassword',
+            'app' => 'cliente',
         ]);
 
         $limitedResponse->assertStatus(429);

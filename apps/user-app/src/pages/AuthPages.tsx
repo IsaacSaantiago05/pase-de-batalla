@@ -5,8 +5,8 @@ import { BackButton, Button, GLOW_SCREEN_BACKGROUND, GlowButton, Icon, InputFiel
 import type { IconName } from '@shared/ui'
 import { useGoBack } from '../components/AppLayout'
 import { PasswordRequirements } from '@shared/PasswordRequirements'
-import { ApiError, apiPost } from '../lib/api'
-import { setSession } from '../lib/auth'
+import { ApiError, apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
+import { APP_NAME, setSession } from '../lib/auth'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
 
 type AuthResponse = {
@@ -117,12 +117,17 @@ export function LoginPage() {
   const [correo, setCorreo] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  // Motivo por el que se cerro la sesion anterior (vencio, o la cuenta no es de esta app), si lo hay.
+  // Se queda hasta que se intenta entrar de nuevo, aunque la pagina se recargue.
+  const [notice, setNotice] = useState(readLoginNotice)
   const { fieldErrors, setFieldErrors, onFieldChange, onFieldBlur } = useLiveValidation(loginRules)
   const [sending, setSending] = useState(false)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError('')
+    setNotice('')
+    clearLoginNotice()
 
     const errors = validateAll(loginRules, { correo, password })
     setFieldErrors(errors)
@@ -135,7 +140,8 @@ export function LoginPage() {
 
     try {
       // Credenciales incorrectas se muestran como aviso general: no se indica cual de los dos campos fallo.
-      const response = await apiPost<AuthResponse>('/auth/login', { correo: correo.trim(), password })
+      // `app` le dice al servidor que se entra desde la app del cliente: una cuenta de administrador se rechaza.
+      const response = await apiPost<AuthResponse>('/auth/login', { correo: correo.trim(), password, app: APP_NAME })
       setSession({ token: response.data.token, role: response.data.user.rol })
       navigate('/home')
     } catch (err) {
@@ -183,6 +189,7 @@ export function LoginPage() {
           </Link>
         </div>
 
+        {notice && !error && <Notice tone="info">{notice}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
 
         <div className="flex flex-col gap-3">

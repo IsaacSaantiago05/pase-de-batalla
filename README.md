@@ -71,11 +71,13 @@ Usuario admin de desarrollo:
 Auth:
 
 - POST /api/auth/register
-- POST /api/auth/login
+- POST /api/auth/login (`correo`, `password` y `app`: `cliente` o `panel`)
 - POST /api/auth/forgot-password
 - POST /api/auth/reset-password
 - GET /api/auth/me
-- POST /api/auth/logout
+- POST /api/auth/logout (invalida en el servidor la sesion con la que se llama)
+
+Cada app acepta solo sus cuentas: la del cliente a las cuentas CLIENTE y el panel a ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL. Lo decide el servidor con el campo obligatorio `app` del inicio de sesion. Si la cuenta es de la otra app no se crea sesion y responde 422 en `correo`: "Esta cuenta es del panel de administración. Inicia sesión en el panel." (app `cliente`) o "Esta cuenta es de cliente. Inicia sesión en la app de Pase de Batalla." (app `panel`). Ese mensaje solo sale con el correo y la contrasena correctos; con la contrasena mal responde "Credenciales inválidas.", igual que un correo que no existe. Orden de las comprobaciones: credenciales, usuario inactivo, cuenta que no es de esa app, negocio suspendido o dado de baja. El nombre del token guarda la app (`cliente` o `panel`); el registro abre una sesion `cliente`. Una misma cuenta no sirve para las dos apps: el administrador que quiera juntar puntos usa una cuenta de cliente aparte.
 
 Rate limit aplicado:
 
@@ -138,7 +140,7 @@ Administradores (solo ADMINISTRADOR_GENERAL):
 - GET /api/admin/administrators
 - POST /api/admin/administrators
 - GET /api/admin/administrators/{administrator}
-- PUT /api/admin/administrators/{administrator}. Si se envia `password` (con `password_confirmation`; debe cumplir la regla de contrasenas del proyecto) se restablece la contrasena de esa cuenta y se cierran sus sesiones abiertas. La propia no se puede cambiar por aqui: va por PUT /api/profile, que exige `password_actual`.
+- PUT /api/admin/administrators/{administrator}. Si se envia `password` (con `password_confirmation`; debe cumplir la regla de contrasenas del proyecto) se restablece la contrasena de esa cuenta y se cierran sus sesiones abiertas. La propia no se puede cambiar por aqui: va por PUT /api/profile, que exige `password_actual`. Si se envia un `correo` distinto se cambia el correo con el que esa cuenta inicia sesion y se cierran sus sesiones abiertas; es la unica via para cambiar el correo de un administrador de negocio. El administrador general no cambia aqui su propio correo (responde 422): lo hace con PUT /api/profile y su contrasena actual.
 - PATCH /api/admin/administrators/{administrator}/status
 
 Regla de contrasenas (registro, nueva contrasena, perfil, alta y restablecimiento de administradores): minimo 8 caracteres, una mayuscula, una minuscula, un numero y un simbolo. Esta definida una sola vez en `AppServiceProvider` (`Password::defaults()`), sus mensajes en español en `App\Support\PasswordPolicy`, y la app y el panel muestran la misma lista con `packages/shared/src/password.ts`.
@@ -175,7 +177,7 @@ Directorio y perfil (cualquier usuario autenticado):
 
 - GET /api/directory/businesses (negocios activos con datos publicos, `logo_url`, `portada_url`, `enlaces` y `productos_activos`)
 - GET /api/directory/businesses/{business} (perfil publico de un negocio activo: portada, foto de perfil, contacto y enlaces)
-- PUT /api/profile (nombre, correo; para cambiar `password` se exige `password_actual` y se cierran las demas sesiones)
+- PUT /api/profile (nombre, correo, password). Cambiar el `correo` o la `password` exige `password_actual` y cierra las demas sesiones de la cuenta; cambiar solo el nombre no la pide (reenviar el mismo correo no cuenta como cambio). Un ADMINISTRADOR_NEGOCIO no puede cambiar su propio correo, ni con su contrasena: responde 422 en `correo` con "Tu correo solo lo puede cambiar el administrador general." Asi una sesion abierta no basta para quedarse con la cuenta cambiando el correo y usando "olvide mi contrasena".
 - POST /api/profile/photo: sube o cambia la foto de perfil propia. Se envia como `multipart/form-data` en el campo `imagen` (JPG, PNG o WebP, maximo 2 MB).
 - DELETE /api/profile/photo: quita la foto de perfil propia.
 
@@ -281,6 +283,8 @@ Rutas funcionales iniciales:
 
 Incluye proteccion de rutas por sesion y consumo real de API para auth, puntos, historial, battle pass e isla.
 
+La app solo acepta cuentas de cliente: una cuenta de administrador ve "Esta cuenta es del panel de administración. Inicia sesión en el panel." al intentar entrar. Si la API rechaza la sesion guardada (401: vencio o se cerro desde otro lado), la app la borra y vuelve a /login con el aviso "Tu sesión terminó. Vuelve a iniciar sesión.". "Cerrar sesion" (en /profile) invalida la sesion tambien en el servidor; sin conexion se borra de todos modos del telefono. En "Editar perfil", al modificar el correo aparece el campo "Contraseña actual".
+
 El flujo de QR para cliente ya permite escaneo por camara (ademas de ingreso manual de token).
 
 El flujo de recompensas permite canjear con descuento inmediato de puntos y stock.
@@ -325,7 +329,7 @@ En /businesses cada negocio muestra su situacion (Activo, Suspendido o Dado de b
 
 Los dialogos usan `packages/shared/src/Dialog.tsx`, un dialogo modal accesible comun a las dos apps (elemento `<dialog>`: el foco entra al abrir y regresa al cerrar, Esc lo cierra y respeta el movimiento reducido).
 
-Si la API rechaza la sesion guardada (401: vencio, se cerro, o el negocio fue suspendido o dado de baja), el panel la borra y vuelve a /login mostrando el motivo.
+Si la API rechaza la sesion guardada (401: vencio, se cerro, o el negocio fue suspendido o dado de baja), el panel la borra y vuelve a /login mostrando el motivo. En /administrators el administrador general tiene "Cambiar correo" en cada cuenta que no es la suya (el cambio cierra las sesiones de esa cuenta); en /account el administrador de negocio ve que su correo lo cambia el administrador general, y el administrador general tiene el formulario "Cambiar correo" para el suyo (correo nuevo y contraseña actual; al guardarlo se cierran sus otras sesiones). El panel solo acepta cuentas de administrador: una cuenta de cliente ve "Esta cuenta es de cliente. Inicia sesión en la app de Pase de Batalla.". "Salir" invalida la sesion tambien en el servidor. La logica de sesion rechazada, cierre de sesion y aviso en el acceso es comun a las dos apps y vive en `packages/shared/src/access.ts`.
 
 El modulo de recompensas/canjes permite crear recompensas y actualizar estado de canjes por negocio. En /redemptions un canje pendiente solo ofrece "Confirmar" y "Cancelar"; "Entregado" aparece hasta que esta confirmado. "Cancelar" abre un dialogo con el cliente, la recompensa, los puntos que se le devuelven y un motivo opcional que el cliente vera.
 

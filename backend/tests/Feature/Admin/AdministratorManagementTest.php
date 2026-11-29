@@ -155,7 +155,7 @@ class AdministratorManagementTest extends TestCase
         $businessAdmin = $this->makeAdmin($this->adminNegocioRole, 'negocio.reset@example.com', $business->id);
 
         // El negocio tenia una sesion abierta en su dispositivo.
-        $this->postJson('/api/auth/login', ['correo' => 'negocio.reset@example.com', 'password' => 'Password123'])->assertOk();
+        $this->postJson('/api/auth/login', ['correo' => 'negocio.reset@example.com', 'password' => 'Password123', 'app' => 'panel'])->assertOk();
         $this->assertDatabaseHas('personal_access_tokens', ['tokenable_id' => $businessAdmin->id]);
 
         Sanctum::actingAs($general);

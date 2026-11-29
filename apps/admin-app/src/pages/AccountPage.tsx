@@ -20,12 +20,21 @@ type FieldErrors = {
   confirmacion?: string
 }
 
+// Errores del formulario "Cambiar correo" (solo lo ve el administrador general).
+type EmailErrors = {
+  correo?: string
+  actual?: string
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 const ROLE_LABEL: Record<string, string> = {
   ADMINISTRADOR_GENERAL: 'Administrador general',
   ADMINISTRADOR_NEGOCIO: 'Administrador de negocio',
 }
 
-// Cuenta del administrador que inicio sesion: sus datos y el cambio de su propia contraseña.
+// Cuenta del administrador que inicio sesion: sus datos, el cambio de su propia contraseña y, para el
+// administrador general, el de su propio correo (el de un administrador de negocio se cambia en Administradores).
 export function AccountPage() {
   const [me, setMe] = useState<Me | null>(null)
   const [actual, setActual] = useState('')
@@ -35,6 +44,13 @@ export function AccountPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  // Cambio del correo propio: correo nuevo y contraseña actual, con sus mensajes junto al formulario.
+  const [newEmail, setNewEmail] = useState('')
+  const [emailPassword, setEmailPassword] = useState('')
+  const [emailErrors, setEmailErrors] = useState<EmailErrors>({})
+  const [savingEmail, setSavingEmail] = useState(false)
+  const [emailError, setEmailError] = useState('')
+  const [emailMessage, setEmailMessage] = useState('')
 
   useEffect(() => {
     apiGet<Me>('/auth/me')
@@ -83,6 +99,41 @@ export function AccountPage() {
     }
   }
 
+  async function onSubmitEmail(event: FormEvent) {
+    event.preventDefault()
+    if (!me) return
+    setEmailError('')
+    setEmailMessage('')
+
+    const next = newEmail.trim()
+    const errors: EmailErrors = {}
+    if (!EMAIL_PATTERN.test(next)) errors.correo = 'Escribe un correo válido.'
+    else if (next.toLowerCase() === me.correo.toLowerCase()) errors.correo = 'Escribe un correo distinto del actual.'
+    if (emailPassword === '') errors.actual = 'Escribe tu contraseña actual para cambiar el correo.'
+
+    setEmailErrors(errors)
+    if (Object.keys(errors).length > 0) return
+
+    setSavingEmail(true)
+
+    try {
+      // La API exige la contraseña actual y cierra las demas sesiones abiertas.
+      const response = await apiPut<Me>('/profile', { correo: next, password_actual: emailPassword })
+      setMe(response.data)
+      setNewEmail('')
+      setEmailPassword('')
+      setEmailMessage('Correo actualizado. Desde ahora inicias sesión con el nuevo; se cerraron tus otras sesiones abiertas.')
+    } catch (err) {
+      if (err instanceof ApiError && (err.fields.correo || err.fields.password_actual)) {
+        setEmailErrors({ correo: err.fields.correo, actual: err.fields.password_actual })
+      } else {
+        setEmailError(err instanceof Error ? err.message : 'No fue posible cambiar el correo')
+      }
+    } finally {
+      setSavingEmail(false)
+    }
+  }
+
   return (
     <AdminPage title="MI CUENTA">
       {me && (
@@ -94,6 +145,8 @@ export function AccountPage() {
             <p className="truncate font-display text-base font-bold text-ink">{me.nombre}</p>
             <p className="truncate text-sm text-ink-50">{me.correo}</p>
             <p className="mt-0.5 text-xs text-ink-40">{ROLE_LABEL[me.rol] ?? me.rol}</p>
+            {/* El correo de un administrador de negocio lo cambia el administrador general, desde Administradores. */}
+            {me.rol === 'ADMINISTRADOR_NEGOCIO' && <p className="mt-1.5 text-xs text-ink-40">Para cambiar tu correo, pídeselo al administrador general.</p>}
           </div>
         </div>
       )}
@@ -101,6 +154,40 @@ export function AccountPage() {
       {/* Tema claro u oscuro del panel: se guarda en este navegador. */}
       <SectionTitle className="text-ink-40">Apariencia</SectionTitle>
       <ThemeSelector />
+
+      {/* Solo el administrador general cambia su propio correo; pide la contraseña para que una sesion abierta no baste. */}
+      {me?.rol === 'ADMINISTRADOR_GENERAL' && (
+        <>
+          <SectionTitle className="text-ink-40">Cambiar correo</SectionTitle>
+          <form className="pb-card flex flex-col gap-3 rounded-2xl p-5" noValidate onSubmit={onSubmitEmail}>
+            <InputField
+              autoComplete="off"
+              error={emailErrors.correo}
+              id="account-new-email"
+              label="Correo nuevo"
+              onChange={(e) => setNewEmail(e.target.value)}
+              placeholder={me.correo}
+              type="email"
+              value={newEmail}
+            />
+            <InputField
+              autoComplete="current-password"
+              error={emailErrors.actual}
+              id="account-email-password"
+              label="Contraseña actual"
+              onChange={(e) => setEmailPassword(e.target.value)}
+              type="password"
+              value={emailPassword}
+            />
+            <p className="text-xs text-ink-40">Con el correo nuevo iniciarás sesión en el panel. Se cerrarán tus otras sesiones abiertas.</p>
+            <Button className="w-full tracking-widest" disabled={savingEmail} type="submit">
+              {savingEmail ? 'GUARDANDO...' : 'CAMBIAR CORREO'}
+            </Button>
+            {emailMessage && <Notice tone="success">{emailMessage}</Notice>}
+            {emailError && <Notice tone="error">{emailError}</Notice>}
+          </form>
+        </>
+      )}
 
       <SectionTitle className="text-ink-40">Cambiar contraseña</SectionTitle>
       <form className="pb-card flex flex-col gap-3 rounded-2xl p-5" noValidate onSubmit={onSubmit}>

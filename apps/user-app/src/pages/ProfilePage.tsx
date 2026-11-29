@@ -7,8 +7,7 @@ import { ChevronRight, GlowButton, Icon, InputField, Notice, ScreenHeader, forma
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { PasswordRequirements } from '@shared/PasswordRequirements'
-import { apiGet, apiPut, listData } from '../lib/api'
-import { clearSession } from '../lib/auth'
+import { ApiError, apiGet, apiPut, listData, signOut } from '../lib/api'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
 import { levelInfo } from '../lib/progress'
 import type { BattlePassProgress } from '../lib/progress'
@@ -25,6 +24,11 @@ type Profile = {
 
 type Panel = 'none' | 'data' | 'password'
 
+// Errores de "Editar perfil" que se muestran junto a su campo.
+type DataErrors = { nombre?: string; correo?: string; password_actual?: string }
+
+const EMAIL_PASSWORD_REQUIRED = 'Escribe tu contraseña actual para cambiar el correo.'
+
 export function ProfilePage() {
   const navigate = useNavigate()
   const goBack = useGoBack()
@@ -35,6 +39,10 @@ export function ProfilePage() {
   const [panel, setPanel] = useState<Panel>('none')
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
+  // Contraseña actual que se pide solo al cambiar el correo, y los errores de ese formulario.
+  const [emailPassword, setEmailPassword] = useState('')
+  const [dataErrors, setDataErrors] = useState<DataErrors>({})
+  const [closing, setClosing] = useState(false)
   const [passwordActual, setPasswordActual] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
@@ -55,19 +63,44 @@ export function ProfilePage() {
     apiGet<{ data: unknown[] }>('/redemptions/my').then((response) => setRedemptions(listData(response.data).length)).catch(() => setRedemptions(null))
   }, [])
 
+  // El correo escrito es distinto del que tiene la cuenta: cambiarlo pide la contraseña actual.
+  const emailChanged = profile !== null && correo.trim().toLowerCase() !== profile.correo.toLowerCase()
+
   async function saveData(event: FormEvent) {
     event.preventDefault()
     setMessage('')
     setError('')
+    setDataErrors({})
+
+    if (emailChanged && emailPassword === '') {
+      setDataErrors({ password_actual: EMAIL_PASSWORD_REQUIRED })
+      document.getElementById('profile-email-password')?.focus()
+      return
+    }
 
     try {
-      const response = await apiPut<Profile>('/profile', { nombre, correo })
+      const response = await apiPut<Profile>('/profile', { nombre, correo: correo.trim(), ...(emailChanged ? { password_actual: emailPassword } : {}) })
       setProfile(response.data)
-      setMessage('Datos actualizados.')
+      setNombre(response.data.nombre)
+      setCorreo(response.data.correo)
+      setEmailPassword('')
+      setMessage(emailChanged ? 'Datos actualizados. Se cerraron tus otras sesiones.' : 'Datos actualizados.')
       setPanel('none')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No fue posible actualizar el perfil')
+      // Lo que el servidor rechaza de un campo se muestra junto a ese campo.
+      if (err instanceof ApiError && (err.fields.nombre || err.fields.correo || err.fields.password_actual)) {
+        setDataErrors({ nombre: err.fields.nombre, correo: err.fields.correo, password_actual: err.fields.password_actual })
+      } else {
+        setError(err instanceof Error ? err.message : 'No fue posible actualizar el perfil')
+      }
     }
+  }
+
+  // Cierra la sesion tambien en el servidor; sin conexion se borra de todos modos de este telefono.
+  async function logout() {
+    setClosing(true)
+    await signOut()
+    navigate('/welcome', { replace: true })
   }
 
   async function savePassword(event: FormEvent) {
@@ -100,6 +133,8 @@ export function ProfilePage() {
   function togglePanel(next: Panel) {
     setMessage('')
     setError('')
+    setDataErrors({})
+    setEmailPassword('')
     setPanel((current) => (current === next ? 'none' : next))
   }
 
@@ -194,9 +229,25 @@ export function ProfilePage() {
                 </button>
 
                 {item.open && panel === 'data' && (
-                  <form className="pb-card mt-2 flex flex-col gap-4 rounded-2xl p-4" onSubmit={saveData}>
-                    <InputField label="Nombre" onChange={(e) => setNombre(e.target.value)} value={nombre} />
-                    <InputField label="Correo" onChange={(e) => setCorreo(e.target.value)} type="email" value={correo} />
+                  <form className="pb-card mt-2 flex flex-col gap-4 rounded-2xl p-4" noValidate onSubmit={saveData}>
+                    <InputField error={dataErrors.nombre} label="Nombre" onChange={(e) => setNombre(e.target.value)} value={nombre} />
+                    <InputField autoComplete="email" error={dataErrors.correo} label="Correo" onChange={(e) => setCorreo(e.target.value)} type="email" value={correo} />
+                    {/* Solo al cambiar el correo: asi una sesion abierta no basta para quedarse con la cuenta. */}
+                    {emailChanged && (
+                      <InputField
+                        autoComplete="current-password"
+                        error={dataErrors.password_actual}
+                        hint={<p className="text-xs text-ink-40">Para cambiar tu correo confirma que eres tú. Se cerrarán tus otras sesiones.</p>}
+                        id="profile-email-password"
+                        label="Contraseña actual"
+                        onChange={(e) => {
+                          setEmailPassword(e.target.value)
+                          if (e.target.value !== '') setDataErrors((current) => ({ ...current, password_actual: undefined }))
+                        }}
+                        type="password"
+                        value={emailPassword}
+                      />
+                    )}
                     <GlowButton className="w-full tracking-widest" small tone="green" type="submit">
                       GUARDAR DATOS
                     </GlowButton>
@@ -241,16 +292,14 @@ export function ProfilePage() {
             <ThemeSelector className="mt-2" />
 
             <button
-              className="mt-2 flex items-center gap-3 rounded-xl px-4 py-3.5 text-left transition-all active:scale-[0.98]"
-              onClick={() => {
-                clearSession()
-                navigate('/welcome', { replace: true })
-              }}
+              className="mt-2 flex items-center gap-3 rounded-xl px-4 py-3.5 text-left transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={closing}
+              onClick={() => void logout()}
               style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.2)' }}
               type="button"
             >
               <Icon className="w-7 text-xl" name="logout" />
-              <span className="flex-1 text-sm font-bold text-red-hi">Cerrar sesión</span>
+              <span className="flex-1 text-sm font-bold text-red-hi">{closing ? 'Cerrando sesión...' : 'Cerrar sesión'}</span>
             </button>
           </div>
         </div>

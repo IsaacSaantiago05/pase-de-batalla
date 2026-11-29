@@ -201,7 +201,7 @@ class BusinessLifecycleTest extends TestCase
         // No puede volver a entrar, y se le explica por que.
         $this->withoutToken();
         $this->resetAuth();
-        $this->postJson('/api/auth/login', ['correo' => 'dueno@example.com', 'password' => 'Password123'])
+        $this->postJson('/api/auth/login', ['correo' => 'dueno@example.com', 'password' => 'Password123', 'app' => 'panel'])
             ->assertStatus(422)
             ->assertJsonPath('message', self::SUSPENDED)
             ->assertJsonPath('errors.correo.0', self::SUSPENDED);
@@ -209,9 +209,9 @@ class BusinessLifecycleTest extends TestCase
 
         // El administrador de otro negocio y el general entran normal.
         $this->resetAuth();
-        $this->postJson('/api/auth/login', ['correo' => 'otro@example.com', 'password' => 'Password123'])->assertOk();
+        $this->postJson('/api/auth/login', ['correo' => 'otro@example.com', 'password' => 'Password123', 'app' => 'panel'])->assertOk();
         $this->resetAuth();
-        $this->postJson('/api/auth/login', ['correo' => 'general@example.com', 'password' => 'Password123'])->assertOk();
+        $this->postJson('/api/auth/login', ['correo' => 'general@example.com', 'password' => 'Password123', 'app' => 'panel'])->assertOk();
     }
 
     public function test_clients_do_not_see_or_redeem_rewards_of_a_suspended_business(): void
@@ -281,7 +281,7 @@ class BusinessLifecycleTest extends TestCase
 
         // Su administrador vuelve a entrar y a operar.
         $this->resetAuth();
-        $this->postJson('/api/auth/login', ['correo' => 'dueno@example.com', 'password' => 'Password123'])->assertOk();
+        $this->postJson('/api/auth/login', ['correo' => 'dueno@example.com', 'password' => 'Password123', 'app' => 'panel'])->assertOk();
         $this->resetAuth();
         Sanctum::actingAs($admin->fresh());
         $this->getJson('/api/products')->assertOk();
