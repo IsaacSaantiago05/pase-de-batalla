@@ -18,11 +18,12 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $data = collect($request->validated())->only(['nombre', 'correo', 'password'])->all();
+        $emailChanged = $request->changesEmail();
 
         $user->update($data);
 
-        if (array_key_exists('password', $data)) {
-            // Cierra las demas sesiones abiertas al cambiar la contrasena.
+        if (array_key_exists('password', $data) || $emailChanged) {
+            // Cierra las demas sesiones abiertas al cambiar la contrasena o el correo.
             $current = $user->currentAccessToken();
             $user->tokens()->when($current?->id, fn ($query, $id) => $query->where('id', '!=', $id))->delete();
         }

@@ -26,6 +26,7 @@ class TokenExpirationTest extends TestCase
         $token = $this->postJson('/api/auth/login', [
             'correo' => 'cliente@example.com',
             'password' => 'Password123',
+            'app' => 'cliente',
         ])->assertOk()->json('data.token');
 
         // Auth::attempt deja al usuario en la sesion web de esta misma instancia; en produccion

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button, Icon, InputField, Notice } from '@shared/ui'
 import { apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
-import { setAdminSession } from '../lib/auth'
+import { APP_NAME, setAdminSession } from '../lib/auth'
 
 type AuthResponse = {
   user: { rol: string }
@@ -28,7 +28,8 @@ export function LoginPage() {
     setSending(true)
 
     try {
-      const response = await apiPost<AuthResponse>('/auth/login', { correo, password })
+      // `app` le dice al servidor que se entra desde el panel: una cuenta de cliente se rechaza.
+      const response = await apiPost<AuthResponse>('/auth/login', { correo, password, app: APP_NAME })
       setAdminSession({ token: response.data.token, role: response.data.user.rol })
       navigate('/dashboard')
     } catch (err) {

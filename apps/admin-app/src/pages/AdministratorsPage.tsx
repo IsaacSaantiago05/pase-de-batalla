@@ -33,6 +33,8 @@ type BusinessList = {
 
 const purpleBackground = 'linear-gradient(180deg, var(--pb-bg-general) 0%, var(--pb-bg) 100%)'
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export function AdministratorsPage() {
   const [items, setItems] = useState<AdminItem[]>([])
   const [businesses, setBusinesses] = useState<Business[]>([])
@@ -48,6 +50,11 @@ export function AdministratorsPage() {
   // El resultado se muestra en la misma tarjeta de la cuenta, no arriba de la pantalla.
   const [resetError, setResetError] = useState('')
   const [resetDoneId, setResetDoneId] = useState<number | null>(null)
+  // Cambio de correo en curso: de que cuenta y cual es el nuevo. Solo lo hace el administrador general, desde aqui.
+  const [emailEdit, setEmailEdit] = useState<{ id: number; correo: string } | null>(null)
+  const [savingEmail, setSavingEmail] = useState(false)
+  const [emailError, setEmailError] = useState('')
+  const [emailDoneId, setEmailDoneId] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -122,6 +129,37 @@ export function AdministratorsPage() {
       else setResetError(err instanceof Error ? err.message : 'No fue posible restablecer la contraseña')
     } finally {
       setSavingReset(false)
+    }
+  }
+
+  async function saveEmail(item: AdminItem) {
+    if (!emailEdit) return
+    setEmailError('')
+    const next = emailEdit.correo.trim()
+
+    if (!EMAIL_PATTERN.test(next)) {
+      setEmailError('Escribe un correo válido.')
+      return
+    }
+
+    // Sin cambio no hay nada que guardar (ni sesiones que cerrar).
+    if (next.toLowerCase() === item.correo.toLowerCase()) {
+      setEmailEdit(null)
+      return
+    }
+
+    setSavingEmail(true)
+
+    try {
+      const response = await apiPut<AdminItem>(`/admin/administrators/${item.id}`, { correo: next })
+      setItems((current) => current.map((row) => (row.id === item.id ? { ...row, correo: response.data.correo } : row)))
+      setEmailEdit(null)
+      setEmailDoneId(item.id)
+    } catch (err) {
+      if (err instanceof ApiError && err.fields.correo) setEmailError(err.fields.correo)
+      else setEmailError(err instanceof Error ? err.message : 'No fue posible cambiar el correo')
+    } finally {
+      setSavingEmail(false)
     }
   }
 
@@ -209,6 +247,27 @@ export function AdministratorsPage() {
                   </ChipButton>
                 </div>
               </div>
+            ) : emailEdit?.id === item.id ? (
+              <div className="flex flex-col gap-2">
+                <InputField
+                  autoComplete="off"
+                  error={emailError || undefined}
+                  hint={<p className="text-xs text-ink-40">Con este correo iniciará sesión. Se cerrarán sus sesiones abiertas.</p>}
+                  id={`change-email-${item.id}`}
+                  label="Correo nuevo"
+                  onChange={(e) => setEmailEdit({ id: item.id, correo: e.target.value })}
+                  type="email"
+                  value={emailEdit.correo}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <ChipButton disabled={savingEmail} onClick={() => void saveEmail(item)} tone="green">
+                    {savingEmail ? 'Guardando...' : 'Guardar correo'}
+                  </ChipButton>
+                  <ChipButton disabled={savingEmail} onClick={() => setEmailEdit(null)}>
+                    Cancelar
+                  </ChipButton>
+                </div>
+              </div>
             ) : (
               <div className="flex flex-col gap-2">
                 {resetDoneId === item.id && (
@@ -216,16 +275,33 @@ export function AdministratorsPage() {
                     Contraseña restablecida y sesiones cerradas. Entrégale la nueva y pídele que la cambie en "Mi cuenta".
                   </p>
                 )}
-                <div>
+                {emailDoneId === item.id && (
+                  <p className="text-xs font-semibold text-green-hi" role="status">
+                    Correo cambiado y sesiones cerradas. Avísale que ahora inicia sesión con el correo nuevo.
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
                   <ChipButton
                     onClick={() => {
                       setResetError('')
                       setResetDoneId(null)
+                      setEmailDoneId(null)
                       setReset({ id: item.id, password: '' })
                     }}
                     tone="purple"
                   >
                     Restablecer contraseña
+                  </ChipButton>
+                  {/* El correo de un administrador solo se cambia aqui: el no puede cambiarlo desde su cuenta. */}
+                  <ChipButton
+                    onClick={() => {
+                      setEmailError('')
+                      setEmailDoneId(null)
+                      setResetDoneId(null)
+                      setEmailEdit({ id: item.id, correo: item.correo })
+                    }}
+                  >
+                    Cambiar correo
                   </ChipButton>
                 </div>
               </div>

@@ -79,8 +79,11 @@ class ClientAndManagementTest extends TestCase
         $this->makeUser($this->clienteRole, 'ocupado@example.com');
         Sanctum::actingAs($client);
 
-        $this->putJson('/api/profile', ['correo' => 'ocupado@example.com'])->assertStatus(422);
-        $this->putJson('/api/profile', ['nombre' => 'Nuevo', 'correo' => 'nuevo@example.com'])
+        $this->putJson('/api/profile', ['correo' => 'ocupado@example.com', 'password_actual' => 'Password123'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['correo']);
+        // Cambiar el correo pide la contrasena actual (ver AppAccessTest).
+        $this->putJson('/api/profile', ['nombre' => 'Nuevo', 'correo' => 'nuevo@example.com', 'password_actual' => 'Password123'])
             ->assertOk()
             ->assertJsonPath('data.nombre', 'Nuevo')
             ->assertJsonPath('data.correo', 'nuevo@example.com');

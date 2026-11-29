@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Services\AuthService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class LoginRequest extends FormRequest
 {
@@ -16,6 +18,17 @@ class LoginRequest extends FormRequest
         return [
             'correo' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            // Desde que app se inicia sesion: cada una acepta solo sus cuentas (ver AuthService::login).
+            'app' => ['required', 'string', Rule::in(AuthService::APPS)],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'app.required' => 'Falta indicar desde qué app se inicia sesión.',
+            'app.string' => 'La app indicada no es válida.',
+            'app.in' => 'La app indicada no es válida.',
         ];
     }
 }

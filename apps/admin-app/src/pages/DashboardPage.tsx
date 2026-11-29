@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { alpha } from '@shared/colors'
 import { Button, ChevronRight, Icon, SectionTitle } from '@shared/ui'
 import type { IconName } from '@shared/ui'
-import { apiGet, listData } from '../lib/api'
-import { clearAdminSession, getAdminSession } from '../lib/auth'
+import { apiGet, listData, signOut } from '../lib/api'
+import { getAdminSession } from '../lib/auth'
 import { BellIcon, useNotifications } from '../lib/notifications'
 
 type Me = { nombre: string }
@@ -57,6 +57,7 @@ export function DashboardPage() {
   const [me, setMe] = useState<Me | null>(null)
   const [business, setBusiness] = useState<Business | null>(null)
   const [summary, setSummary] = useState<Summary | null>(null)
+  const [closing, setClosing] = useState(false)
   // Notificaciones sin leer del negocio (canjes de sus recompensas).
   const { unread } = useNotifications()
 
@@ -70,8 +71,10 @@ export function DashboardPage() {
     }
   }, [isGeneral])
 
-  function logout() {
-    clearAdminSession()
+  // Cierra la sesion tambien en el servidor; sin conexion se borra de todos modos de este navegador.
+  async function logout() {
+    setClosing(true)
+    await signOut()
     navigate('/login', { replace: true })
   }
 
@@ -100,8 +103,8 @@ export function DashboardPage() {
               <p className="mb-0.5 font-display text-xs uppercase tracking-widest text-ink-40">Panel General · {me?.nombre ?? ''}</p>
               <p className="pb-text-purple font-display text-xl font-bold tracking-widest">ADMINISTRADOR GENERAL</p>
             </div>
-            <button className="font-display text-xs font-semibold tracking-wide text-ink-40 hover:text-ink-70" onClick={logout} type="button">
-              Salir
+            <button className="font-display text-xs font-semibold tracking-wide text-ink-40 hover:text-ink-70 disabled:opacity-60" disabled={closing} onClick={() => void logout()} type="button">
+              {closing ? 'Saliendo...' : 'Salir'}
             </button>
           </div>
         ) : (
@@ -138,8 +141,8 @@ export function DashboardPage() {
                   </span>
                 )}
               </Link>
-              <button className="font-display text-xs font-semibold tracking-wide text-ink-40 hover:text-ink-70" onClick={logout} type="button">
-                Salir
+              <button className="font-display text-xs font-semibold tracking-wide text-ink-40 hover:text-ink-70 disabled:opacity-60" disabled={closing} onClick={() => void logout()} type="button">
+                {closing ? 'Saliendo...' : 'Salir'}
               </button>
             </div>
             <p className="font-display text-xl font-bold tracking-widest text-yellow">ADMINISTRACIÓN</p>
