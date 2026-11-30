@@ -7,9 +7,14 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\ResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Tests\TestCase;
 
 /**
@@ -179,5 +184,78 @@ class PasswordRecoveryTest extends TestCase
         ])
             ->assertStatus(422)
             ->assertJsonPath('message', 'La contraseña debe tener al menos 8 caracteres.');
+    }
+
+    public function test_a_mail_server_failure_is_reported_and_does_not_block_asking_again(): void
+    {
+        Exceptions::fake();
+        $this->useBrokenMailServer();
+
+        // No es un error 500 ni la promesa de un correo que no va a llegar.
+        $this->postJson('/api/auth/forgot-password', ['correo' => 'ana@example.com'])
+            ->assertStatus(503)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', AuthController::MAIL_FAILED_MESSAGE);
+
+        // El motivo queda en el log y el enlace que no salio no deja bloqueado el siguiente intento.
+        Exceptions::assertReported(TransportException::class);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'ana@example.com']);
+
+        // Un correo sin cuenta no intenta enviar nada: responde como siempre.
+        $this->postJson('/api/auth/forgot-password', ['correo' => 'nadie@example.com'])
+            ->assertOk()
+            ->assertJsonPath('message', AuthController::RESET_LINK_MESSAGE);
+
+        // Con el servidor de correo de vuelta, se puede pedir otra vez sin esperar el minuto entre enlaces.
+        config(['mail.default' => 'array']);
+        $this->postJson('/api/auth/forgot-password', ['correo' => 'ana@example.com'])->assertOk();
+
+        $this->assertCount(1, app('mail.manager')->mailer('array')->getSymfonyTransport()->messages());
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => 'ana@example.com']);
+    }
+
+    public function test_the_mail_test_command_says_whether_mail_is_really_sent(): void
+    {
+        // Con "log" (desarrollo) o "array" (pruebas) no se envia nada: lo avisa en vez de decir que salio.
+        config(['mail.default' => 'log']);
+        $this->artisan('correo:probar', ['destino' => 'ana@example.com'])
+            ->expectsOutputToContain('MAIL_MAILER=log: los correos no se envian.')
+            ->assertExitCode(1);
+
+        // Con un servidor de correo que falla muestra el motivo.
+        $this->useBrokenMailServer();
+        $this->artisan('correo:probar', ['destino' => 'ana@example.com'])
+            ->expectsOutputToContain('No se pudo enviar: Servidor de correo de prueba caído.')
+            ->assertExitCode(1);
+
+        // Con uno que funciona, el correo sale hacia la direccion indicada.
+        config(['mail.mailers.entrega' => ['transport' => 'array'], 'mail.default' => 'entrega']);
+        $this->artisan('correo:probar', ['destino' => 'ana@example.com'])
+            ->expectsOutputToContain('Correo de prueba enviado a ana@example.com')
+            ->assertExitCode(0);
+
+        $messages = app('mail.manager')->mailer('entrega')->getSymfonyTransport()->messages();
+        $this->assertCount(1, $messages);
+        $this->assertSame('ana@example.com', $messages[0]->getEnvelope()->getRecipients()[0]->getAddress());
+        $this->assertSame('Prueba de correo de Pase de Batalla', $messages[0]->getOriginalMessage()->getSubject());
+    }
+
+    // Deja como mailer por defecto uno cuyo servidor siempre falla, como un SMTP caido o con credenciales malas.
+    private function useBrokenMailServer(): void
+    {
+        Mail::extend('caido', fn () => new class extends AbstractTransport
+        {
+            protected function doSend(SentMessage $message): void
+            {
+                throw new TransportException('Servidor de correo de prueba caído.');
+            }
+
+            public function __toString(): string
+            {
+                return 'caido://';
+            }
+        });
+
+        config(['mail.mailers.caido' => ['transport' => 'caido'], 'mail.default' => 'caido']);
     }
 }
