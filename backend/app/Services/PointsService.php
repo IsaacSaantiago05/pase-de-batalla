@@ -46,11 +46,15 @@ class PointsService
             ->paginate($perPage);
     }
 
-    public function getBusinessHistory(int $businessId, int $perPage = 20): LengthAwarePaginator
+    /**
+     * Movimientos de puntos de un negocio, del mas reciente al mas antiguo. Sin negocio (`null`) devuelve los de
+     * toda la plataforma, incluidos los que no son de ningun negocio (bonos del pase y ajustes generales).
+     */
+    public function getBusinessHistory(?int $businessId, int $perPage = 20): LengthAwarePaginator
     {
         return PointMovement::query()
-            ->with('business:id,nombre')
-            ->where('negocio_id', $businessId)
+            ->with(['business:id,nombre', 'user:id,nombre'])
+            ->when($businessId !== null, fn ($query) => $query->where('negocio_id', $businessId))
             ->orderByDesc('id')
             ->paginate($perPage);
     }

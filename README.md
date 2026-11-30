@@ -149,7 +149,7 @@ Puntos:
 
 - GET /api/points/balance (`saldo_global`, `puntos_acumulados` y `nivel`)
 - GET /api/points/history (cada movimiento incluye `negocio_nombre`)
-- GET /api/points/business-history
+- GET /api/points/business-history (solo administradores): los 20 movimientos mas recientes, cada uno con `usuario_nombre` y `negocio_nombre`. El ADMINISTRADOR_NEGOCIO ve los de su negocio. El ADMINISTRADOR_GENERAL ve los de toda la plataforma (incluidos los que no son de ningun negocio, como los bonos del pase) o, con `?negocio_id=`, los de ese negocio; un negocio que no existe responde 422.
 
 Los puntos se otorgan con el QR de un producto (venta), o bien con un QR por cantidad de puntos o un ajuste manual, que son exclusivos del administrador general. El administrador de negocio decide los puntos de sus productos, pero con tope (ver abajo): no puede generar un QR por la cantidad que quiera.
 
@@ -320,6 +320,8 @@ Rutas funcionales iniciales:
 - /notifications (avisos del negocio: recompensas canjeadas; la campana esta en el encabezado del dashboard)
 
 Incluye proteccion de rutas por sesion y rol administrativo, mas consulta del historial de puntos del negocio.
+
+En /points ("Movimientos de puntos") el negocio ve sus movimientos y el administrador general elige entre "Toda la plataforma" y un negocio. Cada movimiento muestra el nombre del cliente, el tipo en español (puntos ganados, canje, devolucion, ajuste, bono de nivel), su motivo si lo tiene, los puntos y la fecha. En el telefono se ve como una lista de tarjetas y en pantallas anchas como tabla.
 
 El modulo QR de admin genera y visualiza imagen QR real (SVG) para cada codigo.
 
