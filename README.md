@@ -72,7 +72,7 @@ Auth:
 
 - POST /api/auth/register
 - POST /api/auth/login (`correo`, `password` y `app`: `cliente` o `panel`)
-- POST /api/auth/forgot-password (`correo`): siempre responde lo mismo, "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña...", aunque el correo no tenga cuenta o ya se haya pedido un enlace hace menos de un minuto; asi no sirve para averiguar que correos estan registrados
+- POST /api/auth/forgot-password (`correo`): si falla el servidor de correo responde 503 (ver "Correo real"); si no, siempre responde lo mismo, "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña...", aunque el correo no tenga cuenta o ya se haya pedido un enlace hace menos de un minuto; asi no sirve para averiguar que correos estan registrados
 - POST /api/auth/reset-password (`token`, `correo`, `password`, `password_confirmation`): al cambiar la contrasena cierra todas las sesiones abiertas de esa cuenta. Un enlace vencido, ya usado o de otro correo responde 422 "El enlace para restablecer la contraseña no es válido o ya venció. Pide uno nuevo."
 - GET /api/auth/me
 - POST /api/auth/logout (invalida en el servidor la sesion con la que se llama)
@@ -92,7 +92,7 @@ Al pasar un limite la API responde 429 con el mensaje "Demasiados intentos segui
 
 Mensajes de la API: los errores de validacion (422) traen en `message` solo el primer error, sin el "(and 1 more error)" que Laravel agrega en ingles; todos siguen en `errors`, por campo. Los Form Requests de inicio de sesion, registro y recuperacion de contrasena tienen sus mensajes en español.
 
-Correo de recuperacion: `App\Notifications\ResetPasswordNotification`, en español (los textos fijos de la plantilla de Laravel estan en `backend/lang/es.json`). Se envia a la columna `correo` del usuario (`User::routeNotificationForMail`); sin eso Laravel buscaba un campo `email`, que no existe, y el correo nunca salia. El enlace del correo (`/reset-password/{token}` en el backend) redirige a `FRONTEND_USER_URL/reset-password?token=...&correo=...` y vence a los 60 minutos. Con `MAIL_MAILER=log` (desarrollo) el correo completo queda en `backend/storage/logs/laravel.log`.
+Correo de recuperacion: `App\Notifications\ResetPasswordNotification`, en español (los textos fijos de la plantilla de Laravel estan en `backend/lang/es.json`). Se envia a la columna `correo` del usuario (`User::routeNotificationForMail`); sin eso Laravel buscaba un campo `email`, que no existe, y el correo nunca salia. El enlace del correo (`/reset-password/{token}` en el backend) redirige a `FRONTEND_USER_URL/reset-password?token=...&correo=...` y vence a los 60 minutos. Con `MAIL_MAILER=log` (desarrollo) el correo no se envia: queda completo en `backend/storage/logs/laravel.log` (ver "Correo real").
 
 Usuarios:
 
@@ -380,7 +380,33 @@ Si usas recuperación de contraseña por correo para user-app, agrega también:
 
 - FRONTEND_USER_URL=http://localhost:5173
 
-`APP_NAME="Pase de Batalla"`: es el nombre que aparece en el encabezado y el pie de los correos. Para que el correo de recuperacion llegue de verdad, en produccion hay que configurar `MAIL_MAILER` (por ejemplo `smtp`) con su servidor y `MAIL_FROM_ADDRESS` con una direccion del proyecto; con `log` solo se escribe en el log.
+`APP_NAME="Pase de Batalla"`: es el nombre que aparece en el encabezado y el pie de los correos.
+
+### Correo real
+
+Con `MAIL_MAILER=log` (el valor de `.env.example`) **no se envia ningun correo**: "Olvide mi contraseña" responde que lo envio, pero el correo solo se escribe en `backend/storage/logs/laravel.log`. Para que llegue a la bandeja de entrada hay que darle al backend un servidor de correo en `backend/.env`. Sirve cualquier SMTP; con una cuenta de Gmail:
+
+1. En la cuenta de Google que va a enviar los correos, activar la verificacion en dos pasos y crear una "contraseña de aplicación" (https://myaccount.google.com/apppasswords). Google da 16 letras: esa es la contraseña del SMTP, no la de la cuenta.
+2. En `backend/.env`:
+
+```
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=tu-cuenta@gmail.com
+MAIL_PASSWORD="las16letrassinespacios"
+MAIL_FROM_ADDRESS="tu-cuenta@gmail.com"
+```
+
+3. Comprobarlo: `php artisan correo:probar tu@correo.com` (desde `backend`). Envia un correo de prueba y, si falla, muestra el motivo que da el servidor (por ejemplo, usuario o contraseña no aceptados).
+
+Google muestra la contraseña de aplicación en cuatro grupos separados por espacios: en el `.env` va sin espacios y entre comillas. Con espacios y sin comillas el `.env` queda invalido ("Failed to parse dotenv file") y el backend entero deja de responder.
+
+`MAIL_FROM_ADDRESS` debe ser la misma cuenta de Gmail (Gmail no deja enviar a nombre de otra direccion). `MAIL_SCHEME` se queda en `null`: el cifrado se negocia solo. `MAIL_TIMEOUT` (15 por defecto) son los segundos que se espera al servidor de correo. El `.env` no se sube al repositorio: la contraseña de aplicación no debe escribirse en ningun archivo que si se suba.
+
+Si el servidor de correo falla al pedir el enlace (sin conexion, credenciales mal puestas), `POST /api/auth/forgot-password` responde 503 "No pudimos enviar el correo en este momento. Inténtalo de nuevo en unos minutos.", deja el motivo en el log y permite volver a pedirlo de inmediato.
+
+El enlace del correo apunta al backend (`APP_URL`) y de ahi a `FRONTEND_USER_URL`. Mientras sean `localhost`, el enlace solo abre en la misma computadora donde corre el proyecto; desde el telefono no funciona hasta desplegarlo.
 
 Los tokens de sesion vencen a los 30 dias (`SANCTUM_EXPIRATION`, en minutos). Los vencidos se borran con la tarea programada `sanctum:prune-expired`, que corre si esta activo `php artisan schedule:work` (o un cron con `schedule:run`).
 

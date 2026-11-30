@@ -14,12 +14,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class AuthController extends Controller
 {
     use ApiResponse;
 
     public const RESET_LINK_MESSAGE = 'Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña. Revisa tu bandeja de entrada y la carpeta de spam.';
+
+    public const MAIL_FAILED_MESSAGE = 'No pudimos enviar el correo en este momento. Inténtalo de nuevo en unos minutos.';
 
     public function __construct(private readonly AuthService $authService)
     {
@@ -48,12 +51,27 @@ class AuthController extends Controller
     /**
      * La respuesta es la misma si el correo esta registrado o no, y tambien si ya se mando un enlace hace menos
      * de un minuto: asi no sirve para averiguar que correos tienen cuenta.
+     *
+     * Si el servidor de correo falla (sin conexion, credenciales mal puestas...) se dice que no se pudo enviar,
+     * en vez de un error 500 o de prometer un correo que no va a llegar.
      */
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
-        $validated = $request->validated();
+        $credentials = ['correo' => $request->validated()['correo']];
 
-        Password::sendResetLink(['correo' => $validated['correo']]);
+        try {
+            Password::sendResetLink($credentials);
+        } catch (TransportExceptionInterface $exception) {
+            report($exception);
+
+            // El enlace no salio: se borra su token para poder pedir otro sin esperar el minuto entre correos.
+            $user = Password::getUser($credentials);
+            if ($user !== null) {
+                Password::deleteToken($user);
+            }
+
+            return $this->error(self::MAIL_FAILED_MESSAGE, null, 503);
+        }
 
         return $this->success(self::RESET_LINK_MESSAGE, null);
     }
