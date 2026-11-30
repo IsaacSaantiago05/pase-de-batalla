@@ -24,6 +24,17 @@ class ResetPasswordRequest extends FormRequest
 
     public function messages(): array
     {
-        return PasswordPolicy::messages();
+        // El token y el correo llegan en el enlace del correo, no los escribe la persona.
+        $badLink = 'El enlace para restablecer la contraseña no está completo. Pide uno nuevo.';
+
+        return [
+            'token.required' => $badLink,
+            'token.string' => $badLink,
+            'correo.required' => $badLink,
+            'correo.email' => $badLink,
+            ...PasswordPolicy::messages(),
+            'password.required' => 'Escribe tu nueva contraseña.',
+            'password.string' => 'La contraseña no es válida.',
+        ];
     }
 }

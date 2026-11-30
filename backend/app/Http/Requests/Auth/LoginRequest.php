@@ -26,6 +26,11 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'correo.required' => 'Escribe tu correo.',
+            'correo.string' => 'El correo no es válido.',
+            'correo.email' => 'El correo no es válido.',
+            'password.required' => 'Escribe tu contraseña.',
+            'password.string' => 'La contraseña no es válida.',
             'app.required' => 'Falta indicar desde qué app se inicia sesión.',
             'app.string' => 'La app indicada no es válida.',
             'app.in' => 'La app indicada no es válida.',

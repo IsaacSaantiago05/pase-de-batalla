@@ -72,8 +72,8 @@ Auth:
 
 - POST /api/auth/register
 - POST /api/auth/login (`correo`, `password` y `app`: `cliente` o `panel`)
-- POST /api/auth/forgot-password
-- POST /api/auth/reset-password
+- POST /api/auth/forgot-password (`correo`): siempre responde lo mismo, "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña...", aunque el correo no tenga cuenta o ya se haya pedido un enlace hace menos de un minuto; asi no sirve para averiguar que correos estan registrados
+- POST /api/auth/reset-password (`token`, `correo`, `password`, `password_confirmation`): al cambiar la contrasena cierra todas las sesiones abiertas de esa cuenta. Un enlace vencido, ya usado o de otro correo responde 422 "El enlace para restablecer la contraseña no es válido o ya venció. Pide uno nuevo."
 - GET /api/auth/me
 - POST /api/auth/logout (invalida en el servidor la sesion con la que se llama)
 
@@ -87,6 +87,12 @@ Rate limit aplicado:
 - /api/auth/reset-password: 5 intentos por minuto por IP
 - /api/qr/redeem: 10 intentos por minuto por IP + usuario
 - /api/redemptions: 10 intentos por minuto por IP + usuario
+
+Al pasar un limite la API responde 429 con el mensaje "Demasiados intentos seguidos. Espera N segundos y vuelve a intentarlo." (`App\Support\TooManyAttempts`, en `bootstrap/app.php`) y la cabecera `Retry-After`.
+
+Mensajes de la API: los errores de validacion (422) traen en `message` solo el primer error, sin el "(and 1 more error)" que Laravel agrega en ingles; todos siguen en `errors`, por campo. Los Form Requests de inicio de sesion, registro y recuperacion de contrasena tienen sus mensajes en español.
+
+Correo de recuperacion: `App\Notifications\ResetPasswordNotification`, en español (los textos fijos de la plantilla de Laravel estan en `backend/lang/es.json`). Se envia a la columna `correo` del usuario (`User::routeNotificationForMail`); sin eso Laravel buscaba un campo `email`, que no existe, y el correo nunca salia. El enlace del correo (`/reset-password/{token}` en el backend) redirige a `FRONTEND_USER_URL/reset-password?token=...&correo=...` y vence a los 60 minutos. Con `MAIL_MAILER=log` (desarrollo) el correo completo queda en `backend/storage/logs/laravel.log`.
 
 Usuarios:
 
@@ -267,6 +273,7 @@ Rutas funcionales iniciales:
 - /login
 - /register
 - /forgot-password
+- /reset-password (se abre desde el enlace del correo: toma el token y el correo del enlace y solo pide la contraseña nueva; con un enlace incompleto ofrece pedir uno nuevo)
 - /home
 - /island
 - /battle-pass
@@ -372,6 +379,8 @@ Backend: copiar backend/.env.example a backend/.env y configurar DB_* para MySQL
 Si usas recuperación de contraseña por correo para user-app, agrega también:
 
 - FRONTEND_USER_URL=http://localhost:5173
+
+`APP_NAME="Pase de Batalla"`: es el nombre que aparece en el encabezado y el pie de los correos. Para que el correo de recuperacion llegue de verdad, en produccion hay que configurar `MAIL_MAILER` (por ejemplo `smtp`) con su servidor y `MAIL_FROM_ADDRESS` con una direccion del proyecto; con `log` solo se escribe en el log.
 
 Los tokens de sesion vencen a los 30 dias (`SANCTUM_EXPIRATION`, en minutos). Los vencidos se borran con la tarea programada `sanctum:prune-expired`, que corre si esta activo `php artisan schedule:work` (o un cron con `schedule:run`).
 

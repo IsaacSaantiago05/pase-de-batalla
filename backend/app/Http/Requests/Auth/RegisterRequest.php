@@ -26,8 +26,12 @@ class RegisterRequest extends FormRequest
     {
         return [
             'nombre.required' => 'Escribe tu nombre.',
+            'nombre.string' => 'El nombre no es válido.',
+            'nombre.max' => 'El nombre no puede pasar de 150 caracteres.',
             'correo.required' => 'Escribe tu correo.',
+            'correo.string' => 'El correo no es válido.',
             'correo.email' => 'El correo no es válido.',
+            'correo.max' => 'El correo no puede pasar de 150 caracteres.',
             'correo.unique' => 'Ya existe una cuenta con ese correo.',
             ...PasswordPolicy::messages(),
         ];

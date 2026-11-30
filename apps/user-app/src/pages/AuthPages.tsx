@@ -330,17 +330,22 @@ export function ForgotPasswordPage() {
   const [correo, setCorreo] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError('')
     setMessage('')
+    setSending(true)
 
     try {
-      const response = await apiPost<null>('/auth/forgot-password', { correo })
+      // El servidor responde lo mismo aunque el correo no tenga cuenta: no se puede saber desde aqui.
+      const response = await apiPost<null>('/auth/forgot-password', { correo: correo.trim() })
       setMessage(response.message)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible enviar la solicitud')
+    } finally {
+      setSending(false)
     }
   }
 
@@ -350,8 +355,8 @@ export function ForgotPasswordPage() {
         <InputField autoComplete="email" label="Correo electrónico" onChange={(e) => setCorreo(e.target.value)} placeholder="tu@correo.com" type="email" value={correo} />
         {error && <Notice tone="error">{error}</Notice>}
         {message && <Notice tone="success">{message}</Notice>}
-        <GlowButton className="w-full tracking-widest" type="submit">
-          ENVIAR
+        <GlowButton className="w-full tracking-widest" disabled={sending} type="submit">
+          {sending ? 'ENVIANDO...' : 'ENVIAR'}
         </GlowButton>
         <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/login">
           Volver a iniciar sesión
@@ -364,12 +369,14 @@ export function ForgotPasswordPage() {
 export function ResetPasswordPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const [token, setToken] = useState(searchParams.get('token') ?? '')
-  const [correo, setCorreo] = useState(searchParams.get('correo') ?? '')
+  // El token y el correo llegan en el enlace del correo de recuperacion; no se le piden a la persona.
+  const token = searchParams.get('token') ?? ''
+  const correo = searchParams.get('correo') ?? ''
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [passwordError, setPasswordError] = useState('')
+  const [sending, setSending] = useState(false)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -382,6 +389,8 @@ export function ResetPasswordPage() {
       return
     }
 
+    setSending(true)
+
     try {
       const response = await apiPost<null>('/auth/reset-password', {
         token,
@@ -390,19 +399,47 @@ export function ResetPasswordPage() {
         password_confirmation: password,
       })
 
+      // El servidor ya cerro todas las sesiones de esta cuenta; se entra de nuevo con la contraseña nueva.
       setMessage(response.message)
-      setTimeout(() => navigate('/login'), 1200)
+      setTimeout(() => navigate('/login'), 2500)
     } catch (err) {
-      setError(err instanceof Error ? toSpanish(err.message) : 'No fue posible restablecer la contraseña')
+      // Si el servidor rechaza la contraseña, el motivo va bajo el campo.
+      if (err instanceof ApiError && err.fields.password) {
+        setPasswordError(toSpanish(err.fields.password))
+        document.getElementById('auth-password')?.focus()
+      } else {
+        setError(err instanceof Error ? toSpanish(err.message) : 'No fue posible restablecer la contraseña')
+      }
+      setSending(false)
     }
+  }
+
+  // Enlace abierto a medias (copiado incompleto, o se entro a la pantalla sin el enlace).
+  if (!token || !correo) {
+    return (
+      <AuthShell icon="shield" subtitle="Elige una contraseña nueva" title="Nueva Contraseña">
+        <div className="flex flex-col gap-6">
+          <Notice tone="error">El enlace para restablecer la contraseña no está completo. Ábrelo de nuevo desde el correo o pide uno nuevo.</Notice>
+          <GlowButton className="w-full tracking-widest" onClick={() => navigate('/forgot-password')}>
+            PEDIR UN ENLACE NUEVO
+          </GlowButton>
+          <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/login">
+            Volver a iniciar sesión
+          </Link>
+        </div>
+      </AuthShell>
+    )
   }
 
   return (
     <AuthShell icon="shield" subtitle="Elige una contraseña nueva" title="Nueva Contraseña">
       <form className="flex flex-col gap-6" noValidate onSubmit={onSubmit}>
         <div className="flex flex-col gap-4">
-          <InputField label="Token" onChange={(e) => setToken(e.target.value)} value={token} />
-          <InputField autoComplete="email" label="Correo electrónico" onChange={(e) => setCorreo(e.target.value)} placeholder="tu@correo.com" type="email" value={correo} />
+          <p className="rounded-xl px-4 py-3 text-center text-sm text-ink-60" style={{ background: 'var(--pb-veil-3)', border: '1px solid var(--pb-veil-6)' }}>
+            Cuenta: <span className="break-all font-semibold text-ink">{correo}</span>
+          </p>
+          {/* Para que el gestor de contraseñas guarde la nueva con la cuenta correcta. */}
+          <input autoComplete="username" hidden name="username" readOnly type="email" value={correo} />
           <InputField
             autoComplete="new-password"
             error={passwordError}
@@ -421,8 +458,9 @@ export function ResetPasswordPage() {
         </div>
         {error && <Notice tone="error">{error}</Notice>}
         {message && <Notice tone="success">{message}</Notice>}
-        <GlowButton className="w-full tracking-widest" type="submit">
-          GUARDAR CONTRASEÑA
+        {/* Despues de guardarla el boton se queda desactivado: el enlace ya se uso. */}
+        <GlowButton className="w-full tracking-widest" disabled={sending} type="submit">
+          {message ? 'GUARDADA' : sending ? 'GUARDANDO...' : 'GUARDAR CONTRASEÑA'}
         </GlowButton>
         <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/login">
           Volver a iniciar sesión
