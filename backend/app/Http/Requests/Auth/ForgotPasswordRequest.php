@@ -17,4 +17,12 @@ class ForgotPasswordRequest extends FormRequest
             'correo' => ['required', 'email'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'correo.required' => 'Escribe tu correo.',
+            'correo.email' => 'El correo no es válido.',
+        ];
+    }
 }

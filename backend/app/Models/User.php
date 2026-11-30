@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\ResetPasswordNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -92,5 +93,18 @@ class User extends Authenticatable
     public function getEmailForPasswordReset(): string
     {
         return $this->correo;
+    }
+
+    // A donde llegan los correos. Laravel busca la direccion en `email`; aqui la columna es `correo`, y sin esto
+    // el correo de "olvide mi contrasena" se daba por enviado sin mandarse.
+    public function routeNotificationForMail(): array
+    {
+        return [$this->correo => $this->nombre];
+    }
+
+    // Correo de "olvide mi contrasena", en español (ver App\Notifications\ResetPasswordNotification).
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify((new ResetPasswordNotification($token))->locale('es'));
     }
 }

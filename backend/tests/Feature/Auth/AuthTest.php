@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Support\TooManyAttempts;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
@@ -153,6 +154,22 @@ class AuthTest extends TestCase
             'app' => 'cliente',
         ]);
 
-        $limitedResponse->assertStatus(429);
+        // El aviso sale en español, con lo que falta para volver a intentarlo.
+        $limitedResponse
+            ->assertStatus(429)
+            ->assertJsonPath('success', false)
+            ->assertHeader('Retry-After');
+        $this->assertMatchesRegularExpression(
+            '/^Demasiados intentos seguidos\. Espera \d+ segundos? y vuelve a intentarlo\.$/',
+            $limitedResponse->json('message'),
+        );
+    }
+
+    public function test_too_many_attempts_message_says_how_long_to_wait(): void
+    {
+        $this->assertSame('Demasiados intentos seguidos. Espera 1 segundo y vuelve a intentarlo.', TooManyAttempts::message(1));
+        $this->assertSame('Demasiados intentos seguidos. Espera 42 segundos y vuelve a intentarlo.', TooManyAttempts::message(42));
+        $this->assertSame('Demasiados intentos seguidos. Espera 1 minuto y vuelve a intentarlo.', TooManyAttempts::message(60));
+        $this->assertSame('Demasiados intentos seguidos. Espera 3 minutos y vuelve a intentarlo.', TooManyAttempts::message(125));
     }
 }

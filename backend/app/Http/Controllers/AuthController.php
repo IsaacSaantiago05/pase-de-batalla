@@ -19,6 +19,8 @@ class AuthController extends Controller
 {
     use ApiResponse;
 
+    public const RESET_LINK_MESSAGE = 'Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña. Revisa tu bandeja de entrada y la carpeta de spam.';
+
     public function __construct(private readonly AuthService $authService)
     {
     }
@@ -43,17 +45,17 @@ class AuthController extends Controller
         ]);
     }
 
+    /**
+     * La respuesta es la misma si el correo esta registrado o no, y tambien si ya se mando un enlace hace menos
+     * de un minuto: asi no sirve para averiguar que correos tienen cuenta.
+     */
     public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
-        $status = Password::sendResetLink(['correo' => $validated['correo']]);
+        Password::sendResetLink(['correo' => $validated['correo']]);
 
-        if ($status !== Password::RESET_LINK_SENT) {
-            return $this->error('No fue posible enviar el enlace de recuperación.', null, 422);
-        }
-
-        return $this->success('Enlace de recuperación enviado.', null);
+        return $this->success(self::RESET_LINK_MESSAGE, null);
     }
 
     public function resetPassword(ResetPasswordRequest $request): JsonResponse
@@ -72,14 +74,19 @@ class AuthController extends Controller
                     'password' => $password,
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                // Se cierran todas las sesiones abiertas: quien restablece la contrasena puede estar
+                // recuperando una cuenta que otra persona usaba.
+                $user->tokens()->delete();
             }
         );
 
+        // Token vencido, ya usado o de otro correo: no se dice cual, para no revelar si el correo tiene cuenta.
         if ($status !== Password::PASSWORD_RESET) {
-            return $this->error('No fue posible restablecer la contraseña.', null, 422);
+            return $this->error('El enlace para restablecer la contraseña no es válido o ya venció. Pide uno nuevo.', null, 422);
         }
 
-        return $this->success('Contraseña restablecida correctamente.', null);
+        return $this->success('Contraseña restablecida. Ya puedes iniciar sesión con tu nueva contraseña.', null);
     }
 
     public function logout(Request $request): JsonResponse
