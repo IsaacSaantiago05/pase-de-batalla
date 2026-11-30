@@ -46,12 +46,22 @@ class PointsController extends Controller
     public function businessHistory(Request $request): JsonResponse
     {
         $actor = $request->user();
-        $businessId = $actor->hasRole('ADMINISTRADOR_GENERAL')
-            ? (int) ($request->query('negocio_id', 0) ?: 0)
-            : (int) ($actor->negocio_id ?? 0);
 
-        if ($businessId === 0) {
-            return $this->error('Debes indicar un negocio para consultar historial.', null, 422);
+        if ($actor->hasRole('ADMINISTRADOR_GENERAL')) {
+            // El administrador general no tiene negocio propio: sin `negocio_id` ve los movimientos de toda la
+            // plataforma y con `negocio_id` los de ese negocio.
+            $validated = $request->validate(
+                ['negocio_id' => ['nullable', 'integer', 'exists:negocios,id']],
+                ['negocio_id.integer' => 'El negocio indicado no es válido.', 'negocio_id.exists' => 'El negocio indicado no existe.'],
+            );
+            $businessId = isset($validated['negocio_id']) ? (int) $validated['negocio_id'] : null;
+        } else {
+            // El administrador de negocio solo ve los de su negocio, aunque pida otro.
+            $businessId = (int) ($actor->negocio_id ?? 0);
+
+            if ($businessId === 0) {
+                return $this->error('Debes indicar un negocio para consultar historial.', null, 422);
+            }
         }
 
         $history = $this->pointsService->getBusinessHistory($businessId);

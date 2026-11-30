@@ -12,6 +12,8 @@ class PointMovementResource extends JsonResource
         return [
             'id' => $this->id,
             'usuario_id' => $this->usuario_id,
+            // Nombre del cliente: solo en el historial que consultan los administradores.
+            'usuario_nombre' => $this->whenLoaded('user', fn () => $this->user?->nombre),
             'negocio_id' => $this->negocio_id,
             'negocio_nombre' => $this->whenLoaded('business', fn () => $this->business?->nombre),
             'qr_id' => $this->qr_id,
