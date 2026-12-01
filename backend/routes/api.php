@@ -97,6 +97,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/layout', [IslandController::class, 'layout']);
         Route::post('/unlock', [IslandController::class, 'unlock']);
         Route::post('/layout', [IslandController::class, 'updateLayout']);
+        Route::delete('/layout/{elemento}', [IslandController::class, 'removeFromLayout'])->whereNumber('elemento');
     });
 
     Route::prefix('qr')->middleware('role:CLIENTE,ADMINISTRADOR_NEGOCIO,ADMINISTRADOR_GENERAL')->group(function (): void {

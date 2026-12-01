@@ -373,8 +373,12 @@ export function LoadingState({ text = 'Cargando...' }: { text?: string }) {
   return <p className="py-8 text-center text-sm font-display font-semibold tracking-widest uppercase text-ink-40">{text}</p>
 }
 
-// Imagen de la isla (apps/user-app/public/island). Recortada y en WebP a partir de IslaNv1.PNG.
+// Imagen de la isla (apps/user-app/public/island). Recortada y en WebP a partir de IslaNv1.PNG. La app del cliente
+// dibuja la isla de cada persona en 3D; esta imagen queda para el arranque, "Acerca de" y los equipos sin 3D.
 const ISLAND_IMAGE = '/island/isla-nv1.webp'
+
+// Cielo detras de la isla (imagen o 3D). Es parte de la escena, por eso no cambia con el tema.
+export const ISLAND_SKY = 'linear-gradient(180deg, #5b9fe6 0%, #8cc4f2 45%, #cfe6f7 78%, #f6dcc8 100%)'
 
 // Nubes suaves del cielo: posicion vertical, ancho, duracion y retraso de la deriva.
 const SKY_CLOUDS = [
@@ -408,7 +412,7 @@ export function IslandView({ size = 'lg', animate = true }: { level?: number; si
       className="relative isolate flex items-center justify-center overflow-hidden rounded-3xl"
       onPointerLeave={onPointerLeave}
       onPointerMove={onPointerMove}
-      style={{ height: h, background: 'linear-gradient(180deg, #5b9fe6 0%, #8cc4f2 45%, #cfe6f7 78%, #f6dcc8 100%)' }}
+      style={{ height: h, background: ISLAND_SKY }}
     >
       {/* Brillo del sol. */}
       <div className="absolute" style={{ top: '-30%', right: '-10%', width: '70%', height: '90%', background: 'radial-gradient(circle, rgba(255,247,214,0.85) 0%, rgba(255,247,214,0) 65%)' }} />

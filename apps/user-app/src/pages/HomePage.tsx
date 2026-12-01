@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { alpha, dual, tone } from '@shared/colors'
-import { Card, Icon, IslandView, LevelBadge, ProgressBar, SectionTitle, formatDate, formatPoints } from '@shared/ui'
+import { Card, ISLAND_SKY, Icon, IslandView, LevelBadge, ProgressBar, SectionTitle, formatDate, formatPoints } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { Page } from '../components/AppLayout'
 import { BadgeIcon, badgeName } from '../components/Badge'
+import { piezasEnIsla } from '../island/datos'
+import type { PiezaEnIsla, RespuestaIsla } from '../island/datos'
+import { Isla3D } from '../island/Isla3D'
 import { apiGet, listData } from '../lib/api'
 import { BellIcon, useNotifications } from '../lib/notifications'
 import { levelInfo, movementDetail, movementLabel } from '../lib/progress'
@@ -32,6 +35,7 @@ export function HomePage() {
   const [balance, setBalance] = useState<number | null>(null)
   const [progress, setProgress] = useState<BattlePassProgress | null>(null)
   const [recent, setRecent] = useState<Movement[]>([])
+  const [island, setIsland] = useState<{ radio: number; piezas: PiezaEnIsla[] } | 'sin-datos' | null>(null)
   // Avisos sin leer (cambios en sus canjes).
   const { unread } = useNotifications()
 
@@ -42,6 +46,10 @@ export function HomePage() {
     apiGet<{ data: Movement[] }>('/points/history')
       .then((response) => setRecent(listData(response.data).slice(0, 3)))
       .catch(() => setRecent([]))
+    // La isla 3D del cliente con sus piezas; si no se puede cargar se queda la imagen de la isla.
+    apiGet<RespuestaIsla>('/island/layout')
+      .then((response) => setIsland({ radio: response.data.isla.radio, piezas: piezasEnIsla(response.data.items, response.data.isla.radio) }))
+      .catch(() => setIsland('sin-datos'))
   }, [])
 
   const info = levelInfo(progress)
@@ -110,7 +118,19 @@ export function HomePage() {
 
       <div className="mb-4 px-5">
         <div className="relative overflow-hidden rounded-3xl" style={{ border: '1px solid var(--pb-veil-6)' }}>
-          <IslandView level={info.level} size="lg" />
+          {island === null ? (
+            <div aria-hidden="true" style={{ height: 260, background: ISLAND_SKY }} />
+          ) : island === 'sin-datos' ? (
+            <IslandView level={info.level} size="lg" />
+          ) : (
+            <Isla3D
+              alto={260}
+              etiqueta={`Tu isla en 3D con ${island.piezas.length} ${island.piezas.length === 1 ? 'pieza' : 'piezas'}.`}
+              piezas={island.piezas}
+              radio={island.radio}
+              respaldo={<IslandView level={info.level} size="lg" />}
+            />
+          )}
           <Link
             className="absolute left-3 top-3 rounded-full px-3 py-1 font-display text-xs font-bold tracking-wider"
             style={{ background: 'rgba(0,0,0,0.6)', color: '#fcd34d', border: '1px solid rgba(245,158,11,0.3)' }}

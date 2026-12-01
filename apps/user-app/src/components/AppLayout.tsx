@@ -61,7 +61,7 @@ export function AppLayout() {
 }
 
 // Fondo de cada pantalla (cada una tiene su degradado en el diseño). Usa variables del tema, no colores fijos.
-// `theme="dark"` deja la pantalla siempre oscura (la isla y la pantalla de arranque son escenas de juego).
+// `theme="dark"` deja la pantalla siempre oscura, para una escena que no deba cambiar con el tema.
 export function Page({
   children,
   background = 'linear-gradient(180deg, var(--pb-bg) 0%, var(--pb-bg-deep) 100%)',

@@ -18,6 +18,7 @@ class IslandConfiguration extends Model
         'posicion_x',
         'posicion_y',
         'posicion_z',
+        'rotacion',
         'estado',
     ];
 
@@ -25,6 +26,7 @@ class IslandConfiguration extends Model
         'posicion_x' => 'decimal:2',
         'posicion_y' => 'decimal:2',
         'posicion_z' => 'decimal:2',
+        'rotacion' => 'integer',
         'estado' => 'boolean',
     ];
 
