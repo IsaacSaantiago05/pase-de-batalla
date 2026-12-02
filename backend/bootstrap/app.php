@@ -7,6 +7,7 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\SecurityHeaders;
 use App\Support\TooManyAttempts;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -20,6 +21,21 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => RoleMiddleware::class,
         ]);
+
+        $middleware->append(SecurityHeaders::class);
+
+        // Fuera del entorno local el servidor solo arma direcciones con el host de APP_URL (o los de
+        // TRUSTED_HOSTS): si la peticion trae otro encabezado Host, responde 400 en cuanto se intenta usar.
+        // Asi nadie consigue que una respuesta lleve direcciones con un dominio ajeno. Los proxies de confianza
+        // se configuran en config/trustedproxy.php.
+        $middleware->trustHosts(
+            at: fn (): array => collect([parse_url((string) config('app.url'), PHP_URL_HOST), ...config('app.trusted_hosts', [])])
+                ->filter()
+                ->map(fn (string $host): string => '^'.preg_quote($host).'$')
+                ->values()
+                ->all(),
+            subdomains: false,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

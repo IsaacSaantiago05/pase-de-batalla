@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../../../packages/shared/src/fonts/fuentes.css";
 @import "../../../packages/shared/src/theme.css";
 
 /* Las clases de los componentes compartidos tambien se generan. */

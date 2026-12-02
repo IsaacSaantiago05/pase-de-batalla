@@ -81,13 +81,15 @@ class PasswordRecoveryTest extends TestCase
 
     public function test_the_reset_email_is_in_spanish(): void
     {
+        config(['app.frontend_user_url' => 'https://app.example.test/']);
+
         $mail = (new ResetPasswordNotification('token-de-prueba'))->toMail($this->ana);
 
         $this->assertSame('Restablece tu contraseña de Pase de Batalla', $mail->subject);
         $this->assertSame('¡Hola, Ana Cliente!', $mail->greeting);
         $this->assertSame('Restablecer contraseña', $mail->actionText);
-        // El enlace es el de Laravel, que routes/web.php redirige a la app del cliente.
-        $this->assertStringContainsString('/reset-password/token-de-prueba?email=ana%40example.com', $mail->actionUrl);
+        // El enlace lleva directo a la pantalla "Nueva contraseña" de la app del cliente.
+        $this->assertSame('https://app.example.test/reset-password?token=token-de-prueba&correo=ana%40example.com', $mail->actionUrl);
         $this->assertContains('El enlace vence en 60 minutos y solo se puede usar una vez.', $mail->outroLines);
 
         // Los textos fijos de la plantilla de Laravel salen en español (lang/es.json).
@@ -99,6 +101,29 @@ class PasswordRecoveryTest extends TestCase
         $this->assertStringNotContainsString('trouble clicking', $html);
         $this->assertStringNotContainsString('All rights reserved', $html);
         $this->assertStringNotContainsString('Regards', $html);
+    }
+
+    public function test_the_reset_link_never_follows_the_host_of_the_request(): void
+    {
+        // Quien pide el correo de otra cuenta puede mandar el encabezado Host que quiera: el enlace no lo usa.
+        config(['app.frontend_user_url' => 'https://app.example.test']);
+        Notification::fake();
+
+        $this->postJson('http://sitio-ajeno.example/api/auth/forgot-password', ['correo' => 'ana@example.com'])->assertOk();
+
+        Notification::assertSentTo($this->ana, ResetPasswordNotification::class, function (ResetPasswordNotification $notification): bool {
+            $url = $notification->toMail($this->ana)->actionUrl;
+
+            return str_starts_with($url, 'https://app.example.test/reset-password?token=') && ! str_contains($url, 'sitio-ajeno');
+        });
+    }
+
+    public function test_links_from_older_emails_still_lead_to_the_app(): void
+    {
+        config(['app.frontend_user_url' => 'https://app.example.test']);
+
+        $this->get('/reset-password/token-viejo?email=ana%40example.com')
+            ->assertRedirect('https://app.example.test/reset-password?token=token-viejo&correo=ana%40example.com');
     }
 
     public function test_resetting_the_password_closes_every_open_session(): void
