@@ -71,7 +71,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
         Route::get('/', [UserController::class, 'index']);
         Route::get('/{user}', [UserController::class, 'show']);
         Route::put('/{user}', [UserController::class, 'update']);
-        Route::patch('/{user}/status', [UserController::class, 'updateStatus']);
+        // Desactivar una cuenta le quita el acceso a toda la plataforma, no a un solo negocio.
+        Route::patch('/{user}/status', [UserController::class, 'updateStatus'])->middleware('role:ADMINISTRADOR_GENERAL');
     });
 
     Route::prefix('businesses')->middleware('role:ADMINISTRADOR_GENERAL,ADMINISTRADOR_NEGOCIO')->group(function (): void {
