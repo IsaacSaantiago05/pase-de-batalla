@@ -16,7 +16,7 @@ class AdminGeneralSeeder extends Seeder
             return;
         }
 
-        User::query()->updateOrCreate(
+        $admin = User::query()->updateOrCreate(
             ['correo' => 'admin@pasedebatalla.local'],
             [
                 'nombre' => 'Admin General Dev',
@@ -27,5 +27,10 @@ class AdminGeneralSeeder extends Seeder
                 'fecha_registro' => now(),
             ],
         );
+
+        // Las cuentas del panel no pasan por el codigo de verificacion (es de las cuentas de cliente).
+        if (! $admin->hasVerifiedEmail()) {
+            $admin->markEmailAsVerified();
+        }
     }
 }

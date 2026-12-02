@@ -24,6 +24,9 @@ class RedemptionService
     // Mensaje para el cliente cuando la recompensa es de un negocio que ya no esta activo.
     public const UNAVAILABLE_MESSAGE = 'Esta recompensa ya no está disponible.';
 
+    // Lo que queda escrito en un canje sin entregar cuando su dueño elimina la cuenta.
+    public const ACCOUNT_DELETED_REASON = 'El cliente eliminó su cuenta.';
+
     public function __construct(private readonly PointsService $pointsService)
     {
     }
@@ -68,6 +71,16 @@ class RedemptionService
 
             $lockedClient = User::query()->lockForUpdate()->findOrFail($client->id);
             $reward = Reward::query()->lockForUpdate()->find($rewardId);
+
+            // La cuenta se desactivo o se elimino mientras llegaba esta peticion.
+            if (! $lockedClient->isActive()) {
+                throw new AuthorizationException('Tu cuenta ya no está activa.');
+            }
+
+            // Canjear es lo unico que pide tener el correo verificado.
+            if (! $lockedClient->hasVerifiedEmail()) {
+                throw new AuthorizationException(EmailVerificationService::REQUIRED_TO_REDEEM);
+            }
 
             if ($reward === null) {
                 throw new ModelNotFoundException('La recompensa no existe.');
@@ -239,6 +252,37 @@ class RedemptionService
                 'puntos' => (int) $redemptions->sum('puntos_utilizados'),
                 'clientes' => $redemptions->pluck('usuario_id')->unique()->count(),
             ];
+        });
+    }
+
+    /**
+     * Cancela los canjes que un cliente tenia sin entregar, al eliminar su cuenta: la existencia vuelve al
+     * negocio y la devolucion queda en el historial como en cualquier otra cancelacion. No se avisa al cliente
+     * (la cuenta deja de existir); el negocio ve el canje cancelado con su motivo.
+     *
+     * @return int  Canjes cancelados.
+     */
+    public function cancelUndeliveredForClient(User $client): int
+    {
+        return DB::transaction(function () use ($client) {
+            $redemptions = Redemption::query()
+                ->with('reward')
+                ->where('usuario_id', $client->id)
+                ->whereIn('estado', self::UNDELIVERED)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($redemptions as $redemption) {
+                $refundReason = sprintf(
+                    'Devolución: canje de «%s» cancelado porque el cliente eliminó su cuenta',
+                    Str::limit((string) $redemption->reward?->nombre, 80),
+                );
+
+                $this->cancelAndRefund($redemption, $refundReason, self::ACCOUNT_DELETED_REASON);
+            }
+
+            return $redemptions->count();
         });
     }
 

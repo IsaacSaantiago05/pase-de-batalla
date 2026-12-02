@@ -10,10 +10,13 @@ import { PasswordRequirements } from '@shared/PasswordRequirements'
 import { ApiError, apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
 import { APP_NAME, setSession } from '../lib/auth'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
+import type { VerifyEmailState } from './VerifyEmailPage'
 
 type AuthResponse = {
   user: { rol: string; terminos_aceptados?: string[] }
   token: string
+  // Solo al registrarse: si el codigo para verificar el correo salio.
+  verificacion?: { codigo_enviado: boolean }
 }
 
 type FieldErrors = Record<string, string>
@@ -248,7 +251,9 @@ export function RegisterPage() {
         terminos_version: LEGAL.version,
       })
       setSession({ token: response.data.token, role: response.data.user.rol, terminos: LEGAL.version })
-      navigate('/home')
+      // La cuenta ya existe y puede entrar; se le ofrece verificar su correo con el codigo que se le acaba de mandar.
+      const verificacion: VerifyEmailState = { codigoEnviado: response.data.verificacion?.codigo_enviado ?? false }
+      navigate('/verify-email', { state: verificacion })
     } catch (err) {
       // Errores por campo del servidor (por ejemplo, correo ya registrado) se muestran bajo su campo.
       if (err instanceof ApiError && Object.keys(err.fields).length > 0) {

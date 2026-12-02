@@ -14,6 +14,8 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'nombre' => $this->nombre,
             'correo' => $this->correo,
+            // Solo importa en las cuentas de cliente: sin verificar no pueden canjear recompensas.
+            'correo_verificado' => $this->correo_verificado_en !== null,
             // La foto de perfil solo se entrega a su dueño: no sale en los listados que ven los administradores.
             'foto_url' => $this->when((bool) $request->user()?->is($this->resource), fn () => MediaStorage::url($this->foto)),
             'estado' => $this->estado,

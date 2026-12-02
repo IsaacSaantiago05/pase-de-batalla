@@ -63,6 +63,9 @@ class RedemptionController extends Controller
                 $request->user(),
                 (int) $request->validated()['recompensa_id'],
             );
+        } catch (AuthorizationException $exception) {
+            // Correo sin verificar (o cuenta que dejo de estar activa): no puede canjear.
+            return $this->error($exception->getMessage(), null, 403);
         } catch (RuntimeException $exception) {
             return $this->error($exception->getMessage(), null, 422);
         } catch (ModelNotFoundException $exception) {

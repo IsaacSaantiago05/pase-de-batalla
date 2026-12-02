@@ -27,6 +27,15 @@ class AuthService
         self::APP_PANEL => 'Esta cuenta es de cliente. Inicia sesión en la app de Pase de Batalla.',
     ];
 
+    public function __construct(private readonly EmailVerificationService $emailVerification)
+    {
+    }
+
+    /**
+     * Crea la cuenta de cliente y le manda el codigo para verificar su correo.
+     *
+     * @return array{0: User, 1: string, 2: bool}  La cuenta, su token y si el codigo salio.
+     */
     public function register(array $payload): array
     {
         $clientRole = Role::query()->where('nombre', 'CLIENTE')->firstOrFail();
@@ -50,7 +59,10 @@ class AuthService
         // El registro solo existe en la app del cliente.
         $token = $user->createToken(self::APP_CLIENT)->plainTextToken;
 
-        return [$user->load(['role', 'legalAcceptances']), $token];
+        // La cuenta ya existe aunque el correo no salga: el codigo se puede pedir despues desde la app.
+        $codeSent = $this->emailVerification->sendQuietly($user);
+
+        return [$user->load(['role', 'legalAcceptances']), $token, $codeSent];
     }
 
     /**

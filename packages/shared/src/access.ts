@@ -93,6 +93,22 @@ export function createAccess<T extends StoredSession>({ apiUrl, store, noticeKey
     }
   }
 
+  // Para una accion que termina la sesion en el propio servidor (eliminar la cuenta): mientras corre, el 401 de
+  // otra peticion en curso no se muestra como "tu sesion termino"; si sale bien, se borra la sesion de este
+  // navegador y se deja el aviso para la pantalla de acceso. Si falla, la sesion sigue y el error llega a quien llamo.
+  async function leaveAfter<R>(action: () => Promise<R>, notice: string): Promise<R> {
+    leaving = true
+
+    try {
+      const result = await action()
+      store.clear()
+      setLoginNotice(notice)
+      return result
+    } finally {
+      leaving = false
+    }
+  }
+
   // La sesion guardada es de una cuenta que esta app no acepta (quedo de antes de separar el acceso por app):
   // se invalida, se borra y se deja el motivo para la pantalla de acceso.
   function rejectSession(message: string) {
@@ -104,5 +120,5 @@ export function createAccess<T extends StoredSession>({ apiUrl, store, noticeKey
     setLoginNotice(message)
   }
 
-  return { onUnauthorized, readLoginNotice, clearLoginNotice, signOut, rejectSession }
+  return { onUnauthorized, readLoginNotice, clearLoginNotice, signOut, rejectSession, leaveAfter }
 }

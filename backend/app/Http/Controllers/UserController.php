@@ -6,6 +6,7 @@ use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Business;
 use App\Models\User;
+use App\Services\EmailVerificationService;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -14,6 +15,10 @@ use Illuminate\Http\Request;
 class UserController extends Controller
 {
     use ApiResponse;
+
+    public function __construct(private readonly EmailVerificationService $emailVerification)
+    {
+    }
 
     private function canBusinessAdminManageUser(Request $request, User $user): bool
     {
@@ -37,6 +42,8 @@ class UserController extends Controller
     private function businessClientsQuery(int $businessId): Builder
     {
         return User::query()
+            // Una cuenta que su dueño elimino ya no es una cuenta que administrar.
+            ->whereNull('eliminada_en')
             ->whereHas('role', fn (Builder $query) => $query->where('nombre', 'CLIENTE'))
             ->where(function (Builder $query) use ($businessId): void {
                 $query->where('negocio_id', $businessId)
@@ -52,7 +59,7 @@ class UserController extends Controller
     public function index(Request $request): JsonResponse
     {
         if ($request->user()->hasRole('ADMINISTRADOR_GENERAL')) {
-            $users = User::query()->with(['role', 'business'])->paginate(20);
+            $users = User::query()->whereNull('eliminada_en')->with(['role', 'business'])->paginate(20);
 
             return $this->success('Usuarios listados correctamente.', UserResource::collection($users));
         }
@@ -70,6 +77,10 @@ class UserController extends Controller
             return $this->error('No tienes permiso para acceder a este usuario.', null, 403);
         }
 
+        if ($user->isDeleted()) {
+            return $this->error(User::DELETED_MESSAGE, null, 404);
+        }
+
         return $this->success('Usuario obtenido correctamente.', new UserResource($user->load(['role', 'business'])));
     }
 
@@ -77,6 +88,11 @@ class UserController extends Controller
     {
         if (! $this->canBusinessAdminManageUser($request, $user)) {
             return $this->error('No tienes permiso para editar este usuario.', null, 403);
+        }
+
+        // Una cuenta eliminada no se edita ni se reactiva: ya no es de nadie.
+        if ($user->isDeleted()) {
+            return $this->error(User::DELETED_MESSAGE, null, 404);
         }
 
         $data = $request->validated();
@@ -95,7 +111,14 @@ class UserController extends Controller
             return $this->error(Business::RETIRED_MESSAGE, null, 422);
         }
 
+        $previousEmail = mb_strtolower((string) $user->correo);
+
         $user->update($data);
+
+        // Si a un cliente le cambian el correo, el nuevo queda sin verificar: lo verifica el desde la app.
+        if ($user->hasRole('CLIENTE') && mb_strtolower((string) $user->correo) !== $previousEmail) {
+            $this->emailVerification->reset($user);
+        }
 
         return $this->success('Usuario actualizado correctamente.', new UserResource($user->fresh()->load(['role', 'business'])));
     }
@@ -108,6 +131,10 @@ class UserController extends Controller
 
         if (! $this->canBusinessAdminManageUser($request, $user)) {
             return $this->error('No tienes permiso para modificar este usuario.', null, 403);
+        }
+
+        if ($user->isDeleted()) {
+            return $this->error(User::DELETED_MESSAGE, null, 404);
         }
 
         $user->update(['estado' => $validated['estado']]);

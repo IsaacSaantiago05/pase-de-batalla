@@ -15,6 +15,6 @@ const access = createAccess({
   expiredMessage: 'Tu sesión terminó. Vuelve a iniciar sesión.',
 })
 
-export const { readLoginNotice, clearLoginNotice, signOut, rejectSession } = access
+export const { readLoginNotice, clearLoginNotice, signOut, rejectSession, leaveAfter } = access
 
 export const { apiGet, apiPost, apiPut, apiPatch, apiDelete, apiUpload } = createApiClient(API_URL, () => getSession()?.token, { onUnauthorized: access.onUnauthorized })

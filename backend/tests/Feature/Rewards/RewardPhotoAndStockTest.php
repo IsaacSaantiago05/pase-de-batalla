@@ -192,7 +192,7 @@ class RewardPhotoAndStockTest extends TestCase
 
     private function makeUser(Role $role, string $email, ?int $businessId = null): User
     {
-        return User::query()->create([
+        return $this->verified(User::query()->create([
             'nombre' => 'Usuario '.$role->nombre,
             'correo' => $email,
             'password' => 'Password123',
@@ -200,6 +200,6 @@ class RewardPhotoAndStockTest extends TestCase
             'negocio_id' => $businessId,
             'estado' => true,
             'fecha_registro' => now(),
-        ]);
+        ]));
     }
 }

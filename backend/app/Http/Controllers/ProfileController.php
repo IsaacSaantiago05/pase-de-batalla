@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UploadImageRequest;
+use App\Http\Requests\User\DeleteAccountRequest;
 use App\Http\Requests\User\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
+use App\Services\AccountDeletionService;
+use App\Services\EmailVerificationService;
 use App\Support\ApiResponse;
 use App\Support\MediaStorage;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +16,14 @@ use Illuminate\Http\Request;
 class ProfileController extends Controller
 {
     use ApiResponse;
+
+    public const ACCOUNT_DELETED_MESSAGE = 'Tu cuenta se eliminó.';
+
+    public function __construct(
+        private readonly EmailVerificationService $emailVerification,
+        private readonly AccountDeletionService $accountDeletion,
+    ) {
+    }
 
     public function update(UpdateProfileRequest $request): JsonResponse
     {
@@ -28,7 +39,24 @@ class ProfileController extends Controller
             $user->tokens()->when($current?->id, fn ($query, $id) => $query->where('id', '!=', $id))->delete();
         }
 
+        // El correo nuevo de un cliente esta sin verificar: se le manda su codigo. Si el correo no sale,
+        // lo puede pedir despues desde la app.
+        if ($emailChanged && $user->hasRole('CLIENTE')) {
+            $this->emailVerification->reset($user);
+            $this->emailVerification->sendQuietly($user);
+        }
+
         return $this->success('Perfil actualizado correctamente.', new UserResource($user->fresh()->load('role')));
+    }
+
+    /**
+     * El cliente elimina su cuenta: inmediato y sin vuelta atras (ver AccountDeletionService).
+     */
+    public function destroy(DeleteAccountRequest $request): JsonResponse
+    {
+        $this->accountDeletion->delete($request->user());
+
+        return $this->success(self::ACCOUNT_DELETED_MESSAGE);
     }
 
     /**

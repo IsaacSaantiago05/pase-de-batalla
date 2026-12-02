@@ -9,7 +9,7 @@
 // Son textos redactados para el proyecto; conviene que los revise un abogado antes del lanzamiento.
 
 // Version de los documentos: la fecha de su ultima actualizacion, en formato AAAA-MM-DD.
-const VERSION = '2026-12-01'
+const VERSION = '2026-12-02'
 
 export const LEGAL = {
   responsable: 'el equipo del proyecto Pase de Batalla',
@@ -61,6 +61,7 @@ export const TERMINOS: DocumentoLegal = {
       contenido: [
         [
           'Para usar la app necesitas una cuenta con tu nombre, un correo que sea tuyo y una contraseña. Los datos deben ser verdaderos.',
+          'Al crear la cuenta te enviamos un código a tu correo para comprobar que es tuyo. Puedes usar la app sin escribirlo, pero para canjear recompensas necesitas verificar tu correo. Si cambias de correo, hay que verificar el nuevo.',
           'La cuenta es personal: una por persona. No la prestes, vendas ni compartas.',
           'Cuida tu contraseña. Lo que se haga desde tu cuenta se considera hecho por ti; si crees que alguien más la usa, cambia tu contraseña y avísanos.',
           'Si eres menor de 18 años, necesitas el permiso de tu madre, padre o tutor para usar la plataforma.',
@@ -172,8 +173,10 @@ export const TERMINOS: DocumentoLegal = {
     {
       titulo: 'Cerrar tu cuenta',
       contenido: [
-        `Puedes dejar de usar la plataforma cuando quieras. Para cerrar tu cuenta y borrar tus datos, escribe a ${contacto}; el Aviso de Privacidad explica cómo.`,
-        'Al cerrar la cuenta se pierden los puntos, bonos, insignias y piezas que tuviera: no se pueden recuperar ni pasar a otra cuenta.',
+        'Puedes dejar de usar la plataforma cuando quieras. Para cerrar tu cuenta de cliente y borrar tus datos, entra a Perfil y elige «Eliminar mi cuenta»: te pide tu contraseña y la cuenta se elimina en ese momento, sin vuelta atrás.',
+        `Si no puedes entrar a tu cuenta, o si tu cuenta es del panel de negocios, escribe a ${contacto}; el Aviso de Privacidad explica cómo.`,
+        'Al cerrar la cuenta se pierden los puntos, bonos, insignias y piezas que tuviera: no se pueden recuperar ni pasar a otra cuenta. Los canjes que el negocio aún no te haya entregado se cancelan.',
+        'Después puedes crear una cuenta nueva con el mismo correo, que empieza de cero.',
       ],
     },
     {
@@ -211,7 +214,7 @@ export const PRIVACIDAD: DocumentoLegal = {
       contenido: [
         'Si usas la app como cliente:',
         [
-          'Datos de tu cuenta: nombre, correo electrónico, contraseña (se guarda protegida de forma que nadie puede leerla, ni nosotros) y, si quieres, una foto de perfil.',
+          'Datos de tu cuenta: nombre, correo electrónico (y si ya lo verificaste), contraseña (se guarda protegida de forma que nadie puede leerla, ni nosotros) y, si quieres, una foto de perfil.',
           'Tu actividad en el programa: los puntos que ganas y usas, en qué negocio y cuándo; los productos de las compras con las que ganaste puntos; tus canjes de recompensas; tu nivel, los bonos que reclamas y tus insignias; las piezas de tu isla y cómo las acomodas; y los avisos que te manda la app.',
         ],
         'Si usas el panel como administrador de un negocio:',
@@ -232,7 +235,7 @@ export const PRIVACIDAD: DocumentoLegal = {
           'Registrar los puntos que ganas y usas, calcular tu nivel y guardar tu pase de batalla y tu isla.',
           'Gestionar tus canjes de recompensas con el negocio que las ofrece.',
           'Mostrar a cada negocio participante quiénes son sus clientes en el programa, como se explica en la siguiente sección.',
-          'Avisarte dentro de la app sobre tus canjes y enviarte el correo para recuperar tu contraseña cuando lo pidas.',
+          'Avisarte dentro de la app sobre tus canjes y enviarte por correo el código para verificar tu correo y el enlace para recuperar tu contraseña cuando lo pidas.',
           'Cuidar la seguridad de la plataforma, detectar errores y prevenir fraudes o abusos.',
           'Elaborar estadísticas generales del programa, sin identificarte.',
         ],
@@ -245,7 +248,7 @@ export const PRIVACIDAD: DocumentoLegal = {
       contenido: [
         [
           'Negocios participantes: cuando ganas puntos o canjeas una recompensa en un negocio, sus administradores pueden ver tu nombre, tu correo y tus movimientos y canjes en ese negocio. Es necesario para operar el programa, y los negocios están obligados a usar esos datos solo para ese fin.',
-          'Proveedores que nos ayudan a operar: el servicio de correo (Gmail, de Google) con el que se envía el mensaje para recuperar tu contraseña y el servicio de alojamiento donde está instalada la plataforma. Actúan por nuestra cuenta y solo para ese fin.',
+          'Proveedores que nos ayudan a operar: el servicio de correo (Gmail, de Google) con el que se envían el código para verificar tu correo y el mensaje para recuperar tu contraseña, y el servicio de alojamiento donde está instalada la plataforma. Actúan por nuestra cuenta y solo para ese fin.',
           'Autoridades, cuando una ley o la orden de una autoridad competente lo exija.',
         ],
         'Fuera de estos casos no transferimos tus datos a terceros. Si llegáramos a necesitarlo, te pediríamos antes tu consentimiento.',
@@ -255,7 +258,7 @@ export const PRIVACIDAD: DocumentoLegal = {
       titulo: 'Tus derechos y cómo limitar el uso de tus datos',
       contenido: [
         'Tienes derecho a acceder a tus datos, a rectificarlos si están mal, a cancelarlos (pedir que se borren) y a oponerte a que se usen: son los derechos ARCO. También puedes revocar tu consentimiento o pedir que limitemos el uso o la divulgación de tus datos.',
-        'Desde la app: en Perfil (o en Mi cuenta, en el panel) puedes ver y corregir tus datos y cambiar tu contraseña.',
+        'Desde la app: en Perfil (o en Mi cuenta, en el panel) puedes ver y corregir tus datos y cambiar tu contraseña. Si eres cliente, en Perfil también puedes eliminar tu cuenta tú mismo, con «Eliminar mi cuenta».',
         `Por correo: escribe a ${contacto} con lo siguiente:`,
         [
           'Tu nombre y el correo de tu cuenta, o el medio por el que quieres recibir la respuesta.',
@@ -272,6 +275,7 @@ export const PRIVACIDAD: DocumentoLegal = {
       titulo: 'Cuánto tiempo los conservamos',
       contenido: [
         'Conservamos tus datos mientras tu cuenta esté activa. Si cierras tu cuenta, borramos tus datos personales o los dejamos sin relación contigo, salvo los que debamos conservar por una obligación legal.',
+        'Al eliminar tu cuenta de cliente se borran en ese momento tu nombre, tu correo, tu contraseña, tu foto, tu isla, los niveles que reclamaste, tus avisos, tus sesiones y la constancia de los términos que aceptaste. Tus movimientos de puntos y tus canjes se conservan sin tu nombre ni tu correo, como «Cuenta eliminada», porque forman parte del historial y de las estadísticas de los negocios; ya no se pueden relacionar contigo.',
         'Las sesiones vencen solas después de un tiempo y los códigos QR que nadie usó se eliminan periódicamente.',
       ],
     },
@@ -288,7 +292,7 @@ export const PRIVACIDAD: DocumentoLegal = {
         [
           'La plataforma no usa cookies de publicidad ni rastreadores. Guarda en tu navegador solo lo necesario para funcionar: tu sesión, el tema (claro u oscuro), tu preferencia de sonido y los archivos que permiten abrir la app más rápido o sin conexión.',
           'Al abrir el enlace para recuperar tu contraseña, el servidor puede usar una cookie técnica de sesión.',
-          'Las tipografías se descargan de Google Fonts; al hacerlo, Google recibe datos técnicos de tu conexión, como tu dirección IP.',
+          'Las tipografías vienen incluidas en la propia app: no se descargan de otros servidores.',
         ],
       ],
     },
