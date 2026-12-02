@@ -3,6 +3,9 @@
 export type StoredSession = {
   token: string
   role: string
+  // Version de los Terminos y del Aviso de Privacidad que esta cuenta ya acepto (LEGAL.version). Si falta o es
+  // otra, la app pide aceptar antes de entrar (ver LegalAcceptance.tsx).
+  terminos?: string
 }
 
 export type SessionStore<T extends StoredSession> = {

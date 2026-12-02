@@ -5,6 +5,7 @@ import { LoadingState } from '@shared/ui'
 import { AppLayout } from './components/AppLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages'
+import { PrivacyPage, TermsPage } from './pages/LegalPages'
 import { SplashPage } from './pages/SplashPage'
 
 const IslandPage = lazy(() => import('./pages/IslandPage').then((module) => ({ default: module.IslandPage })))
@@ -54,6 +55,9 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        {/* Publicas: se enlazan desde el registro y se pueden leer sin iniciar sesion. */}
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
 
         <Route element={<ProtectedRoute />}>
           {PROTECTED.map((route) => (

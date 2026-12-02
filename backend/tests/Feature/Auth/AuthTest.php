@@ -23,6 +23,8 @@ class AuthTest extends TestCase
     public function test_register_success(): void
     {
         $response = $this->postJson('/api/auth/register', [
+            'acepta_terminos' => true,
+            'terminos_version' => '2026-12-01',
             'nombre' => 'Ana Cliente',
             'correo' => 'ana@example.com',
             'password' => 'Password123!',
@@ -40,6 +42,8 @@ class AuthTest extends TestCase
     public function test_login_success(): void
     {
         $this->postJson('/api/auth/register', [
+            'acepta_terminos' => true,
+            'terminos_version' => '2026-12-01',
             'nombre' => 'Luis Cliente',
             'correo' => 'luis@example.com',
             'password' => 'Password123!',
@@ -74,6 +78,8 @@ class AuthTest extends TestCase
 
         foreach ($cases as $password => $message) {
             $errors = $this->postJson('/api/auth/register', [
+                'acepta_terminos' => true,
+                'terminos_version' => '2026-12-01',
                 'nombre' => 'Debil',
                 'correo' => 'debil@example.com',
                 'password' => $password,
@@ -107,6 +113,8 @@ class AuthTest extends TestCase
     public function test_reset_password_success(): void
     {
         $this->postJson('/api/auth/register', [
+            'acepta_terminos' => true,
+            'terminos_version' => '2026-12-01',
             'nombre' => 'Reset User',
             'correo' => 'reset.user@example.com',
             'password' => 'Password123!',

@@ -8,6 +8,7 @@ import { BusinessClientsPage } from './pages/BusinessClientsPage'
 import { BusinessesPage } from './pages/BusinessesPage'
 import { BusinessPointsPage } from './pages/BusinessPointsPage'
 import { PointAdjustmentsPage } from './pages/PointAdjustmentsPage'
+import { PrivacyPage, TermsPage } from './pages/LegalPages'
 import { LoginPage } from './pages/LoginPage'
 import { ProductsAdminPage } from './pages/ProductsAdminPage'
 import { QrManagementPage } from './pages/QrManagementPage'
@@ -23,6 +24,9 @@ function App() {
     <Routes>
       <Route element={<AdminLayout />}>
         <Route path="/login" element={<LoginPage />} />
+        {/* Publicas: se enlazan desde el inicio de sesion y desde Mi cuenta. */}
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
 
         <Route element={<ProtectedAdminRoute />}>
           <Route path="/dashboard" element={<DashboardPage />} />

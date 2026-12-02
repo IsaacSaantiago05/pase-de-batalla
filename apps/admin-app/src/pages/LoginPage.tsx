@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { LEGAL } from '@shared/legal'
 import { Button, Icon, InputField, Notice } from '@shared/ui'
 import { apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
 import { APP_NAME, setAdminSession } from '../lib/auth'
 
 type AuthResponse = {
-  user: { rol: string }
+  user: { rol: string; terminos_aceptados?: string[] }
   token: string
 }
 
@@ -30,7 +31,9 @@ export function LoginPage() {
     try {
       // `app` le dice al servidor que se entra desde el panel: una cuenta de cliente se rechaza.
       const response = await apiPost<AuthResponse>('/auth/login', { correo, password, app: APP_NAME })
-      setAdminSession({ token: response.data.token, role: response.data.user.rol })
+      // Si la cuenta aun no acepta los terminos vigentes, el panel se lo pide antes de entrar (ProtectedAdminRoute).
+      const terminos = response.data.user.terminos_aceptados?.includes(LEGAL.version) ? LEGAL.version : undefined
+      setAdminSession({ token: response.data.token, role: response.data.user.rol, terminos })
       navigate('/dashboard')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible iniciar sesión')
@@ -62,6 +65,18 @@ export function LoginPage() {
         <Button className="w-full tracking-widest" disabled={sending} type="submit">
           {sending ? 'ENTRANDO...' : 'INICIAR SESIÓN'}
         </Button>
+
+        <p className="text-center text-xs text-ink-50">
+          Al usar el panel aceptas los{' '}
+          <Link className="font-semibold underline" style={{ color: 'var(--pb-gold-ink)' }} to="/terms">
+            Términos y Condiciones
+          </Link>{' '}
+          y el{' '}
+          <Link className="font-semibold underline" style={{ color: 'var(--pb-gold-ink)' }} to="/privacy">
+            Aviso de Privacidad
+          </Link>
+          .
+        </p>
       </form>
     </div>
   )

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { shade } from '@shared/colors'
+import { LEGAL } from '@shared/legal'
 import { Icon } from '@shared/ui'
 import type { IconName } from '@shared/ui'
+import { getSession } from '../lib/auth'
 import { NotificationsProvider } from '../lib/notifications'
 
 // Navegacion inferior del diseño: solo aparece en las pantallas principales.
@@ -45,7 +47,8 @@ function BottomNav() {
 // Columna central: ancho de celular en movil y un poco mas amplia en tablet/escritorio.
 export function AppLayout() {
   const { pathname } = useLocation()
-  const showNav = NAV_ITEMS.some((item) => item.to === pathname)
+  // Mientras la cuenta no acepte los terminos vigentes se ve la pantalla de aceptacion, sin navegacion.
+  const showNav = NAV_ITEMS.some((item) => item.to === pathname) && getSession()?.terminos === LEGAL.version
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col md:max-w-2xl lg:max-w-3xl" style={{ background: 'var(--pb-bg)', boxShadow: `0 0 0 1px var(--pb-veil-4), 0 32px 80px ${shade(0.8)}` }}>

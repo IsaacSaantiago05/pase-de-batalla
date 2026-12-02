@@ -147,6 +147,8 @@ export function ProfilePage() {
     { icon: 'business' as IconName, label: 'Negocios participantes', action: () => navigate('/businesses') },
     { icon: 'island' as IconName, label: 'Personalizar mi isla', action: () => navigate('/island') },
     { icon: 'clipboard' as IconName, label: 'Más información', action: () => navigate('/about') },
+    { icon: 'receipt' as IconName, label: 'Términos y Condiciones', action: () => navigate('/terms') },
+    { icon: 'shield' as IconName, label: 'Aviso de Privacidad', action: () => navigate('/privacy') },
   ]
 
   return (

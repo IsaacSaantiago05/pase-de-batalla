@@ -67,6 +67,12 @@ class User extends Authenticatable
         return $this->hasMany(IslandConfiguration::class, 'usuario_id');
     }
 
+    // Versiones de los Terminos y del Aviso de Privacidad que la cuenta ha aceptado.
+    public function legalAcceptances(): HasMany
+    {
+        return $this->hasMany(LegalAcceptance::class, 'usuario_id');
+    }
+
     public function isActive(): bool
     {
         return (bool) $this->estado;
