@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdministratorController;
+use App\Http\Controllers\AppealController;
 use App\Http\Controllers\BattlePassController;
 use App\Http\Controllers\BusinessClientController;
 use App\Http\Controllers\BusinessController;
@@ -28,6 +29,9 @@ Route::prefix('auth')->group(function (): void {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-forgot-password');
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-reset-password');
+    // Apelar una suspension desde la pantalla de acceso. Pide el correo y la contraseña, asi que comparte el
+    // limite de intentos del inicio de sesion: no da mas oportunidades de probar contraseñas.
+    Route::post('/appeals', [AppealController::class, 'store'])->middleware('throttle:auth-login');
 });
 
 // Imagenes de los negocios (portada y foto de perfil) y fotos de perfil de los usuarios.
@@ -167,6 +171,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
             Route::get('/{administrator}', [AdministratorController::class, 'show']);
             Route::put('/{administrator}', [AdministratorController::class, 'update']);
             Route::patch('/{administrator}/status', [AdministratorController::class, 'updateStatus']);
+        });
+
+        // Apelaciones de cuentas desactivadas y negocios suspendidos: verlas y aceptarlas o rechazarlas.
+        Route::prefix('appeals')->group(function (): void {
+            Route::get('/', [AppealController::class, 'index']);
+            Route::get('/summary', [AppealController::class, 'summary']);
+            Route::patch('/{appeal}/status', [AppealController::class, 'updateStatus']);
         });
     });
 });

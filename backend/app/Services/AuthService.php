@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\AccessBlockedException;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -80,6 +81,11 @@ class AuthService
      * Inicia sesion desde una app (`$payload['app']`). Orden de las comprobaciones: credenciales, usuario
      * inactivo, cuenta que no es de esa app y negocio suspendido o dado de baja. El aviso de "esta cuenta es
      * de la otra app" solo sale con el correo y la contrasena correctos: no sirve para saber si un correo existe.
+     *
+     * Una cuenta desactivada, o de un negocio suspendido o dado de baja, sale con AccessBlockedException: la
+     * respuesta lleva ademas si puede apelar (ver AuthController::login).
+     *
+     * @throws AccessBlockedException
      */
     public function login(array $payload): array
     {
@@ -93,9 +99,7 @@ class AuthService
         $user = Auth::user();
 
         if (! $user->isActive()) {
-            throw ValidationException::withMessages([
-                'correo' => ['Usuario inactivo.'],
-            ]);
+            throw new AccessBlockedException('Usuario inactivo.', $user);
         }
 
         $app = $payload['app'];
@@ -108,9 +112,7 @@ class AuthService
         // Los administradores de un negocio suspendido o dado de baja no entran al panel.
         $blocked = $user->businessAccessBlockedMessage();
         if ($blocked !== null) {
-            throw ValidationException::withMessages([
-                'correo' => [$blocked],
-            ]);
+            throw new AccessBlockedException($blocked, $user);
         }
 
         $token = $user->createToken($app)->plainTextToken;

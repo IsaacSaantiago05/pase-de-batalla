@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Appeal;
 use App\Models\Business;
 use App\Models\PointMovement;
 use App\Models\Product;
@@ -138,6 +139,9 @@ class BusinessLifecycleService
             $summary['productos_desactivados'] = Product::query()->where('negocio_id', $locked->id)->where('estado', true)->count();
             $summary['administradores_borrados'] = $this->deleteAdministrators($locked, $actor, $orphanFiles);
 
+            // La baja es definitiva: las apelaciones de su suspension ya no tienen nada que revisar.
+            Appeal::query()->where('negocio_id', $locked->id)->delete();
+
             // Sin ventas, QR, movimientos ni canjes no hay historial que conservar: el negocio se borra entero.
             if (! $this->hasHistory($locked)) {
                 $this->deleteCompletely($locked, $orphanFiles);
@@ -221,6 +225,9 @@ class BusinessLifecycleService
         DB::table('notifications')->where('notifiable_type', $morphClass)->whereIn('notifiable_id', $ids)->delete();
         DB::table('password_reset_tokens')->whereIn('email', $administrators->pluck('correo'))->delete();
         DB::table('sessions')->whereIn('user_id', $ids)->delete();
+        // Las apelaciones que enviaron se van con la cuenta; las que resolvieron solo pierden el autor.
+        Appeal::query()->whereIn('usuario_id', $ids)->delete();
+        Appeal::query()->whereIn('resuelta_por', $ids)->update(['resuelta_por' => null]);
 
         // Un ajuste manual cuenta como puntos ganados mientras tenga autor. Los hace el administrador general,
         // pero si alguna de estas cuentas lo fue antes y registro ajustes, pasan a nombre de quien ejecuta la baja:

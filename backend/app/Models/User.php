@@ -28,6 +28,17 @@ class User extends Authenticatable
 
     public const DELETED_MESSAGE = 'Esta cuenta fue eliminada por su dueño.';
 
+    protected static function booted(): void
+    {
+        // La cuenta vuelve a estar activa, por el camino que sea: su suspension termino y sus apelaciones dejan
+        // de estar vigentes (ver Appeal::suspensionEnded).
+        static::updated(function (User $user): void {
+            if ($user->wasChanged('estado') && $user->estado) {
+                Appeal::suspensionEnded(Appeal::TYPE_ACCOUNT, (int) $user->id);
+            }
+        });
+    }
+
     /**
      * Get the attributes that should be cast.
      *

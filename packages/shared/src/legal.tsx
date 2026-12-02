@@ -9,7 +9,9 @@
 // Son textos redactados para el proyecto; conviene que los revise un abogado antes del lanzamiento.
 
 // Version de los documentos: la fecha de su ultima actualizacion, en formato AAAA-MM-DD.
-const VERSION = '2026-12-02'
+// Dos cambios el mismo dia necesitan fechas distintas, o quien ya acepto el primero no veria el segundo: por eso
+// la version que agrego las apelaciones (escrita el 2026-12-02, como la anterior) lleva la fecha del dia siguiente.
+const VERSION = '2026-12-03'
 
 export const LEGAL = {
   responsable: 'el equipo del proyecto Pase de Batalla',
@@ -132,6 +134,7 @@ export const TERMINOS: DocumentoLegal = {
           'Subir fotos o textos ofensivos, ilegales o que no tengas derecho a usar.',
         ],
         'Si esto ocurre podemos cancelar los puntos y canjes obtenidos de esa forma y suspender o cerrar la cuenta.',
+        'Si suspendemos tu cuenta y crees que es un error, puedes apelar: al intentar iniciar sesión la app te ofrece enviar una apelación explicando tu caso. La revisa el administrador general y la respuesta te llega por correo y se muestra en la pantalla de inicio de sesión. Si se rechaza, puedes enviar otra cuando pasen 7 días.',
       ],
     },
     {
@@ -146,6 +149,7 @@ export const TERMINOS: DocumentoLegal = {
           'La información del negocio (nombre, descripción, dirección, teléfono, fotos y enlaces) debe ser verdadera y estar al día. El negocio garantiza que tiene derecho a usar las imágenes y los textos que sube y nos autoriza a mostrarlos en la app.',
           'El panel muestra el nombre y el correo de los clientes que han ganado puntos en el negocio. Esos datos solo se pueden usar para operar el programa de lealtad: no se pueden usar para enviar publicidad ni copiarse o compartirse con terceros sin el consentimiento del cliente.',
           'El administrador general puede suspender o dar de baja a un negocio que incumpla estos términos o que deje de participar. Al suspenderlo se cancelan sus códigos vigentes y sus canjes sin entregar, los puntos de esos canjes regresan a los clientes y sus administradores pierden el acceso. Con la baja, además, se eliminan las cuentas de sus administradores.',
+          `Un negocio suspendido puede apelar: cualquiera de sus administradores puede enviar la apelación desde la pantalla de inicio de sesión del panel, y hay una sola en revisión por negocio. La respuesta llega por correo a quien la envió; si se rechaza, se puede enviar otra cuando pasen 7 días. La baja es definitiva: para cualquier aclaración escribe a ${contacto}.`,
         ],
       ],
     },
@@ -223,6 +227,7 @@ export const PRIVACIDAD: DocumentoLegal = {
           'Los datos del negocio (nombre, descripción, dirección, teléfono, correo, fotos y enlaces) son públicos dentro de la app: los ven todos los clientes.',
         ],
         'De todas las personas guardamos la fecha en que aceptaron estos documentos y la versión que aceptaron, además de datos técnicos: las sesiones abiertas y, en los registros del servidor, la dirección IP, el tipo de navegador o dispositivo y la fecha y hora de acceso.',
+        'Si apelas la suspensión de tu cuenta o de tu negocio, guardamos el mensaje que escribes, la respuesta que te damos y las fechas de ambos.',
         'No pedimos ni guardamos datos personales sensibles (como salud, religión, origen étnico u opiniones políticas) ni datos bancarios o de pago: la plataforma no maneja dinero. Tampoco usamos tu ubicación.',
         'La cámara se usa solo para leer el código QR en tu teléfono. La app no guarda ni envía lo que ve la cámara, solo el código leído.',
       ],
@@ -236,6 +241,7 @@ export const PRIVACIDAD: DocumentoLegal = {
           'Gestionar tus canjes de recompensas con el negocio que las ofrece.',
           'Mostrar a cada negocio participante quiénes son sus clientes en el programa, como se explica en la siguiente sección.',
           'Avisarte dentro de la app sobre tus canjes y enviarte por correo el código para verificar tu correo y el enlace para recuperar tu contraseña cuando lo pidas.',
+          'Revisar las apelaciones de cuentas o negocios suspendidos y responderlas por correo.',
           'Cuidar la seguridad de la plataforma, detectar errores y prevenir fraudes o abusos.',
           'Elaborar estadísticas generales del programa, sin identificarte.',
         ],
@@ -248,7 +254,7 @@ export const PRIVACIDAD: DocumentoLegal = {
       contenido: [
         [
           'Negocios participantes: cuando ganas puntos o canjeas una recompensa en un negocio, sus administradores pueden ver tu nombre, tu correo y tus movimientos y canjes en ese negocio. Es necesario para operar el programa, y los negocios están obligados a usar esos datos solo para ese fin.',
-          'Proveedores que nos ayudan a operar: el servicio de correo (Gmail, de Google) con el que se envían el código para verificar tu correo y el mensaje para recuperar tu contraseña, y el servicio de alojamiento donde está instalada la plataforma. Actúan por nuestra cuenta y solo para ese fin.',
+          'Proveedores que nos ayudan a operar: el servicio de correo (Gmail, de Google) con el que se envían el código para verificar tu correo, el mensaje para recuperar tu contraseña y la respuesta a una apelación, y el servicio de alojamiento donde está instalada la plataforma. Actúan por nuestra cuenta y solo para ese fin.',
           'Autoridades, cuando una ley o la orden de una autoridad competente lo exija.',
         ],
         'Fuera de estos casos no transferimos tus datos a terceros. Si llegáramos a necesitarlo, te pediríamos antes tu consentimiento.',
@@ -275,7 +281,7 @@ export const PRIVACIDAD: DocumentoLegal = {
       titulo: 'Cuánto tiempo los conservamos',
       contenido: [
         'Conservamos tus datos mientras tu cuenta esté activa. Si cierras tu cuenta, borramos tus datos personales o los dejamos sin relación contigo, salvo los que debamos conservar por una obligación legal.',
-        'Al eliminar tu cuenta de cliente se borran en ese momento tu nombre, tu correo, tu contraseña, tu foto, tu isla, los niveles que reclamaste, tus avisos, tus sesiones y la constancia de los términos que aceptaste. Tus movimientos de puntos y tus canjes se conservan sin tu nombre ni tu correo, como «Cuenta eliminada», porque forman parte del historial y de las estadísticas de los negocios; ya no se pueden relacionar contigo.',
+        'Al eliminar tu cuenta de cliente se borran en ese momento tu nombre, tu correo, tu contraseña, tu foto, tu isla, los niveles que reclamaste, tus avisos, tus sesiones, las apelaciones que hayas enviado y la constancia de los términos que aceptaste. Tus movimientos de puntos y tus canjes se conservan sin tu nombre ni tu correo, como «Cuenta eliminada», porque forman parte del historial y de las estadísticas de los negocios; ya no se pueden relacionar contigo.',
         'Las sesiones vencen solas después de un tiempo y los códigos QR que nadie usó se eliminan periódicamente.',
       ],
     },

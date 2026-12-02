@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { alpha } from '@shared/colors'
-import { Button, ChevronRight, Icon, SectionTitle } from '@shared/ui'
+import { Button, ChevronRight, Icon, SectionTitle, StatusChip } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { apiGet, listData, signOut } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
@@ -14,7 +14,8 @@ type Summary = {
   // Solo llega para el administrador general.
   clientes_activos?: { semana: number }
 }
-type MenuItem = { to: string; icon: IconName; label: string }
+// `badge` es una etiqueta al lado del nombre (por ejemplo, cuantas apelaciones esperan respuesta).
+type MenuItem = { to: string; icon: IconName; label: string; badge?: string }
 
 // Pantallas del negocio que ya estan construidas (las que faltan no se muestran).
 const BUSINESS_MENU: MenuItem[] = [
@@ -36,6 +37,9 @@ const PLATFORM_MENU: MenuItem[] = [
   { to: '/adjustments', icon: 'adjust', label: 'Ajustes de puntos' },
 ]
 
+// Apelaciones de cuentas desactivadas y negocios suspendidos: las revisa el administrador general.
+const APPEALS: MenuItem = { to: '/appeals', icon: 'clipboard', label: 'Apelaciones' }
+
 function MenuList({ items }: { items: MenuItem[] }) {
   return (
     <div className="grid gap-2 md:grid-cols-2">
@@ -43,6 +47,7 @@ function MenuList({ items }: { items: MenuItem[] }) {
         <Link className="pb-card flex items-center gap-3 rounded-xl px-4 py-3.5 text-left transition-all active:scale-[0.98]" key={item.to} to={item.to}>
           <Icon className="w-7 text-xl" name={item.icon} />
           <span className="flex-1 text-sm font-semibold text-ink">{item.label}</span>
+          {item.badge && <StatusChip label={item.badge} status="PENDIENTE" />}
           <ChevronRight size={14} />
         </Link>
       ))}
@@ -58,18 +63,26 @@ export function DashboardPage() {
   const [business, setBusiness] = useState<Business | null>(null)
   const [summary, setSummary] = useState<Summary | null>(null)
   const [closing, setClosing] = useState(false)
+  // Apelaciones que esperan respuesta (solo el administrador general).
+  const [pendingAppeals, setPendingAppeals] = useState(0)
   // Notificaciones sin leer del negocio (canjes de sus recompensas).
   const { unread } = useNotifications()
 
   useEffect(() => {
     apiGet<Me>('/auth/me').then((response) => setMe(response.data)).catch(() => setMe(null))
     apiGet<Summary>('/statistics').then((response) => setSummary(response.data)).catch(() => setSummary(null))
-    if (!isGeneral) {
+    if (isGeneral) {
+      apiGet<{ pendientes: number }>('/admin/appeals/summary')
+        .then((response) => setPendingAppeals(response.data.pendientes))
+        .catch(() => setPendingAppeals(0))
+    } else {
       apiGet<Business[]>('/businesses')
         .then((response) => setBusiness(listData(response.data)[0] ?? null))
         .catch(() => setBusiness(null))
     }
   }, [isGeneral])
+
+  const appealsItem: MenuItem = pendingAppeals > 0 ? { ...APPEALS, badge: pendingAppeals === 1 ? '1 pendiente' : `${pendingAppeals} pendientes` } : APPEALS
 
   // Cierra la sesion tambien en el servidor; sin conexion se borra de todos modos de este navegador.
   async function logout() {
@@ -201,7 +214,7 @@ export function DashboardPage() {
 
         <div className="flex flex-col gap-3">
           <SectionTitle className="text-ink-40">Gestión</SectionTitle>
-          <MenuList items={isGeneral ? [...PLATFORM_MENU, BUSINESS_PROFILES, ...BUSINESS_MENU] : [MY_BUSINESS, ...BUSINESS_MENU]} />
+          <MenuList items={isGeneral ? [...PLATFORM_MENU, appealsItem, BUSINESS_PROFILES, ...BUSINESS_MENU] : [MY_BUSINESS, ...BUSINESS_MENU]} />
         </div>
       </div>
     </div>

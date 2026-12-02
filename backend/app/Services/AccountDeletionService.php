@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Appeal;
 use App\Models\IslandConfiguration;
 use App\Models\Redemption;
 use App\Models\User;
@@ -16,7 +17,7 @@ use Illuminate\Support\Str;
  * Un cliente elimina su propia cuenta desde la app. Es inmediato y no se puede deshacer.
  *
  * Se borra todo lo que lo identifica o es solo suyo: nombre, correo, contraseña, foto, sesiones, avisos, isla,
- * niveles reclamados y la constancia de los terminos aceptados.
+ * niveles reclamados, la constancia de los terminos aceptados y las apelaciones que haya enviado.
  *
  * Se conserva, ya sin relacion con la persona, lo que es historial de los negocios: sus movimientos de puntos,
  * sus canjes y los codigos QR que uso. Para eso la fila de `usuarios` se queda (de ella cuelga ese historial)
@@ -64,6 +65,8 @@ class AccountDeletionService
 
             $locked->emailVerificationCode()->delete();
             $locked->legalAcceptances()->delete();
+            // Las apelaciones que haya enviado llevan su mensaje: tampoco se conservan.
+            Appeal::query()->where('usuario_id', $locked->id)->delete();
             IslandConfiguration::query()->where('usuario_id', $locked->id)->delete();
             UserIslandElement::query()->where('usuario_id', $locked->id)->delete();
             UserBattlePassTier::query()->where('usuario_id', $locked->id)->delete();
