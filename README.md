@@ -178,10 +178,10 @@ Que se puede apelar: una cuenta desactivada (de cliente o de administrador) y un
 
 Usuarios:
 
-- GET /api/users
+- GET /api/users: en orden alfabetico por nombre, 20 por pagina (`per_page` hasta 100, `page` para las siguientes). Filtros opcionales: `buscar` (parte del nombre o del correo, sin distinguir mayusculas; `%` y `_` se buscan como texto), `rol` (`CLIENTE`, `ADMINISTRADOR_NEGOCIO` o `ADMINISTRADOR_GENERAL`) y `estado` (`1` las activas, `0` las desactivadas). Un valor que no se reconoce se ignora. Cada cuenta trae `negocio`, el nombre del negocio de un administrador de negocio (`null` en las demas).
 - GET /api/users/{user}
 - PUT /api/users/{user}
-- PATCH /api/users/{user}/status (solo ADMINISTRADOR_GENERAL): `estado: false` desactiva la cuenta y `estado: true` la reactiva. Una cuenta desactivada no puede iniciar sesion ni usar la plataforma, en ningun negocio; por eso no lo decide un administrador de negocio, que aqui recibe 403 "No tienes permisos para realizar esta acción." Su dueño puede apelar (ver "Apelaciones").
+- PATCH /api/users/{user}/status (solo ADMINISTRADOR_GENERAL): `estado: false` desactiva la cuenta y `estado: true` la reactiva. Una cuenta desactivada no puede iniciar sesion ni usar la plataforma, en ningun negocio, y sus sesiones abiertas reciben 401 al momento; por eso no lo decide un administrador de negocio, que aqui recibe 403 "No tienes permisos para realizar esta acción." Su dueño puede apelar (ver "Apelaciones"). La propia no se desactiva: 422 "No puedes desactivar tu propia cuenta." (tambien por PUT /api/users/{user} con `estado: false`), para que el administrador general no se quede fuera del panel.
 
 A que cuentas alcanza cada rol: el ADMINISTRADOR_GENERAL, a todas. El ADMINISTRADOR_NEGOCIO, solo a sus clientes: cuentas CLIENTE con algun movimiento de puntos en su negocio (o asignadas a el, como se guardaban antes). Cualquier otra cuenta, incluidas la suya y las de otros administradores, le responde 403 "No tienes permiso para editar este usuario."
 
@@ -192,7 +192,7 @@ Campos de PUT /api/users/{user} (`nombre`, `correo`, `rol_id`, `negocio_id`, `es
 - El correo de un administrador no se cambia por esta ruta: responde 422 "El correo de un administrador se cambia desde Administradores." (PUT /api/admin/administrators/{administrator}). El propio tampoco: 422 "Tu propio correo no se cambia desde aquí: hace falta tu contraseña actual." (PUT /api/profile).
 - Si el administrador general envia `password` (con `password_confirmation`; debe cumplir la regla de contrasenas del proyecto) se restablece la contrasena de esa cuenta y **se cierran todas sus sesiones abiertas**, igual que en PUT /api/admin/administrators/{administrator}. La propia no se cambia por aqui: responde 422 "Para cambiar tu propia contraseña usa "Mi cuenta" e indica tu contraseña actual." (PUT /api/profile, que exige `password_actual`). Enviar el campo vacio no cambia nada.
 
-El panel no llama a estas rutas: su pantalla "Usuarios" todavia no esta hecha, y los clientes de un negocio se consultan con GET /api/business-clients.
+El panel usa estas rutas en su pantalla /users (ver "Frontend admin"). Los clientes de un negocio se consultan con GET /api/business-clients.
 
 Las cuentas que su dueño elimino no aparecen en GET /api/users, y consultarlas, editarlas o cambiar su estado responde 404 "Esta cuenta fue eliminada por su dueño."
 
@@ -455,13 +455,10 @@ Rutas funcionales iniciales:
 - /rewards
 - /redemptions
 - /clients (clientes del negocio; uno que elimino su cuenta aparece como "Cuenta eliminada", sin correo)
-- /history
-- /users
+- /users (todas las cuentas: buscar, corregir el correo de un cliente, restablecer su contraseña, desactivar y reactivar; solo administrador general)
 - /businesses (alta de negocios; suspender, reactivar y dar de baja; solo administrador general)
 - /administrators
 - /appeals (apelaciones de cuentas desactivadas y negocios suspendidos; solo administrador general)
-- /levels
-- /island-elements
 - /statistics
 - /notifications (avisos del negocio: recompensas canjeadas; la campana esta en el encabezado del dashboard)
 - /terms y /privacy (los mismos documentos legales de la app del cliente; publicas, enlazadas desde /login y desde /account)
@@ -477,6 +474,15 @@ En /qr el administrador de negocio arma la compra del cliente: cada toque en un 
 En /businesses cada negocio muestra su situacion (Activo, Suspendido o Dado de baja). "Suspender" abre un dialogo con el impacto (canjes que se cancelan y puntos que se devuelven, QR que se cancelan, administradores que pierden el acceso) y "Reactivar" lo revierte. "Dar de baja" pide **doble confirmacion**: primero muestra el impacto, las cuentas que se van a borrar y lo que se conserva, con un motivo opcional; despues hay que escribir el nombre del negocio para activar el boton final. Los negocios dados de baja quedan en una seccion plegada al final, con su fecha y motivo, y ya no aparecen en los selectores para crear administradores o editar el perfil.
 
 En /appeals el administrador general ve las apelaciones pendientes (quien apela, si es por su cuenta o por su negocio, y su mensaje) con "Aceptar" y "Rechazar"; cada uno abre un dialogo que explica lo que va a pasar y deja escribir una respuesta opcional, que le llega por correo a quien apelo. Debajo quedan las resueltas, con quien las resolvio y la respuesta. El dashboard del administrador general muestra junto a "Apelaciones" cuantas hay pendientes. Un administrador de negocio que abra /appeals vuelve al dashboard. Si su negocio esta suspendido, el /login del panel le muestra la misma tarjeta para apelar que la app del cliente, con el nombre del negocio.
+
+En /users ("Usuarios", en el menu del administrador general) estan todas las cuentas, menos las que su dueño elimino, en orden alfabetico y de 20 en 20 ("Ver más" trae las siguientes). Hay un buscador por nombre o correo y filtros por tipo de cuenta (clientes, administradores de negocio, administradores generales) y por estado (activas o desactivadas). Cada tarjeta muestra el correo, el tipo de cuenta (con el negocio, si es administrador de negocio), si un cliente no ha verificado su correo y la fecha de registro. Acciones:
+
+- **Clientes:** "Corregir correo" (el nuevo queda sin verificar y se cierran sus sesiones; no se le envia nada) y "Restablecer contraseña" (con la lista de requisitos; tambien cierra sus sesiones).
+- **Administradores:** su correo, su contraseña y su verificacion en dos pasos se cambian en /administrators; la tarjeta lo dice y enlaza ahi.
+- **Todas menos la propia:** "Desactivar" o "Reactivar", con un dialogo que explica lo que pasa (al reactivar, una apelacion pendiente queda aceptada). En la tarjeta propia solo hay un enlace a /account.
+- Un administrador de negocio que abra /users vuelve al dashboard; sus clientes estan en /clients.
+
+Ya no existen las pantallas vacias /history, /levels e /island-elements del panel: el historial se ve en /points y /redemptions, y los niveles y las piezas de la isla vienen del codigo.
 
 Verificacion en dos pasos (ver la seccion del mismo nombre en el backend):
 
@@ -797,6 +803,7 @@ Cobertura actual minima:
 - Correo de una cuenta por PUT /api/users/{user} (`tests/Feature/Admin/UserEmailChangeTest.php`): un administrador de negocio no cambia el correo de sus clientes (403, tampoco junto con otro campo ni reenviando el mismo) y no consigue la cuenta con "olvide mi contrasena"; recibe la misma respuesta exista o no el correo; no edita cuentas que no son sus clientes; el administrador general corrige el correo de un cliente, que queda sin verificar y con las sesiones cerradas; editar otros datos no cierra sesiones; los errores del correo salen en español; el correo de un administrador y el propio no se cambian por esta ruta
 - Contraseña de una cuenta por PUT /api/users/{user} (`tests/Feature/Admin/UserPasswordResetTest.php`): el administrador general restablece la de un cliente o la de un administrador y se cierran las sesiones de esa cuenta; la contraseña nueva cumple la regla del proyecto y pide confirmacion, con mensajes en español; la suya no la cambia por esta ruta (422) y si por el perfil con la actual; mandar el campo vacio no es restablecerla; un administrador de negocio recibe el mismo 403 mande lo que mande
 - Estado de una cuenta por PUT /api/users/{user} y PATCH /api/users/{user}/status (`tests/Feature/Admin/UserStatusChangeTest.php`): un administrador de negocio no desactiva ni reactiva a un cliente por ninguna de las dos rutas (403, tampoco junto con el nombre ni reenviando el mismo valor), y el cliente sigue entrando; el administrador general si, y la cuenta desactivada no inicia sesion hasta que la reactiva
+- Listado de cuentas (`tests/Feature/Admin/UserListTest.php`): orden alfabetico sin las eliminadas y con el nombre del negocio; busqueda por nombre o correo sin distinguir mayusculas, con `%` y `_` como texto; filtros por rol y estado (los valores desconocidos se ignoran); paginas con `per_page`; un administrador de negocio solo busca entre sus clientes; nadie desactiva su propia cuenta por ninguna de las dos rutas, pero si la de otro administrador general
 - Eliminar la cuenta (`tests/Feature/Clients/AccountDeletionTest.php`): pide la contraseña y la confirmacion; borra los datos personales, la isla, los avisos y cierra todas las sesiones; nadie vuelve a entrar ni recupera la contraseña; los canjes sin entregar se cancelan con reposicion y los entregados se quedan; el historial y las estadisticas del negocio no cambian; el mismo correo puede empezar de cero; solo los clientes eliminan su cuenta y los intentos estan limitados
 - Apelaciones (`tests/Feature/Auth/AppealTest.php`): el inicio de sesion rechazado dice si se puede apelar y la baja definitiva no; un cliente desactivado apela; hacen falta las credenciales, una suspension real y un mensaje valido; una sola apelacion por negocio para todos sus administradores; solo el administrador general las ve y las resuelve; aceptar reactiva la cuenta o el negocio; tras un rechazo hay que esperar 7 dias; reactivar desde el panel cierra la pendiente; una suspension nueva empieza limpia; el correo sale en español y la decision se mantiene aunque el correo falle; se borran con la cuenta o el negocio; comparten el limite de intentos del inicio de sesion
 - Captcha (`tests/Feature/Auth/CaptchaTest.php`): el reto llega sin guardarse en cache del navegador; el registro y "olvide mi contraseña" no funcionan sin un reto resuelto (y sin el no sale ningun correo); un reto inventado o con la vigencia alargada se rechaza; vence a los 20 minutos; sirve una sola vez, tambien entre las dos rutas; un error en otro campo no lo gasta; limite de 30 retos por minuto. Las demas pruebas que registran cuentas o piden enlaces lo resuelven con `withCaptcha()` de `tests/TestCase.php`.

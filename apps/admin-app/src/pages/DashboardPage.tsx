@@ -33,6 +33,7 @@ const BUSINESS_PROFILES: MenuItem = { to: '/business', icon: 'palette', label: '
 
 const PLATFORM_MENU: MenuItem[] = [
   { to: '/businesses', icon: 'business', label: 'Negocios' },
+  { to: '/users', icon: 'user', label: 'Usuarios' },
   { to: '/administrators', icon: 'shield', label: 'Administradores' },
   { to: '/adjustments', icon: 'adjust', label: 'Ajustes de puntos' },
 ]
