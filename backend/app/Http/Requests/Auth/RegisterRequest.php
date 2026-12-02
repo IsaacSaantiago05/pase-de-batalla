@@ -19,6 +19,8 @@ class RegisterRequest extends FormRequest
             'nombre' => ['required', 'string', 'max:150'],
             'correo' => ['required', 'string', 'email', 'max:150', 'unique:usuarios,correo'],
             'password' => ['required', 'string', Password::defaults(), 'confirmed'],
+            // Sin aceptar los Terminos y el Aviso de Privacidad no se crea la cuenta.
+            ...AcceptTermsRequest::termsRules(),
         ];
     }
 
@@ -34,6 +36,8 @@ class RegisterRequest extends FormRequest
             'correo.max' => 'El correo no puede pasar de 150 caracteres.',
             'correo.unique' => 'Ya existe una cuenta con ese correo.',
             ...PasswordPolicy::messages(),
+            ...AcceptTermsRequest::termsMessages(),
+            'acepta_terminos.accepted' => 'Para crear tu cuenta debes aceptar los Términos y Condiciones y el Aviso de Privacidad.',
         ];
     }
 }

@@ -45,6 +45,7 @@ pase-de-batalla/
 - configuracion_isla
 - pase_batalla_tiers (los niveles 2 a 150 del pase)
 - usuario_pase_batalla (niveles que cada cliente ya reclamo)
+- aceptaciones_legales (que version de los terminos acepto cada cuenta y cuando)
 - personal_access_tokens (Sanctum)
 
 ### Seeders incluidos
@@ -71,8 +72,9 @@ Usuario admin de desarrollo:
 
 Auth:
 
-- POST /api/auth/register
+- POST /api/auth/register (`nombre`, `correo`, `password`, `password_confirmation`, `acepta_terminos` y `terminos_version`): sin aceptar los terminos no se crea la cuenta (ver "Terminos y Condiciones y Aviso de Privacidad").
 - POST /api/auth/login (`correo`, `password` y `app`: `cliente` o `panel`)
+- POST /api/auth/terms (con sesion, cualquier rol; `acepta_terminos` y `terminos_version`): guarda que la cuenta acepto esa version de los terminos.
 - POST /api/auth/forgot-password (`correo`): si falla el servidor de correo responde 503 (ver "Correo real"); si no, siempre responde lo mismo, "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña...", aunque el correo no tenga cuenta o ya se haya pedido un enlace hace menos de un minuto; asi no sirve para averiguar que correos estan registrados
 - POST /api/auth/reset-password (`token`, `correo`, `password`, `password_confirmation`): al cambiar la contrasena cierra todas las sesiones abiertas de esa cuenta. Un enlace vencido, ya usado o de otro correo responde 422 "El enlace para restablecer la contraseña no es válido o ya venció. Pide uno nuevo."
 - GET /api/auth/me
@@ -291,6 +293,7 @@ Rutas funcionales iniciales:
 - /businesses
 - /businesses/:id (perfil del negocio: portada, foto de perfil y enlaces)
 - /profile
+- /terms y /privacy (Terminos y Condiciones y Aviso de Privacidad; publicas, se leen sin iniciar sesion)
 
 Incluye proteccion de rutas por sesion y consumo real de API para auth, puntos, historial, battle pass e isla.
 
@@ -347,6 +350,7 @@ Rutas funcionales iniciales:
 - /island-elements
 - /statistics
 - /notifications (avisos del negocio: recompensas canjeadas; la campana esta en el encabezado del dashboard)
+- /terms y /privacy (los mismos documentos legales de la app del cliente; publicas, enlazadas desde /login y desde /account)
 
 Incluye proteccion de rutas por sesion y rol administrativo, mas consulta del historial de puntos del negocio.
 
@@ -365,6 +369,32 @@ Si la API rechaza la sesion guardada (401: vencio, se cerro, o el negocio fue su
 El modulo de recompensas/canjes permite crear recompensas y actualizar estado de canjes por negocio. En /redemptions un canje pendiente solo ofrece "Confirmar" y "Cancelar"; "Entregado" aparece hasta que esta confirmado. "Cancelar" abre un dialogo con el cliente, la recompensa, los puntos que se le devuelven y un motivo opcional que el cliente vera.
 
 El timbre, la campana, el aviso emergente y la consulta periodica de notificaciones viven en `packages/shared/src/notifications.tsx` y los usan las dos apps; cada una guarda aparte su preferencia de sonido.
+
+## Terminos y Condiciones y Aviso de Privacidad
+
+Los dos documentos estan en `packages/shared/src/legal.tsx` y los muestran las dos apps con el mismo texto:
+
+- **Terminos y Condiciones** (16 secciones): que es la plataforma y quien la opera, la cuenta, como se ganan los puntos y que no son dinero, niveles e isla, recompensas y canjes, negocios participantes, uso correcto, reglas para los negocios que usan el panel (incluido el uso de los datos de sus clientes), disponibilidad, responsabilidad, cierre de cuenta, cambios y ley aplicable.
+- **Aviso de Privacidad** (10 secciones): sigue el articulo 15 de la Ley Federal de Proteccion de Datos Personales en Posesion de los Particulares vigente (DOF 20-03-2025): responsable y domicilio, datos que se usan, finalidades, con quien se comparten, derechos ARCO y como limitar el uso (por correo, con los plazos de la ley), conservacion, seguridad, cookies y almacenamiento, menores y cambios al aviso. La autoridad ante la que se puede reclamar es la Secretaria Anticorrupcion y Buen Gobierno.
+
+Donde se ven:
+
+- App del cliente: en /register hay una casilla obligatoria, "Acepto los Terminos y Condiciones y el Aviso de Privacidad"; cada nombre abre su documento en un dialogo (asi no se pierde lo escrito en el formulario) y debajo va el **aviso de privacidad simplificado** que pide la ley al recabar datos por un medio electronico. En /profile hay dos entradas del menu que llevan a /terms y /privacy.
+- Panel: enlaces al pie de /login y en la seccion "Legal" de /account.
+
+Para cambiar los datos del responsable o el correo de contacto, edita el objeto `LEGAL` al inicio de `legal.tsx`. Hoy el responsable es el equipo del proyecto y el contacto es el correo del proyecto.
+
+### Aceptacion de cada cuenta
+
+Queda guardado que version acepto cada cuenta y cuando, en la tabla `aceptaciones_legales` (una fila por cuenta y version; al borrar la cuenta se borran sus filas):
+
+- **Al registrarse:** el servidor exige `acepta_terminos` y `terminos_version`; sin la casilla responde 422 ("Para crear tu cuenta debes aceptar los Términos y Condiciones y el Aviso de Privacidad.") y no crea la cuenta.
+- **Cuentas que no tienen registro de la version vigente** (las que ya existian, las del panel, que no pasan por un registro, o todas cuando los documentos cambian): al entrar ven la pantalla "Terminos y privacidad" en lugar de la app, con la misma casilla, "Aceptar y continuar" y "Cerrar sesion". Hasta aceptar no pueden usar la app ni el panel. Aplica a clientes, administradores de negocio y administrador general.
+- La **version** es la fecha de la ultima actualizacion de los documentos (`VERSION` en `legal.tsx`, formato AAAA-MM-DD) y la manda la app: se guarda la version que la persona vio. **Al cambiar cualquier texto legal hay que cambiar `VERSION`**; con eso las apps vuelven a pedir la aceptacion a todas las cuentas y se agrega una fila nueva sin borrar la anterior.
+- Las respuestas de registro, inicio de sesion, GET /api/auth/me y POST /api/auth/terms traen `terminos_aceptados` (las versiones que la cuenta acepto). Cada app guarda en su sesion local la version aceptada para no preguntar en cada pantalla; si no la tiene, primero consulta al servidor (por ejemplo, si se acepto desde otro dispositivo).
+- No hay pantalla para consultar las aceptaciones: la constancia esta en la tabla.
+
+Son textos redactados para el proyecto a partir de como funciona la plataforma; conviene que los revise un abogado antes del lanzamiento, y entonces confirmar el domicilio, el proveedor de alojamiento y si los puntos tendran vencimiento.
 
 ## Tema claro y oscuro
 
@@ -546,8 +576,12 @@ Cobertura actual minima:
 - Piezas solo en casillas libres dentro de la isla, con giro en cuartos de vuelta; mover y girar en su propia casilla
 - Quitar una pieza de la isla sin perderla, sin tocar las piezas de otros clientes
 - El catalogo de la isla cubre los 150 niveles, se puede volver a cargar sin duplicar y conserva lo que ya se desbloqueo
+- El registro guarda la version de los terminos aceptada y la fecha, y no crea la cuenta sin la aceptacion
+- Aceptacion de los terminos por cuentas existentes y del panel; repetirla conserva la primera fecha y una version nueva agrega otra fila
+- Al borrar una cuenta (por ejemplo, al dar de baja un negocio) se borran sus aceptaciones
 
 ## Pendiente para la siguiente fase
 
 - Mejoras UX en rewards/redemptions y panel admin.
 - Isla: piezas que den los negocios donde el cliente gana puntos, y medir la isla 3D en un iPhone.
+- Legal: revision de los Terminos y el Aviso de Privacidad por un abogado antes del lanzamiento.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Auth\AcceptTermsRequest;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
@@ -116,6 +117,14 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return $this->success('Perfil obtenido correctamente.', new UserResource($request->user()->load('role')));
+        return $this->success('Perfil obtenido correctamente.', new UserResource($request->user()->load(['role', 'legalAcceptances'])));
+    }
+
+    // La cuenta que inicio sesion acepta los Terminos y Condiciones y el Aviso de Privacidad (clientes y administradores).
+    public function acceptTerms(AcceptTermsRequest $request): JsonResponse
+    {
+        $user = $this->authService->acceptTerms($request->user(), $request->validated()['terminos_version']);
+
+        return $this->success('Aceptación guardada correctamente.', new UserResource($user));
     }
 }

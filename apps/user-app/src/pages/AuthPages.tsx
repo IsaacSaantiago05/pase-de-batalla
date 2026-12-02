@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { AVISO_SIMPLIFICADO, LEGAL } from '@shared/legal'
+import { CasillaTerminos, TERMINOS_SIN_ACEPTAR } from '@shared/LegalAcceptance'
 import { BackButton, Button, GLOW_SCREEN_BACKGROUND, GlowButton, Icon, InputField, Notice } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { useGoBack } from '../components/AppLayout'
@@ -10,7 +12,7 @@ import { APP_NAME, setSession } from '../lib/auth'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
 
 type AuthResponse = {
-  user: { rol: string }
+  user: { rol: string; terminos_aceptados?: string[] }
   token: string
 }
 
@@ -47,6 +49,8 @@ const registerRules: Rules = {
   nombre: (value) => (value.trim() ? undefined : 'Escribe tu nombre de jugador.'),
   correo: checkEmail,
   password: (value) => (meetsAllRequirements(value) ? undefined : PASSWORD_REQUIREMENTS_ERROR),
+  // La casilla de los terminos: 'si' cuando esta marcada.
+  acepta_terminos: (value) => (value ? undefined : TERMINOS_SIN_ACEPTAR),
 }
 
 function validateAll(rules: Rules, values: Record<string, string>): FieldErrors {
@@ -142,7 +146,9 @@ export function LoginPage() {
       // Credenciales incorrectas se muestran como aviso general: no se indica cual de los dos campos fallo.
       // `app` le dice al servidor que se entra desde la app del cliente: una cuenta de administrador se rechaza.
       const response = await apiPost<AuthResponse>('/auth/login', { correo: correo.trim(), password, app: APP_NAME })
-      setSession({ token: response.data.token, role: response.data.user.rol })
+      // Si la cuenta aun no acepta los terminos vigentes, la app se lo pide antes de entrar (ProtectedRoute).
+      const terminos = response.data.user.terminos_aceptados?.includes(LEGAL.version) ? LEGAL.version : undefined
+      setSession({ token: response.data.token, role: response.data.user.rol, terminos })
       navigate('/home')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible iniciar sesión')
@@ -213,13 +219,15 @@ export function RegisterPage() {
   const [error, setError] = useState('')
   const { fieldErrors, setFieldErrors, onFieldChange, onFieldBlur } = useLiveValidation(registerRules)
   const [sending, setSending] = useState(false)
-  const fieldOrder = ['nombre', 'correo', 'password']
+  // Casilla "Acepto los Terminos y Condiciones y el Aviso de Privacidad".
+  const [acepta, setAcepta] = useState(false)
+  const fieldOrder = ['nombre', 'correo', 'password', 'acepta_terminos']
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError('')
 
-    const errors = validateAll(registerRules, { nombre, correo, password })
+    const errors = validateAll(registerRules, { nombre, correo, password, acepta_terminos: acepta ? 'si' : '' })
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) {
       focusFirstError(errors, fieldOrder)
@@ -235,8 +243,11 @@ export function RegisterPage() {
         password,
         // Ya no se pide repetirla (el ojo permite revisarla); el backend la sigue exigiendo.
         password_confirmation: password,
+        // La version es la de los documentos que esta app muestra: es la que queda guardada como aceptada.
+        acepta_terminos: true,
+        terminos_version: LEGAL.version,
       })
-      setSession({ token: response.data.token, role: response.data.user.rol })
+      setSession({ token: response.data.token, role: response.data.user.rol, terminos: LEGAL.version })
       navigate('/home')
     } catch (err) {
       // Errores por campo del servidor (por ejemplo, correo ya registrado) se muestran bajo su campo.
@@ -247,6 +258,9 @@ export function RegisterPage() {
         }
         setFieldErrors(serverErrors)
         focusFirstError(serverErrors, fieldOrder)
+        // Un error que no es de un campo visible (la version de los terminos) se muestra como aviso general.
+        const hidden = Object.keys(serverErrors).find((field) => !fieldOrder.includes(field))
+        if (hidden) setError(serverErrors[hidden])
       } else {
         setError(err instanceof Error ? err.message : 'No fue posible registrar la cuenta')
       }
@@ -307,9 +321,19 @@ export function RegisterPage() {
           />
         </div>
 
-        <div className="rounded-xl p-3 text-xs leading-relaxed text-ink-60" style={{ background: 'var(--pb-veil-3)', border: '1px solid var(--pb-veil-6)' }}>
-          Al crear una cuenta aceptas nuestros <span style={{ color: 'var(--pb-gold-ink)' }}>Términos y Condiciones</span> y{' '}
-          <span style={{ color: 'var(--pb-gold-ink)' }}>Política de Privacidad</span>.
+        {/* Sin marcar la casilla no se crea la cuenta; el servidor guarda la version aceptada y la fecha. */}
+        <div className="flex flex-col gap-3 rounded-xl p-3" style={{ background: 'var(--pb-veil-3)', border: '1px solid var(--pb-veil-6)' }}>
+          <CasillaTerminos
+            checked={acepta}
+            disabled={sending}
+            error={fieldErrors.acepta_terminos}
+            id="auth-acepta_terminos"
+            onChange={(marcada) => {
+              setAcepta(marcada)
+              onFieldChange('acepta_terminos', marcada ? 'si' : '')
+            }}
+          />
+          <p className="text-xs leading-relaxed text-ink-60">{AVISO_SIMPLIFICADO}</p>
         </div>
 
         {error && <Notice tone="error">{error}</Notice>}

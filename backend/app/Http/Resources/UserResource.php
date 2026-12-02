@@ -21,6 +21,9 @@ class UserResource extends JsonResource
             'rol' => $this->role?->nombre,
             'rol_id' => $this->rol_id,
             'negocio_id' => $this->negocio_id,
+            // Versiones de los Terminos y del Aviso de Privacidad que la cuenta ya acepto. Solo va en las respuestas
+            // de la propia cuenta (registro, inicio de sesion, /auth/me y /auth/terms), que cargan la relacion.
+            'terminos_aceptados' => $this->whenLoaded('legalAcceptances', fn () => $this->legalAcceptances->pluck('version')->values()->all()),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

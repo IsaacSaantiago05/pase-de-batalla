@@ -133,6 +133,8 @@ class AppAccessTest extends TestCase
     public function test_register_opens_a_client_app_session(): void
     {
         $this->postJson('/api/auth/register', [
+            'acepta_terminos' => true,
+            'terminos_version' => '2026-12-01',
             'nombre' => 'Ana Cliente',
             'correo' => 'ana@example.com',
             'password' => 'Password123!',

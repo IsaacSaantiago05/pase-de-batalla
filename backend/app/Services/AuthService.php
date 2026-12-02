@@ -32,7 +32,7 @@ class AuthService
         $clientRole = Role::query()->where('nombre', 'CLIENTE')->firstOrFail();
 
         $user = DB::transaction(function () use ($payload, $clientRole) {
-            return User::query()->create([
+            $user = User::query()->create([
                 'nombre' => $payload['nombre'],
                 'correo' => $payload['correo'],
                 'password' => $payload['password'],
@@ -40,12 +40,28 @@ class AuthService
                 'fecha_registro' => now(),
                 'estado' => true,
             ]);
+
+            // La cuenta nace con la constancia de que acepto los Terminos y el Aviso de Privacidad.
+            $this->acceptTerms($user, $payload['terminos_version']);
+
+            return $user;
         });
 
         // El registro solo existe en la app del cliente.
         $token = $user->createToken(self::APP_CLIENT)->plainTextToken;
 
-        return [$user->load('role'), $token];
+        return [$user->load(['role', 'legalAcceptances']), $token];
+    }
+
+    /**
+     * Guarda que la cuenta acepto esa version de los Terminos y del Aviso de Privacidad. Repetirlo no cambia
+     * nada: se conserva la fecha de la primera vez.
+     */
+    public function acceptTerms(User $user, string $version): User
+    {
+        $user->legalAcceptances()->firstOrCreate(['version' => $version], ['aceptado_en' => now()]);
+
+        return $user->load(['role', 'legalAcceptances']);
     }
 
     /**
@@ -87,6 +103,6 @@ class AuthService
 
         $token = $user->createToken($app)->plainTextToken;
 
-        return [$user->load('role'), $token];
+        return [$user->load(['role', 'legalAcceptances']), $token];
     }
 }

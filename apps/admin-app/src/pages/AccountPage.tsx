@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { ApiError } from '@shared/api'
 import { PasswordRequirements } from '@shared/PasswordRequirements'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
@@ -228,6 +229,16 @@ export function AccountPage() {
 
       {message && <Notice tone="success">{message}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
+
+      <SectionTitle className="text-ink-40">Legal</SectionTitle>
+      <div className="pb-card flex flex-col rounded-2xl px-5 py-2 text-sm font-semibold">
+        <Link className="inline-flex min-h-11 items-center underline" style={{ color: 'var(--pb-gold-ink)' }} to="/terms">
+          Términos y Condiciones
+        </Link>
+        <Link className="inline-flex min-h-11 items-center underline" style={{ color: 'var(--pb-gold-ink)' }} to="/privacy">
+          Aviso de Privacidad
+        </Link>
+      </div>
     </AdminPage>
   )
 }
