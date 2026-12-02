@@ -65,7 +65,7 @@ class PointsService
     public function adjustPoints(User $actor, string $email, int $amount, string $reason, ?int $businessId = null): PointMovement
     {
         return DB::transaction(function () use ($actor, $email, $amount, $reason, $businessId) {
-            $targetUser = User::query()->where('correo', $email)->lockForUpdate()->firstOrFail();
+            $targetUser = User::query()->where('correo', $email)->whereNull('eliminada_en')->lockForUpdate()->firstOrFail();
 
             if (! $targetUser->hasRole('CLIENTE')) {
                 throw new RuntimeException('Solo se pueden ajustar puntos de clientes.');

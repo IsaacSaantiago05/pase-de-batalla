@@ -7,15 +7,18 @@ export type ApiEnvelope<T> = {
 }
 
 // Error de la API. En validaciones (422) trae el primer mensaje de cada campo en `fields`.
+// `data` es lo que la API haya mandado junto al error (por ejemplo, cuantos segundos esperar), o null.
 export class ApiError extends Error {
   status: number
   fields: Record<string, string>
+  data: unknown
 
-  constructor(message: string, status: number, errors?: Record<string, string[]>) {
+  constructor(message: string, status: number, errors?: Record<string, string[]>, data: unknown = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.fields = Object.fromEntries(Object.entries(errors ?? {}).map(([field, messages]) => [field, messages[0] ?? '']))
+    this.data = data
   }
 }
 
@@ -64,7 +67,7 @@ export function createApiClient(baseUrl: string, getToken: () => string | null |
 
     if (!response.ok || body === null) {
       const errors = (body as { errors?: Record<string, string[]> } | null)?.errors
-      throw new ApiError(body?.message ?? `Error de servidor (${response.status})`, response.status, errors)
+      throw new ApiError(body?.message ?? `Error de servidor (${response.status})`, response.status, errors, body?.data ?? null)
     }
 
     return body

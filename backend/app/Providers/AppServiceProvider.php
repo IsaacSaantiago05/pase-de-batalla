@@ -53,6 +53,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth-forgot-password', fn (Request $request): Limit => Limit::perMinute(3)->by($request->ip()));
         RateLimiter::for('auth-reset-password', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip()));
 
+        // Verificar el correo: pocos codigos por hora (cada uno es un correo que sale) y pocos intentos por minuto.
+        // Ademas, cada codigo aguanta 5 intentos y entre un envio y otro hay que esperar (EmailVerificationService).
+        RateLimiter::for('email-code-send', fn (Request $request): Limit => Limit::perHour(10)->by('user:'.$request->user()?->id));
+        RateLimiter::for('email-code-verify', fn (Request $request): Limit => Limit::perMinute(10)->by('user:'.$request->user()?->id));
+
+        // Eliminar la cuenta pide la contrasena: con una sesion robada no se pueden probar contrasenas sin limite.
+        RateLimiter::for('account-delete', fn (Request $request): Limit => Limit::perMinute(5)->by('user:'.$request->user()?->id));
+
         RateLimiter::for('qr-redeem', function (Request $request): Limit {
             $userKey = $request->user()?->id ? 'user:'.$request->user()->id : 'guest';
 

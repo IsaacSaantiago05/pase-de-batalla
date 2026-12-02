@@ -23,6 +23,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then((module) => ({
 const HomePage = lazy(() => import('./pages/HomePage').then((module) => ({ default: module.HomePage })))
 const RewardDetailPage = lazy(() => import('./pages/RewardDetailPage').then((module) => ({ default: module.RewardDetailPage })))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })))
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage').then((module) => ({ default: module.VerifyEmailPage })))
 
 function Lazy({ children }: { children: ReactNode }) {
   return <Suspense fallback={<LoadingState text="Cargando modulo..." />}>{children}</Suspense>
@@ -43,6 +44,7 @@ const PROTECTED = [
   { path: '/businesses/:id', element: <BusinessProfilePage /> },
   { path: '/join', element: <JoinPage /> },
   { path: '/profile', element: <ProfilePage /> },
+  { path: '/verify-email', element: <VerifyEmailPage /> },
   { path: '/about', element: <AboutPage /> },
 ]
 

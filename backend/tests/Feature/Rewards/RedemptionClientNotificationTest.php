@@ -350,7 +350,7 @@ class RedemptionClientNotificationTest extends TestCase
 
     private function makeUser(Role $role, string $name, string $email, ?int $businessId = null): User
     {
-        return User::query()->create([
+        return $this->verified(User::query()->create([
             'nombre' => $name,
             'correo' => $email,
             'password' => 'Password123',
@@ -358,7 +358,7 @@ class RedemptionClientNotificationTest extends TestCase
             'negocio_id' => $businessId,
             'estado' => true,
             'fecha_registro' => now(),
-        ]);
+        ]));
     }
 
     private function makeClient(string $name, string $email, int $points): User

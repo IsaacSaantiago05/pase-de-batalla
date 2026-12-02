@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Notifications\ResetPasswordNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,8 +23,16 @@ class User extends Authenticatable
 
     protected $table = 'usuarios';
 
+    // Nombre que queda en una cuenta que su dueño elimino: es lo que ven los negocios en su historial.
+    public const DELETED_NAME = 'Cuenta eliminada';
+
+    public const DELETED_MESSAGE = 'Esta cuenta fue eliminada por su dueño.';
+
     /**
      * Get the attributes that should be cast.
+     *
+     * `correo_verificado_en` y `eliminada_en` no son asignables en masa: solo cambian desde
+     * EmailVerificationService y AccountDeletionService.
      *
      * @return array<string, string>
      */
@@ -32,6 +40,8 @@ class User extends Authenticatable
     {
         return [
             'fecha_registro' => 'datetime',
+            'correo_verificado_en' => 'datetime',
+            'eliminada_en' => 'datetime',
             'estado' => 'boolean',
             'password' => 'hashed',
         ];
@@ -73,9 +83,40 @@ class User extends Authenticatable
         return $this->hasMany(LegalAcceptance::class, 'usuario_id');
     }
 
+    // Codigo vigente para verificar el correo, si pidio uno.
+    public function emailVerificationCode(): HasOne
+    {
+        return $this->hasOne(EmailVerificationCode::class, 'usuario_id');
+    }
+
     public function isActive(): bool
     {
         return (bool) $this->estado;
+    }
+
+    /**
+     * El dueño elimino la cuenta: ya no tiene datos personales ni acceso, y solo queda la fila de la que
+     * cuelga su historial (ver App\Services\AccountDeletionService).
+     */
+    public function isDeleted(): bool
+    {
+        return $this->eliminada_en !== null;
+    }
+
+    // Laravel guarda la verificacion en `email_verified_at`; aqui las columnas son `correo` y `correo_verificado_en`.
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->correo_verificado_en !== null;
+    }
+
+    public function markEmailAsVerified(): bool
+    {
+        return $this->forceFill(['correo_verificado_en' => $this->freshTimestamp()])->save();
+    }
+
+    public function getEmailForVerification(): string
+    {
+        return $this->correo;
     }
 
     public function hasRole(string ...$roles): bool

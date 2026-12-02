@@ -21,6 +21,8 @@ pase-de-batalla/
 
 - Autenticacion API con Sanctum.
 - Registro, login, logout, perfil autenticado y recuperacion de password.
+- Verificacion del correo del cliente con un codigo de 6 digitos (sin verificar se puede usar la app, pero no canjear).
+- Eliminacion de la cuenta por el propio cliente, al momento: se borran sus datos personales y su historial queda anonimo.
 - Roles: CLIENTE, ADMINISTRADOR_NEGOCIO, ADMINISTRADOR_GENERAL.
 - Gestion inicial de usuarios y negocios con aislamiento por negocio.
 - Motor de puntos globales con historial. El nivel del cliente se calcula con sus puntos ganados (no se guarda). La plataforma solo maneja puntos, no dinero.
@@ -46,7 +48,10 @@ pase-de-batalla/
 - pase_batalla_tiers (los niveles 2 a 150 del pase)
 - usuario_pase_batalla (niveles que cada cliente ya reclamo)
 - aceptaciones_legales (que version de los terminos acepto cada cuenta y cuando)
+- codigos_verificacion_correo (el codigo vigente de cada cuenta que aun no verifica su correo; se guarda cifrado en un solo sentido, como las contrasenas)
 - personal_access_tokens (Sanctum)
+
+`usuarios` tiene ademas `correo_verificado_en` (cuando se verifico el correo; las cuentas que ya existian quedaron verificadas al migrar) y `eliminada_en` (cuando el cliente elimino su cuenta).
 
 ### Seeders incluidos
 
@@ -72,7 +77,9 @@ Usuario admin de desarrollo:
 
 Auth:
 
-- POST /api/auth/register (`nombre`, `correo`, `password`, `password_confirmation`, `acepta_terminos` y `terminos_version`): sin aceptar los terminos no se crea la cuenta (ver "Terminos y Condiciones y Aviso de Privacidad").
+- POST /api/auth/register (`nombre`, `correo`, `password`, `password_confirmation`, `acepta_terminos` y `terminos_version`): sin aceptar los terminos no se crea la cuenta (ver "Terminos y Condiciones y Aviso de Privacidad"). Al crear la cuenta se envia el codigo de verificacion; la respuesta trae `verificacion.codigo_enviado` (`false` si el servidor de correo fallo: la cuenta se crea igual y el codigo se pide despues).
+- POST /api/auth/email/code (solo CLIENTE): envia un codigo nuevo al correo de la cuenta. Ver "Verificacion del correo".
+- POST /api/auth/email/verify (solo CLIENTE; `codigo`, 6 digitos): verifica el correo.
 - POST /api/auth/login (`correo`, `password` y `app`: `cliente` o `panel`)
 - POST /api/auth/terms (con sesion, cualquier rol; `acepta_terminos` y `terminos_version`): guarda que la cuenta acepto esa version de los terminos.
 - POST /api/auth/forgot-password (`correo`): si falla el servidor de correo responde 503 (ver "Correo real"); si no, siempre responde lo mismo, "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña...", aunque el correo no tenga cuenta o ya se haya pedido un enlace hace menos de un minuto; asi no sirve para averiguar que correos estan registrados
@@ -90,6 +97,9 @@ Rate limit aplicado:
 - /api/auth/reset-password: 5 intentos por minuto por IP
 - /api/qr/redeem: 10 intentos por minuto por IP + usuario
 - /api/redemptions: 10 intentos por minuto por IP + usuario
+- /api/auth/email/code: 10 codigos por hora por cuenta (ademas de la espera de 60 segundos entre uno y otro)
+- /api/auth/email/verify: 10 intentos por minuto por cuenta (ademas de los 5 intentos de cada codigo)
+- /api/profile/delete: 5 intentos por minuto por cuenta
 - Todo lo que pide sesion: 240 peticiones por minuto por cuenta (limite `api`). El uso normal queda muy por debajo; las apps consultan avisos cada 20 o 30 segundos.
 
 Los limites por IP dependen de que el servidor conozca la IP real de quien llama: detras de un proxy hay que configurar `TRUSTED_PROXIES` (ver "Seguridad").
@@ -100,12 +110,24 @@ Mensajes de la API: los errores de validacion (422) traen en `message` solo el p
 
 Correo de recuperacion: `App\Notifications\ResetPasswordNotification`, en español (los textos fijos de la plantilla de Laravel estan en `backend/lang/es.json`). Se envia a la columna `correo` del usuario (`User::routeNotificationForMail`); sin eso Laravel buscaba un campo `email`, que no existe, y el correo nunca salia. El enlace del correo lleva directo a `FRONTEND_USER_URL/reset-password?token=...&correo=...` y vence a los 60 minutos. Se arma con esa direccion configurada y nunca con el host de la peticion: si no, quien pide el restablecimiento de otra cuenta podria hacer que el enlace apuntara a un sitio suyo. La ruta `/reset-password/{token}` del backend se conserva solo para los correos enviados antes de este cambio. Con `MAIL_MAILER=log` (desarrollo) el correo no se envia: queda completo en `backend/storage/logs/laravel.log` (ver "Correo real").
 
+Verificacion del correo (solo cuentas CLIENTE):
+
+- El codigo tiene 6 digitos, llega por correo (`App\Notifications\EmailVerificationCodeNotification`, en español), vence a los 15 minutos y admite 5 intentos. Cada cuenta tiene un solo codigo vigente: pedir otro reemplaza al anterior, y hay que esperar 60 segundos entre uno y otro. En la base se guarda cifrado en un solo sentido, igual que una contrasena.
+- **Sin verificar la cuenta funciona**: puede entrar, escanear QR, ganar puntos, reclamar niveles y armar su isla. Lo unico bloqueado es canjear: POST /api/redemptions responde 403 "Verifica tu correo para poder canjear recompensas."
+- POST /api/auth/email/code responde 200 con `correo`, `reenviar_en` (segundos) y `vigencia_minutos`; si el correo ya estaba verificado, 200 con `correo_verificado: true` y sin enviar nada; si aun no pasan los 60 segundos, 429 con `reenviar_en`; si falla el servidor de correo, 503 (ver "Correo real").
+- POST /api/auth/email/verify responde 422 en `codigo` cuando no coincide ("El código no es correcto. Te quedan N intentos."), ya vencio, se quedo sin intentos, era para otro correo o nunca se pidio. Un codigo correcto solo sirve una vez.
+- Si el cliente cambia su correo (PUT /api/profile), el nuevo queda sin verificar y se le envia un codigo. Si se lo cambia un administrador (PUT /api/users/{user}) tambien queda sin verificar, pero no se envia nada: el cliente pide el codigo desde la app.
+- Las cuentas del panel no pasan por esto: se crean ya verificadas (las da de alta el administrador general) y estas dos rutas les responden 403.
+- Todas las respuestas que traen un usuario (registro, inicio de sesion, GET /api/auth/me, perfil) incluyen `correo_verificado`.
+
 Usuarios:
 
 - GET /api/users
 - GET /api/users/{user}
 - PUT /api/users/{user}
 - PATCH /api/users/{user}/status
+
+Las cuentas que su dueño elimino no aparecen en GET /api/users, y consultarlas, editarlas o cambiar su estado responde 404 "Esta cuenta fue eliminada por su dueño."
 
 Negocios:
 
@@ -192,12 +214,22 @@ Directorio y perfil (cualquier usuario autenticado):
 - PUT /api/profile (nombre, correo, password). Cambiar el `correo` o la `password` exige `password_actual` y cierra las demas sesiones de la cuenta; cambiar solo el nombre no la pide (reenviar el mismo correo no cuenta como cambio). Un ADMINISTRADOR_NEGOCIO no puede cambiar su propio correo, ni con su contrasena: responde 422 en `correo` con "Tu correo solo lo puede cambiar el administrador general." Asi una sesion abierta no basta para quedarse con la cuenta cambiando el correo y usando "olvide mi contrasena".
 - POST /api/profile/photo: sube o cambia la foto de perfil propia. Se envia como `multipart/form-data` en el campo `imagen` (JPG, PNG o WebP, maximo 2 MB).
 - DELETE /api/profile/photo: quita la foto de perfil propia.
+- POST /api/profile/delete (solo CLIENTE; `password_actual` y `confirmacion: true`): elimina la cuenta propia, al momento y sin vuelta atras. Con la contrasena mal responde 422 "La contraseña no es correcta." y no cambia nada.
+
+Eliminar la cuenta. Se borra lo personal y se conserva, sin nombre, lo que forma parte del historial de los negocios:
+
+- Se borran el nombre, el correo, la contrasena, la foto, la isla (piezas desbloqueadas y colocadas), los niveles reclamados del pase, los avisos, las aceptaciones de los terminos, el codigo de verificacion y todas las sesiones. La fila de `usuarios` se queda, inactiva, con el nombre "Cuenta eliminada", un correo de relleno (`eliminada-<id>-<aleatorio>@cuenta-eliminada.invalid`, un dominio que nunca recibe correo) y `eliminada_en`.
+- Los canjes que aun no se entregaban (PENDIENTE y CONFIRMADO) se cancelan con el motivo "El cliente eliminó su cuenta.": se repone la existencia y queda el movimiento de devolucion. Los entregados no cambian.
+- Los movimientos de puntos y los canjes se conservan: las estadisticas, el historial y las existencias de cada negocio quedan igual. En el panel esa cuenta aparece como "Cuenta eliminada", tambien en los avisos de canje que el negocio ya tenia.
+- Nadie puede volver a entrar a esa cuenta ni recuperar su contrasena. El correo original queda libre: se puede crear una cuenta nueva con el, que empieza de cero.
+- Una cuenta eliminada no recibe ajustes de puntos y no cuenta en `clientes_registrados`.
+- Las cuentas del panel no se eliminan por aqui (403): las del negocio las administra el administrador general.
 
 `foto_url` solo aparece en el perfil de su dueño (GET /api/auth/me y las respuestas de /api/profile); los listados de usuarios que ven los administradores no la incluyen. Las fotos se guardan en `storage/app/public/usuarios`.
 
 Clientes del negocio:
 
-- GET /api/business-clients (ADMINISTRADOR_NEGOCIO: su negocio; ADMINISTRADOR_GENERAL: requiere `negocio_id`). Clientes con movimientos en el negocio, con puntos ganados, visitas y ultima visita.
+- GET /api/business-clients (ADMINISTRADOR_NEGOCIO: su negocio; ADMINISTRADOR_GENERAL: requiere `negocio_id`). Clientes con movimientos en el negocio, con puntos ganados, visitas y ultima visita. Un cliente que elimino su cuenta sigue en la lista con sus numeros, como "Cuenta eliminada", con `correo: null` y `eliminada: true`.
 
 Ajustes manuales (solo ADMINISTRADOR_GENERAL):
 
@@ -233,11 +265,11 @@ Cada recompensa trae `foto_url` (null si no tiene foto). Existencias: cada canje
 Canjes:
 
 - GET /api/redemptions/my (solo CLIENTE)
-- POST /api/redemptions (solo CLIENTE)
+- POST /api/redemptions (solo CLIENTE). Pide el correo verificado: sin verificar responde 403 "Verifica tu correo para poder canjear recompensas."
 - GET /api/redemptions/business (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL)
 - PATCH /api/redemptions/{redemption}/status (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL). Recibe `estado` (CONFIRMADO, COMPLETADO o CANCELADO) y, solo al cancelar, `motivo` (opcional, maximo 255).
 
-El canje sigue un orden fijo: PENDIENTE → CONFIRMADO → COMPLETADO (entregado). Marcar como entregado un canje sin confirmar responde 422 ("Primero confirma el canje antes de marcarlo como entregado."). Se puede cancelar mientras este PENDIENTE o CONFIRMADO; COMPLETADO y CANCELADO ya no cambian. Al cancelar se repone la existencia y los puntos vuelven al cliente en ese momento (movimiento AJUSTE sin `otorgado_por`, con el motivo "Devolución: canje de «...» cancelado por {negocio}"). El motivo que escriba el administrador se guarda en `canjes.motivo_cancelacion`; si el canje se cancela porque el negocio se suspende o se da de baja, queda "El negocio se suspendió." o "El negocio se dio de baja.". Cada canje trae `motivo_cancelacion` y `negocio_nombre`.
+El canje sigue un orden fijo: PENDIENTE → CONFIRMADO → COMPLETADO (entregado). Marcar como entregado un canje sin confirmar responde 422 ("Primero confirma el canje antes de marcarlo como entregado."). Se puede cancelar mientras este PENDIENTE o CONFIRMADO; COMPLETADO y CANCELADO ya no cambian. Al cancelar se repone la existencia y los puntos vuelven al cliente en ese momento (movimiento AJUSTE sin `otorgado_por`, con el motivo "Devolución: canje de «...» cancelado por {negocio}"). El motivo que escriba el administrador se guarda en `canjes.motivo_cancelacion`; si el canje se cancela porque el negocio se suspende o se da de baja, queda "El negocio se suspendió." o "El negocio se dio de baja."; si el cliente elimina su cuenta, "El cliente eliminó su cuenta.". Cada canje trae `motivo_cancelacion` y `negocio_nombre`.
 
 Notificaciones (cada usuario solo ve las suyas):
 
@@ -283,6 +315,7 @@ Rutas funcionales iniciales:
 - /register
 - /forgot-password
 - /reset-password (se abre desde el enlace del correo: toma el token y el correo del enlace y solo pide la contraseña nueva; con un enlace incompleto ofrece pedir uno nuevo)
+- /verify-email (escribir el codigo de 6 digitos que llega por correo)
 - /home
 - /island
 - /battle-pass
@@ -301,6 +334,10 @@ Rutas funcionales iniciales:
 Incluye proteccion de rutas por sesion y consumo real de API para auth, puntos, historial, battle pass e isla.
 
 La app solo acepta cuentas de cliente: una cuenta de administrador ve "Esta cuenta es del panel de administración. Inicia sesión en el panel." al intentar entrar. Si la API rechaza la sesion guardada (401: vencio o se cerro desde otro lado), la app la borra y vuelve a /login con el aviso "Tu sesión terminó. Vuelve a iniciar sesión.". "Cerrar sesion" (en /profile) invalida la sesion tambien en el servidor; sin conexion se borra de todos modos del telefono. En "Editar perfil", al modificar el correo aparece el campo "Contraseña actual".
+
+Verificar el correo: al crear la cuenta la app lleva a /verify-email, donde se escribe el codigo (solo acepta digitos, aunque se pegue con espacios), se puede pedir otro cuando pasa la espera y "Ahora no" deja entrar sin verificar. Mientras el correo siga sin verificar, /profile muestra el aviso "Tu correo aún no está verificado" con el boton para verificarlo, y el detalle de una recompensa que ya se alcanza con los puntos ofrece "VERIFICAR CORREO" en lugar de canjear; al terminar se regresa a donde se estaba. Cambiar el correo en "Editar perfil" vuelve a pedir la verificacion.
+
+Eliminar la cuenta: al final de /profile esta "Eliminar mi cuenta". Abre un dialogo en dos pasos: primero explica que se borra, que se conserva y cuantos canjes sin recoger se van a cancelar; despues pide la contrasena. Al terminar, la app borra la sesion del telefono y vuelve a /login con el aviso "Tu cuenta y tus datos se eliminaron.".
 
 El flujo de QR para cliente ya permite escaneo por camara (ademas de ingreso manual de token).
 
@@ -345,6 +382,7 @@ Rutas funcionales iniciales:
 - /points
 - /rewards
 - /redemptions
+- /clients (clientes del negocio; uno que elimino su cuenta aparece como "Cuenta eliminada", sin correo)
 - /history
 - /users
 - /businesses (alta de negocios; suspender, reactivar y dar de baja; solo administrador general)
@@ -386,6 +424,8 @@ Donde se ven:
 - Panel: enlaces al pie de /login y en la seccion "Legal" de /account.
 
 Para cambiar los datos del responsable o el correo de contacto, edita el objeto `LEGAL` al inicio de `legal.tsx`. Hoy el responsable es el equipo del proyecto y el contacto es el correo del proyecto.
+
+La version vigente es la del 2026-12-02: los documentos ya explican la verificacion del correo, que la cuenta se elimina desde Perfil y que se borra y que se conserva al hacerlo, y que las tipografias van dentro de la app (ya no se piden a Google).
 
 ### Aceptacion de cada cuenta
 
@@ -480,8 +520,9 @@ npm audit --omit=dev
 
 ### Pendiente
 
-- Eliminar la cuenta desde la app (hoy se pide por correo) y un mecanismo de apelacion para cuentas o negocios suspendidos.
-- CAPTCHA en registro y recuperacion, verificacion del correo al registrarse y segundo factor para los administradores.
+- Un mecanismo de apelacion para cuentas o negocios suspendidos.
+- CAPTCHA en registro y recuperacion, y segundo factor para los administradores.
+- Un administrador puede cambiar el correo de un cliente con PUT /api/users/{user}; el panel no usa esa ruta. Conviene limitarla o quitarla: quien controla el correo de una cuenta puede pedir "olvide mi contrasena" y quedarse con ella.
 - Recodificar las fotos tambien en el servidor: necesita la extension `gd` de PHP, que hoy no esta instalada.
 - El token de sesion se guarda en `localStorage`: la CSP reduce el riesgo, pero un programa colado en la pagina podria leerlo. La alternativa (cookie `HttpOnly`) pide que las apps y la API compartan dominio.
 - Respaldos de la base con prueba de restauracion, y un archivo `security.txt` con el contacto para reportar fallas.
@@ -510,7 +551,9 @@ Fuera del entorno local, la API solo acepta llamadas del navegador desde esas do
 
 ### Correo real
 
-Con `MAIL_MAILER=log` (el valor de `.env.example`) **no se envia ningun correo**: "Olvide mi contraseña" responde que lo envio, pero el correo solo se escribe en `backend/storage/logs/laravel.log`. Para que llegue a la bandeja de entrada hay que darle al backend un servidor de correo en `backend/.env`. Sirve cualquier SMTP; con una cuenta de Gmail:
+La plataforma envia dos correos: el codigo para verificar el correo de una cuenta nueva y el enlace para recuperar la contraseña.
+
+Con `MAIL_MAILER=log` (el valor de `.env.example`) **no se envia ningun correo**: "Olvide mi contraseña" responde que lo envio, pero el correo solo se escribe en `backend/storage/logs/laravel.log`. Ahi mismo queda el codigo de verificacion, que es de donde se toma para probar en desarrollo. Para que llegue a la bandeja de entrada hay que darle al backend un servidor de correo en `backend/.env`. Sirve cualquier SMTP; con una cuenta de Gmail:
 
 1. En la cuenta de Google que va a enviar los correos, activar la verificacion en dos pasos y crear una "contraseña de aplicación" (https://myaccount.google.com/apppasswords). Google da 16 letras: esa es la contraseña del SMTP, no la de la cuenta.
 2. En `backend/.env`:
@@ -530,7 +573,9 @@ Google muestra la contraseña de aplicación en cuatro grupos separados por espa
 
 `MAIL_FROM_ADDRESS` debe ser la misma cuenta de Gmail (Gmail no deja enviar a nombre de otra direccion). `MAIL_SCHEME` se queda en `null`: el cifrado se negocia solo. `MAIL_TIMEOUT` (15 por defecto) son los segundos que se espera al servidor de correo. El `.env` no se sube al repositorio: la contraseña de aplicación no debe escribirse en ningun archivo que si se suba.
 
-Si el servidor de correo falla al pedir el enlace (sin conexion, credenciales mal puestas), `POST /api/auth/forgot-password` responde 503 "No pudimos enviar el correo en este momento. Inténtalo de nuevo en unos minutos.", deja el motivo en el log y permite volver a pedirlo de inmediato.
+Si el servidor de correo falla al pedir el enlace (sin conexion, credenciales mal puestas), `POST /api/auth/forgot-password` responde 503 "No pudimos enviar el correo en este momento. Inténtalo de nuevo en unos minutos.", deja el motivo en el log y permite volver a pedirlo de inmediato. Con el codigo de verificacion pasa lo mismo en POST /api/auth/email/code; en el registro, en cambio, un fallo del correo no impide crear la cuenta (la respuesta trae `verificacion.codigo_enviado: false` y la app ofrece "Enviar código").
+
+Con el correo real conectado, **registrar una cuenta con un correo inventado si envia un correo** (y regresa un rebote a la cuenta que envia). Para probar sin enviar nada, arrancar el backend con `MAIL_MAILER=log`.
 
 El enlace del correo apunta a `FRONTEND_USER_URL`. Mientras sea `localhost`, el enlace solo abre en la misma computadora donde corre el proyecto; desde el telefono no funciona hasta desplegarlo.
 
@@ -661,6 +706,8 @@ Cobertura actual minima:
 - Proxies de confianza: la IP y el https que reporta un proxy solo cuentan si el proxy esta configurado
 - Limite de inicio de sesion por IP entre correos distintos, y limite general de la API por cuenta
 - El enlace del correo de recuperacion no sigue el host de la peticion; los enlaces de correos anteriores siguen llevando a la app
+- Verificacion del correo (`tests/Feature/Auth/EmailVerificationTest.php`): el registro envia el codigo y la cuenta empieza sin verificar; la cuenta se crea aunque el correo falle; el codigo correcto verifica y no sirve dos veces; los intentos fallidos se cuentan y el codigo muere al quinto; un codigo vencido o enviado a un correo anterior se rechaza; pedir otro exige esperar y reemplaza al anterior; sin verificar se ganan puntos pero no se canjea; cambiar el correo (el cliente o un administrador) obliga a verificar el nuevo; solo aplica a cuentas de cliente; limites de codigos e intentos
+- Eliminar la cuenta (`tests/Feature/Clients/AccountDeletionTest.php`): pide la contraseña y la confirmacion; borra los datos personales, la isla, los avisos y cierra todas las sesiones; nadie vuelve a entrar ni recupera la contraseña; los canjes sin entregar se cancelan con reposicion y los entregados se quedan; el historial y las estadisticas del negocio no cambian; el mismo correo puede empezar de cero; solo los clientes eliminan su cuenta y los intentos estan limitados
 
 ## Pendiente para la siguiente fase
 

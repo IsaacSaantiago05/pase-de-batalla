@@ -274,14 +274,14 @@ class RedemptionFlowTest extends TestCase
 
     private function createClient(string $correo): User
     {
-        return User::query()->create([
+        return $this->verified(User::query()->create([
             'nombre' => 'Cliente '.strtoupper(substr($correo, 0, 3)),
             'correo' => $correo,
             'password' => 'Password123',
             'rol_id' => $this->clienteRole->id,
             'estado' => true,
             'fecha_registro' => now(),
-        ]);
+        ]));
     }
 
     private function createReward(int $businessId, int $requiredPoints, int $stock): Reward

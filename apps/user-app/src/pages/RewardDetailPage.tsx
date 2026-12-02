@@ -4,6 +4,7 @@ import { dual } from '@shared/colors'
 import { Button, Icon, LoadingState, Notice, ScreenHeader, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, apiPost, listData } from '../lib/api'
+import type { VerifyEmailState } from './VerifyEmailPage'
 
 type Reward = {
   id: number
@@ -39,6 +40,7 @@ export function RewardDetailPage() {
   const [step, setStep] = useState<Step>('detail')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [emailVerified, setEmailVerified] = useState(true)
 
   useEffect(() => {
     // La API no tiene detalle por id: la recompensa llega desde la lista; si se entra directo por URL se busca en ella.
@@ -55,6 +57,12 @@ export function RewardDetailPage() {
         else setError('La recompensa no existe o ya no está disponible.')
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'No fue posible cargar la recompensa'))
+
+    // Para canjear hace falta el correo verificado. Si la consulta falla no se bloquea nada aqui: el servidor
+    // lo vuelve a comprobar al canjear.
+    apiGet<{ correo_verificado?: boolean }>('/auth/me')
+      .then((response) => setEmailVerified(response.data.correo_verificado !== false))
+      .catch(() => setEmailVerified(true))
   }, [id, location.state])
 
   async function redeem() {
@@ -202,6 +210,14 @@ export function RewardDetailPage() {
               ) : missing > 0 ? (
                 <div className="pb-soft w-full rounded-xl py-4 text-center font-display font-bold tracking-widest text-ink-30">
                   PUNTOS INSUFICIENTES · FALTAN {formatPoints(missing)}
+                </div>
+              ) : !emailVerified ? (
+                // Ya le alcanza, pero su correo sigue sin verificar: es lo unico que le falta para canjear.
+                <div className="flex flex-col gap-3">
+                  <Notice tone="info">Verifica tu correo para poder canjear recompensas. Solo toma un minuto.</Notice>
+                  <Button className="w-full tracking-widest" onClick={() => navigate('/verify-email', { state: { volver: location.pathname } satisfies VerifyEmailState })} size="lg">
+                    VERIFICAR CORREO
+                  </Button>
                 </div>
               ) : (
                 <Button className="w-full tracking-widest" onClick={() => setStep('confirm')} size="lg">

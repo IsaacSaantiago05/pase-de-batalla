@@ -34,7 +34,9 @@ class StatisticsService
                 $data['clientes_activos'][$name] = $this->activeClients($businessId, $from);
             }
 
+            // Cuentas que existen hoy: las que su dueño elimino ya no cuentan como registradas.
             $data['clientes_registrados'] = User::query()
+                ->whereNull('eliminada_en')
                 ->whereHas('role', fn ($role) => $role->where('nombre', 'CLIENTE'))
                 ->count();
         }

@@ -28,7 +28,7 @@ class AdministratorService
         }
 
         return DB::transaction(function () use ($payload, $role) {
-            return User::query()->create([
+            $administrator = User::query()->create([
                 'nombre' => $payload['nombre'],
                 'correo' => $payload['correo'],
                 'password' => $payload['password'],
@@ -37,6 +37,12 @@ class AdministratorService
                 'estado' => $payload['estado'] ?? true,
                 'fecha_registro' => now(),
             ]);
+
+            // La verificacion del correo con codigo es de las cuentas de cliente; las del panel las crea el
+            // administrador general con un correo que el ya conoce, y nacen verificadas.
+            $administrator->markEmailAsVerified();
+
+            return $administrator;
         });
     }
 }

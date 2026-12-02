@@ -7,6 +7,7 @@ use App\Http\Controllers\BusinessClientController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessProfileController;
 use App\Http\Controllers\DirectoryController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\IslandController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
@@ -39,7 +40,16 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/terms', [AuthController::class, 'acceptTerms']);
         Route::post('/logout', [AuthController::class, 'logout']);
+
+        // Verificar el correo de la cuenta de cliente con un codigo de 6 digitos: pedirlo y escribirlo.
+        Route::prefix('email')->middleware('role:CLIENTE')->group(function (): void {
+            Route::post('/code', [EmailVerificationController::class, 'send'])->middleware('throttle:email-code-send');
+            Route::post('/verify', [EmailVerificationController::class, 'verify'])->middleware('throttle:email-code-verify');
+        });
     });
+
+    // El cliente elimina su propia cuenta (pide su contrasena). Las cuentas del panel las administra el administrador general.
+    Route::post('/profile/delete', [ProfileController::class, 'destroy'])->middleware(['role:CLIENTE', 'throttle:account-delete']);
 
     Route::middleware('role:CLIENTE,ADMINISTRADOR_NEGOCIO,ADMINISTRADOR_GENERAL')->group(function (): void {
         Route::put('/profile', [ProfileController::class, 'update']);

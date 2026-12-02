@@ -31,11 +31,13 @@ class AuthController extends Controller
 
     public function register(RegisterRequest $request): JsonResponse
     {
-        [$user, $token] = $this->authService->register($request->validated());
+        [$user, $token, $codeSent] = $this->authService->register($request->validated());
 
         return $this->success('Registro completado correctamente.', [
             'user' => new UserResource($user),
             'token' => $token,
+            // Si el codigo para verificar el correo salio; si no, la app ofrece pedirlo de nuevo.
+            'verificacion' => ['codigo_enviado' => $codeSent],
         ], 201);
     }
 

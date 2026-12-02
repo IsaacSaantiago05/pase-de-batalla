@@ -2,22 +2,26 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { alpha, dual } from '@shared/colors'
+import { Dialog } from '@shared/Dialog'
 import { ThemeSelector } from '@shared/ThemeSelector'
-import { ChevronRight, GlowButton, Icon, InputField, Notice, ScreenHeader, formatDate, formatPoints } from '@shared/ui'
+import { Button, ChevronRight, GlowButton, Icon, InputField, Notice, ScreenHeader, formatDate, formatPoints } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { PasswordRequirements } from '@shared/PasswordRequirements'
-import { ApiError, apiGet, apiPut, listData, signOut } from '../lib/api'
+import { ApiError, apiGet, apiPost, apiPut, leaveAfter, listData, signOut } from '../lib/api'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
 import { levelInfo } from '../lib/progress'
 import type { BattlePassProgress } from '../lib/progress'
 import { BadgeChip } from '../components/Badge'
 import { ProfilePhoto } from '../components/ProfilePhoto'
+import type { VerifyEmailState } from './VerifyEmailPage'
 
 type Profile = {
   id: number
   nombre: string
   correo: string
+  // Sin verificar, la cuenta no puede canjear recompensas.
+  correo_verificado: boolean
   foto_url: string | null
   fecha_registro: string | null
 }
@@ -28,6 +32,11 @@ type Panel = 'none' | 'data' | 'password'
 type DataErrors = { nombre?: string; correo?: string; password_actual?: string }
 
 const EMAIL_PASSWORD_REQUIRED = 'Escribe tu contraseña actual para cambiar el correo.'
+const DELETE_PASSWORD_REQUIRED = 'Escribe tu contraseña para eliminar tu cuenta.'
+// Lo que se lee en la pantalla de acceso despues de eliminar la cuenta.
+const ACCOUNT_DELETED_NOTICE = 'Tu cuenta y tus datos se eliminaron.'
+// Canjes que el negocio todavia no entrega: se cancelan al eliminar la cuenta.
+const UNDELIVERED = ['PENDIENTE', 'CONFIRMADO']
 
 export function ProfilePage() {
   const navigate = useNavigate()
@@ -49,6 +58,15 @@ export function ProfilePage() {
   const [passwordError, setPasswordError] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  // Acaba de cambiar el correo: el servidor ya mando el codigo al nuevo.
+  const [codeJustSent, setCodeJustSent] = useState(false)
+  // Canjes sin recoger: se avisa de ellos antes de eliminar la cuenta.
+  const [undelivered, setUndelivered] = useState(0)
+  // Eliminar la cuenta: paso 1 explica lo que se pierde, paso 2 pide la contraseña.
+  const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0)
+  const [deletePassword, setDeletePassword] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     apiGet<Profile>('/auth/me')
@@ -60,7 +78,13 @@ export function ProfilePage() {
       .catch((err) => setError(err instanceof Error ? err.message : 'No fue posible cargar el perfil'))
     apiGet<{ saldo_global: number }>('/points/balance').then((response) => setBalance(response.data.saldo_global)).catch(() => setBalance(null))
     apiGet<BattlePassProgress>('/battle-pass/progress').then((response) => setProgress(response.data)).catch(() => setProgress(null))
-    apiGet<{ data: unknown[] }>('/redemptions/my').then((response) => setRedemptions(listData(response.data).length)).catch(() => setRedemptions(null))
+    apiGet<{ data: { estado: string }[] }>('/redemptions/my')
+      .then((response) => {
+        const rows = listData(response.data)
+        setRedemptions(rows.length)
+        setUndelivered(rows.filter((row) => UNDELIVERED.includes(row.estado)).length)
+      })
+      .catch(() => setRedemptions(null))
   }, [])
 
   // El correo escrito es distinto del que tiene la cuenta: cambiarlo pide la contraseña actual.
@@ -84,7 +108,9 @@ export function ProfilePage() {
       setNombre(response.data.nombre)
       setCorreo(response.data.correo)
       setEmailPassword('')
-      setMessage(emailChanged ? 'Datos actualizados. Se cerraron tus otras sesiones.' : 'Datos actualizados.')
+      // El correo nuevo queda sin verificar y el servidor le manda su codigo.
+      setCodeJustSent(emailChanged)
+      setMessage(emailChanged ? 'Datos actualizados. Se cerraron tus otras sesiones y te enviamos un código para verificar tu nuevo correo.' : 'Datos actualizados.')
       setPanel('none')
     } catch (err) {
       // Lo que el servidor rechaza de un campo se muestra junto a ese campo.
@@ -127,6 +153,36 @@ export function ProfilePage() {
       setPanel('none')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible cambiar la contraseña')
+    }
+  }
+
+  function verifyEmail() {
+    const state: VerifyEmailState = { volver: '/profile', ...(codeJustSent ? { codigoEnviado: true } : {}) }
+    navigate('/verify-email', { state })
+  }
+
+  function closeDelete() {
+    setDeleteStep(0)
+    setDeletePassword('')
+    setDeleteError('')
+  }
+
+  // Eliminar la cuenta: el servidor borra los datos y cierra todas las sesiones; aqui solo queda salir.
+  async function deleteAccount() {
+    if (deletePassword === '') {
+      setDeleteError(DELETE_PASSWORD_REQUIRED)
+      return
+    }
+
+    setDeleteError('')
+    setDeleting(true)
+
+    try {
+      await leaveAfter(() => apiPost<null>('/profile/delete', { password_actual: deletePassword, confirmacion: true }), ACCOUNT_DELETED_NOTICE)
+      navigate('/login', { replace: true })
+    } catch (err) {
+      setDeleteError(err instanceof ApiError && err.fields.password_actual ? err.fields.password_actual : err instanceof Error ? err.message : 'No fue posible eliminar la cuenta')
+      setDeleting(false)
     }
   }
 
@@ -212,6 +268,24 @@ export function ProfilePage() {
             ))}
           </div>
         </div>
+
+        {/* Correo sin verificar: se puede usar la app, pero no canjear. */}
+        {profile && !profile.correo_verificado && (
+          <div className="mb-5 px-5">
+            <div className="flex flex-col gap-3 rounded-2xl p-4" style={{ background: alpha('var(--pb-gold)', 8), border: `1px solid ${alpha('var(--pb-gold)', 30)}` }}>
+              <div className="flex items-start gap-3">
+                <Icon className="mt-0.5 text-2xl" name="warning" />
+                <div>
+                  <p className="text-sm font-bold text-ink">Tu correo aún no está verificado</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-ink-60">Verifícalo con el código que te enviamos para poder canjear recompensas.</p>
+                </div>
+              </div>
+              <GlowButton className="w-full tracking-widest" onClick={verifyEmail} small>
+                VERIFICAR CORREO
+              </GlowButton>
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-col gap-3 px-5">
           {message && <Notice tone="success">{message}</Notice>}
@@ -303,9 +377,93 @@ export function ProfilePage() {
               <Icon className="w-7 text-xl" name="logout" />
               <span className="flex-1 text-sm font-bold text-red-hi">{closing ? 'Cerrando sesión...' : 'Cerrar sesión'}</span>
             </button>
+
+            {/* Discreto y al final: es definitivo, y el dialogo lo explica antes de pedir la contraseña. */}
+            <button className="mt-3 min-h-11 self-center px-4 text-sm font-semibold text-ink-40 underline underline-offset-4" onClick={() => setDeleteStep(1)} type="button">
+              Eliminar mi cuenta
+            </button>
           </div>
         </div>
       </div>
+
+      <Dialog
+        busy={deleting}
+        focusKey={deleteStep}
+        footer={
+          deleteStep === 2 ? (
+            <>
+              <Button disabled={deleting} onClick={() => setDeleteStep(1)} size="sm" variant="ghost">
+                ATRÁS
+              </Button>
+              <Button disabled={deleting || deletePassword === ''} onClick={() => void deleteAccount()} size="sm" variant="danger">
+                {deleting ? 'ELIMINANDO...' : 'ELIMINAR DEFINITIVAMENTE'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button onClick={closeDelete} size="sm" variant="ghost">
+                CANCELAR
+              </Button>
+              <Button
+                onClick={() => {
+                  setDeleteError('')
+                  setDeleteStep(2)
+                }}
+                size="sm"
+                variant="danger"
+              >
+                CONTINUAR
+              </Button>
+            </>
+          )
+        }
+        onClose={closeDelete}
+        open={deleteStep > 0}
+        title="Eliminar mi cuenta"
+        tone="danger"
+      >
+        {deleteStep === 1 && (
+          <>
+            <p>
+              Tu cuenta se elimina en el momento. <strong className="text-red-hi">No se puede deshacer.</strong>
+            </p>
+            <p className="font-display text-xs font-bold uppercase tracking-widest text-red-hi">Qué se borra</p>
+            <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-ink-30">
+              <li>Tu nombre, tu correo, tu contraseña y tu foto.</li>
+              <li>Tus puntos, tu nivel, tus insignias y tu isla.</li>
+              <li>Tus avisos y tus sesiones en todos tus dispositivos.</li>
+              <li>
+                Los canjes que aún no te entregan se cancelan.
+                {undelivered > 0 && <strong className="text-ink"> Tienes {undelivered === 1 ? '1 canje sin recoger' : `${undelivered} canjes sin recoger`}.</strong>}
+              </li>
+            </ul>
+            <p className="font-display text-xs font-bold uppercase tracking-widest text-ink-50">Qué se conserva</p>
+            <p>El historial de puntos y canjes de los negocios, ya sin tu nombre ni tu correo: ahí aparece como «Cuenta eliminada».</p>
+            <p className="text-ink-50">Después podrás crear una cuenta nueva con el mismo correo, pero empezará de cero.</p>
+          </>
+        )}
+
+        {deleteStep === 2 && (
+          <>
+            <p>Para confirmar que eres tú y eliminar tu cuenta, escribe tu contraseña.</p>
+            <InputField
+              autoComplete="current-password"
+              data-autofocus
+              error={deleteError}
+              label="Contraseña"
+              onChange={(e) => {
+                setDeletePassword(e.target.value)
+                if (e.target.value !== '') setDeleteError('')
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !deleting) void deleteAccount()
+              }}
+              type="password"
+              value={deletePassword}
+            />
+          </>
+        )}
+      </Dialog>
     </Page>
   )
 }

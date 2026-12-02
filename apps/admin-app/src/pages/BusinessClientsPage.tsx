@@ -7,7 +7,9 @@ import { getAdminSession } from '../lib/auth'
 type Client = {
   usuario_id: number
   nombre: string
-  correo: string
+  // Sin correo cuando el cliente elimino su cuenta: queda como "Cuenta eliminada", con sus visitas y puntos.
+  correo: string | null
+  eliminada?: boolean
   puntos_ganados: number
   visitas: number
   ultima_visita: string | null
@@ -79,7 +81,7 @@ export function BusinessClientsPage() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-sm font-bold text-ink">{client.nombre}</p>
-              <p className="mt-0.5 truncate text-xs text-ink-40">{client.correo}</p>
+              <p className="mt-0.5 truncate text-xs text-ink-40">{client.correo ?? 'El cliente eliminó su cuenta'}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <span className="font-mono-game text-yellow"><Icon className="mr-1" name="pointsSolid" />
                   {formatPoints(client.puntos_ganados)}</span>
