@@ -3,6 +3,7 @@ import { AdminLayout } from './components/AdminLayout'
 import { ProtectedAdminRoute } from './components/ProtectedAdminRoute'
 import { AccountPage } from './pages/AccountPage'
 import { AdministratorsPage } from './pages/AdministratorsPage'
+import { AppealsPage } from './pages/AppealsPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { BusinessClientsPage } from './pages/BusinessClientsPage'
 import { BusinessesPage } from './pages/BusinessesPage'
@@ -42,6 +43,7 @@ function App() {
           <Route path="/users" element={<ShellPage title="Usuarios" />} />
           <Route path="/businesses" element={<BusinessesPage />} />
           <Route path="/administrators" element={<AdministratorsPage />} />
+          <Route path="/appeals" element={<AppealsPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/levels" element={<ShellPage title="Niveles" />} />

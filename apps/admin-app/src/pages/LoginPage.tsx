@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { AccessAppeal, accessBlockFrom } from '@shared/AccessAppeal'
+import type { AccessBlock } from '@shared/AccessAppeal'
 import { LEGAL } from '@shared/legal'
 import { Button, Icon, InputField, Notice } from '@shared/ui'
 import { apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
@@ -20,11 +22,22 @@ export function LoginPage() {
   // Motivo por el que se cerro la sesion anterior (vencio, o el negocio fue suspendido), si lo hay.
   // Se queda hasta que se intenta entrar de nuevo, aunque la pagina se recargue.
   const [notice, setNotice] = useState(readLoginNotice)
+  // La cuenta no puede entrar porque esta desactivada o su negocio suspendido: si puede apelar y en que va su
+  // apelacion. Vale para el correo y la contraseña con los que se intento entrar: se quita en cuanto cambian.
+  const [block, setBlock] = useState<AccessBlock | null>(null)
+
+  // Quien apela no tiene sesion: se identifica con el correo y la contraseña que acaba de escribir.
+  async function sendAppeal(mensaje: string) {
+    const response = await apiPost<{ bloqueo: AccessBlock | null }>('/auth/appeals', { correo, password, mensaje })
+    setBlock(response.data.bloqueo)
+    return response.message
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError('')
     setNotice('')
+    setBlock(null)
     clearLoginNotice()
     setSending(true)
 
@@ -37,6 +50,8 @@ export function LoginPage() {
       navigate('/dashboard')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible iniciar sesión')
+      // Cuenta desactivada o negocio suspendido: la API dice ademas si se puede apelar.
+      setBlock(accessBlockFrom(err))
     } finally {
       setSending(false)
     }
@@ -55,12 +70,31 @@ export function LoginPage() {
         </div>
 
         <div className="flex flex-col gap-4">
-          <InputField autoComplete="email" label="Correo electrónico" onChange={(e) => setCorreo(e.target.value)} type="email" value={correo} />
-          <InputField autoComplete="current-password" label="Contraseña" onChange={(e) => setPassword(e.target.value)} type="password" value={password} />
+          <InputField
+            autoComplete="email"
+            label="Correo electrónico"
+            onChange={(e) => {
+              setCorreo(e.target.value)
+              setBlock(null)
+            }}
+            type="email"
+            value={correo}
+          />
+          <InputField
+            autoComplete="current-password"
+            label="Contraseña"
+            onChange={(e) => {
+              setPassword(e.target.value)
+              setBlock(null)
+            }}
+            type="password"
+            value={password}
+          />
         </div>
 
         {notice && !error && <Notice tone="info">{notice}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
+        {block && <AccessAppeal block={block} onSend={sendAppeal} />}
 
         <Button className="w-full tracking-widest" disabled={sending} type="submit">
           {sending ? 'ENTRANDO...' : 'INICIAR SESIÓN'}

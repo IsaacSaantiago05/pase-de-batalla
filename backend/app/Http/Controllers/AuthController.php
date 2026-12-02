@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\AccessBlockedException;
 use App\Http\Requests\Auth\AcceptTermsRequest;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
@@ -9,6 +10,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\AppealService;
 use App\Services\AuthService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -25,8 +27,10 @@ class AuthController extends Controller
 
     public const MAIL_FAILED_MESSAGE = 'No pudimos enviar el correo en este momento. Inténtalo de nuevo en unos minutos.';
 
-    public function __construct(private readonly AuthService $authService)
-    {
+    public function __construct(
+        private readonly AuthService $authService,
+        private readonly AppealService $appeals,
+    ) {
     }
 
     public function register(RegisterRequest $request): JsonResponse
@@ -43,7 +47,18 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): JsonResponse
     {
-        [$user, $token] = $this->authService->login($request->validated());
+        try {
+            [$user, $token] = $this->authService->login($request->validated());
+        } catch (AccessBlockedException $blocked) {
+            // Mismo formato que cualquier otro rechazo del inicio de sesion (mensaje y `errors.correo`), mas
+            // `data.bloqueo`: si esa suspension se puede apelar y en que va la apelacion (null si no se puede).
+            // Solo llega aqui quien escribio bien el correo y la contraseña.
+            return response()->json([
+                'message' => $blocked->getMessage(),
+                'errors' => ['correo' => [$blocked->getMessage()]],
+                'data' => ['bloqueo' => $this->appeals->statusFor($blocked->user)],
+            ], 422);
+        }
 
         return $this->success('Inicio de sesión correcto.', [
             'user' => new UserResource($user),

@@ -221,6 +221,8 @@ const statusMap: Record<string, { label: string; tone: Tone }> = {
   USADO: { label: 'Usado', tone: 'green' },
   EXPIRADO: { label: 'Expirado', tone: 'gray' },
   AGOTADA: { label: 'Agotada', tone: 'red' },
+  ACEPTADA: { label: 'Aceptada', tone: 'green' },
+  RECHAZADA: { label: 'Rechazada', tone: 'red' },
 }
 
 // Color de cada estado, para pintar otros elementos (un icono, un borde) igual que su etiqueta.

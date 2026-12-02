@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { AccessAppeal, accessBlockFrom } from '@shared/AccessAppeal'
+import type { AccessBlock } from '@shared/AccessAppeal'
 import { AVISO_SIMPLIFICADO, LEGAL } from '@shared/legal'
 import { CasillaTerminos, TERMINOS_SIN_ACEPTAR } from '@shared/LegalAcceptance'
 import { BackButton, Button, GLOW_SCREEN_BACKGROUND, GlowButton, Icon, InputField, Notice } from '@shared/ui'
@@ -129,11 +131,22 @@ export function LoginPage() {
   const [notice, setNotice] = useState(readLoginNotice)
   const { fieldErrors, setFieldErrors, onFieldChange, onFieldBlur } = useLiveValidation(loginRules)
   const [sending, setSending] = useState(false)
+  // La cuenta no puede entrar porque esta suspendida: si puede apelar y en que va su apelacion. Vale para el
+  // correo y la contraseña con los que se intento entrar, asi que se quita en cuanto cambian.
+  const [block, setBlock] = useState<AccessBlock | null>(null)
+
+  // Quien apela no tiene sesion: se identifica con el correo y la contraseña que acaba de escribir.
+  async function sendAppeal(mensaje: string) {
+    const response = await apiPost<{ bloqueo: AccessBlock | null }>('/auth/appeals', { correo: correo.trim(), password, mensaje })
+    setBlock(response.data.bloqueo)
+    return response.message
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError('')
     setNotice('')
+    setBlock(null)
     clearLoginNotice()
 
     const errors = validateAll(loginRules, { correo, password })
@@ -155,6 +168,8 @@ export function LoginPage() {
       navigate('/home')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible iniciar sesión')
+      // Cuenta suspendida: la API dice ademas si se puede apelar.
+      setBlock(accessBlockFrom(err))
     } finally {
       setSending(false)
     }
@@ -172,6 +187,7 @@ export function LoginPage() {
             onBlur={(e) => onFieldBlur('correo', e.target.value)}
             onChange={(e) => {
               setCorreo(e.target.value)
+              setBlock(null)
               onFieldChange('correo', e.target.value)
             }}
             placeholder="tu@correo.com"
@@ -187,6 +203,7 @@ export function LoginPage() {
             onBlur={(e) => onFieldBlur('password', e.target.value)}
             onChange={(e) => {
               setPassword(e.target.value)
+              setBlock(null)
               onFieldChange('password', e.target.value)
             }}
             placeholder="••••••••"
@@ -200,6 +217,7 @@ export function LoginPage() {
 
         {notice && !error && <Notice tone="info">{notice}</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
+        {block && <AccessAppeal block={block} onSend={sendAppeal} />}
 
         <div className="flex flex-col gap-3">
           <GlowButton className="w-full tracking-widest" disabled={sending} type="submit">

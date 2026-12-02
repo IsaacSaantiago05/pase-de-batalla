@@ -45,6 +45,17 @@ class Business extends Model
         'enlaces' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        // El negocio vuelve a estar activo: su suspension termino y sus apelaciones dejan de estar vigentes
+        // (ver Appeal::suspensionEnded).
+        static::updated(function (Business $business): void {
+            if ($business->wasChanged('estado') && $business->estado) {
+                Appeal::suspensionEnded(Appeal::TYPE_BUSINESS, (int) $business->id);
+            }
+        });
+    }
+
     public function administrators(): HasMany
     {
         return $this->hasMany(User::class, 'negocio_id');

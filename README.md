@@ -23,6 +23,7 @@ pase-de-batalla/
 - Registro, login, logout, perfil autenticado y recuperacion de password.
 - Verificacion del correo del cliente con un codigo de 6 digitos (sin verificar se puede usar la app, pero no canjear).
 - Eliminacion de la cuenta por el propio cliente, al momento: se borran sus datos personales y su historial queda anonimo.
+- Apelacion de suspensiones: quien no puede entrar porque su cuenta fue desactivada o su negocio suspendido pide desde el inicio de sesion que se revise, y el administrador general la acepta o la rechaza.
 - Roles: CLIENTE, ADMINISTRADOR_NEGOCIO, ADMINISTRADOR_GENERAL.
 - Gestion inicial de usuarios y negocios con aislamiento por negocio.
 - Motor de puntos globales con historial. El nivel del cliente se calcula con sus puntos ganados (no se guarda). La plataforma solo maneja puntos, no dinero.
@@ -49,6 +50,7 @@ pase-de-batalla/
 - usuario_pase_batalla (niveles que cada cliente ya reclamo)
 - aceptaciones_legales (que version de los terminos acepto cada cuenta y cuando)
 - codigos_verificacion_correo (el codigo vigente de cada cuenta que aun no verifica su correo; se guarda cifrado en un solo sentido, como las contrasenas)
+- apelaciones (quien apelo, si es por su cuenta o por su negocio, su mensaje, el estado, la respuesta, quien la resolvio y cuando; `vigente` marca las de la suspension actual)
 - personal_access_tokens (Sanctum)
 
 `usuarios` tiene ademas `correo_verificado_en` (cuando se verifico el correo; las cuentas que ya existian quedaron verificadas al migrar) y `eliminada_en` (cuando el cliente elimino su cuenta).
@@ -81,6 +83,7 @@ Auth:
 - POST /api/auth/email/code (solo CLIENTE): envia un codigo nuevo al correo de la cuenta. Ver "Verificacion del correo".
 - POST /api/auth/email/verify (solo CLIENTE; `codigo`, 6 digitos): verifica el correo.
 - POST /api/auth/login (`correo`, `password` y `app`: `cliente` o `panel`)
+- POST /api/auth/appeals (sin sesion; `correo`, `password` y `mensaje`): apela la suspension de la cuenta o del negocio. Ver "Apelaciones".
 - POST /api/auth/terms (con sesion, cualquier rol; `acepta_terminos` y `terminos_version`): guarda que la cuenta acepto esa version de los terminos.
 - POST /api/auth/forgot-password (`correo`): si falla el servidor de correo responde 503 (ver "Correo real"); si no, siempre responde lo mismo, "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña...", aunque el correo no tenga cuenta o ya se haya pedido un enlace hace menos de un minuto; asi no sirve para averiguar que correos estan registrados
 - POST /api/auth/reset-password (`token`, `correo`, `password`, `password_confirmation`): al cambiar la contrasena cierra todas las sesiones abiertas de esa cuenta. Un enlace vencido, ya usado o de otro correo responde 422 "El enlace para restablecer la contraseña no es válido o ya venció. Pide uno nuevo."
@@ -93,6 +96,7 @@ Rate limit aplicado:
 
 - /api/auth/register: 3 intentos por minuto por IP
 - /api/auth/login: 5 intentos por minuto por IP + correo, y ademas 20 por minuto por IP en total (para que no sirva probar una contrasena comun contra muchos correos)
+- /api/auth/appeals: el mismo limite que el inicio de sesion y compartido con el (tambien recibe correo y contrasena, asi que no da intentos extra para adivinarla)
 - /api/auth/forgot-password: 3 intentos por minuto por IP
 - /api/auth/reset-password: 5 intentos por minuto por IP
 - /api/qr/redeem: 10 intentos por minuto por IP + usuario
@@ -120,12 +124,30 @@ Verificacion del correo (solo cuentas CLIENTE):
 - Las cuentas del panel no pasan por esto: se crean ya verificadas (las da de alta el administrador general) y estas dos rutas les responden 403.
 - Todas las respuestas que traen un usuario (registro, inicio de sesion, GET /api/auth/me, perfil) incluyen `correo_verificado`.
 
+Apelaciones:
+
+- POST /api/auth/appeals (sin sesion)
+- GET /api/admin/appeals (solo ADMINISTRADOR_GENERAL; `estado`: `PENDIENTE` o `RESUELTA`, y `per_page` hasta 100)
+- GET /api/admin/appeals/summary (solo ADMINISTRADOR_GENERAL): `pendientes`, cuantas esperan respuesta.
+- PATCH /api/admin/appeals/{appeal}/status (solo ADMINISTRADOR_GENERAL; `estado`: `ACEPTADA` o `RECHAZADA`, y `respuesta` opcional, maximo 1000)
+
+Que se puede apelar: una cuenta desactivada (de cliente o de administrador) y un negocio suspendido. La baja definitiva de un negocio y una cuenta eliminada no se apelan.
+
+- **Como se entera la persona de que puede apelar:** cuando el inicio de sesion se rechaza por una de esas dos causas, la respuesta 422 conserva su mensaje de siempre ("Usuario inactivo." o "Tu negocio está suspendido...") y agrega `data.bloqueo`: `tipo` (`CUENTA` o `NEGOCIO`), `negocio` (su nombre), `puede_apelar`, `apelar_desde` (desde cuando, si hay que esperar) y `apelacion` (`estado`, `fecha`, `respuesta` y `resuelta_en` de la apelacion de esa suspension, o `null`). Si el rechazo no se puede apelar, `bloqueo` es `null`. Solo llega con el correo y la contrasena correctos.
+- **Quien apela no tiene sesion:** POST /api/auth/appeals recibe el correo y la contrasena de la cuenta y el `mensaje` (10 a 1000 caracteres). Con credenciales incorrectas responde 422 "Credenciales inválidas." en `correo`. Si la cuenta no esta suspendida, ya hay una apelacion en revision o falta esperar, responde 422 en `apelacion` con el motivo. Al crearla responde 201 con el `bloqueo` actualizado.
+- **Una a la vez:** mientras hay una apelacion PENDIENTE no se puede enviar otra. La de un negocio es **una sola para todos sus administradores**: cualquiera la envia y todos ven en que va.
+- **Tras un rechazo hay que esperar 7 dias** para apelar otra vez la misma suspension (`AppealService::RETRY_DAYS`).
+- **Aceptar levanta la suspension:** reactiva la cuenta o el negocio (igual que PATCH /api/businesses/{business}/status con `estado: true`: los canjes y QR cancelados al suspender no se recuperan). **Rechazar** la mantiene.
+- **La respuesta llega por correo** a quien apelo (`App\Notifications\AppealResolvedNotification`, en español), con el texto de `respuesta` si se escribio. Si el servidor de correo falla, la decision se guarda igual y la respuesta trae `correo_enviado: false`; la persona ve el resultado al intentar iniciar sesion.
+- **Reactivar desde otro lado cierra la apelacion:** si el administrador general reactiva el negocio en "Negocios" o la cuenta por la API mientras hay una apelacion pendiente, queda como ACEPTADA, sin autor y sin correo. Una suspension posterior empieza limpia: no arrastra el rechazo ni la espera de la anterior.
+- Las apelaciones se borran con la cuenta que las envio (al eliminarla su dueño) y con el negocio al darlo de baja.
+
 Usuarios:
 
 - GET /api/users
 - GET /api/users/{user}
 - PUT /api/users/{user}
-- PATCH /api/users/{user}/status (solo ADMINISTRADOR_GENERAL): `estado: false` desactiva la cuenta y `estado: true` la reactiva. Una cuenta desactivada no puede iniciar sesion ni usar la plataforma, en ningun negocio; por eso no lo decide un administrador de negocio, que aqui recibe 403 "No tienes permisos para realizar esta acción."
+- PATCH /api/users/{user}/status (solo ADMINISTRADOR_GENERAL): `estado: false` desactiva la cuenta y `estado: true` la reactiva. Una cuenta desactivada no puede iniciar sesion ni usar la plataforma, en ningun negocio; por eso no lo decide un administrador de negocio, que aqui recibe 403 "No tienes permisos para realizar esta acción." Su dueño puede apelar (ver "Apelaciones").
 
 A que cuentas alcanza cada rol: el ADMINISTRADOR_GENERAL, a todas. El ADMINISTRADOR_NEGOCIO, solo a sus clientes: cuentas CLIENTE con algun movimiento de puntos en su negocio (o asignadas a el, como se guardaban antes). Cualquier otra cuenta, incluidas la suya y las de otros administradores, le responde 403 "No tienes permiso para editar este usuario."
 
@@ -157,13 +179,13 @@ Suspender (se puede revertir). El negocio deja de operar hasta que el administra
 - Sus recompensas y productos dejan de verse en la app del cliente y sus recompensas no se pueden canjear ("Esta recompensa ya no está disponible.").
 - Los canjes que no habia entregado (PENDIENTE y CONFIRMADO) se cancelan y los puntos vuelven a cada cliente. La devolucion es un movimiento AJUSTE sin `otorgado_por` y con `motivo`, asi que repone el saldo sin contar como puntos ganados.
 - Sus QR vigentes se cancelan, no puede generar nuevos ni registrar ventas, y un QR suyo ya no se puede canjear.
-- Sus administradores pierden el acceso: se cierran sus sesiones y al iniciar sesion reciben "Tu negocio está suspendido. Comunícate con el administrador general." El administrador general si puede seguir editando sus datos, recompensas y productos.
+- Sus administradores pierden el acceso: se cierran sus sesiones y al iniciar sesion reciben "Tu negocio está suspendido. Comunícate con el administrador general." Desde esa misma pantalla pueden apelar (ver "Apelaciones"). El administrador general si puede seguir editando sus datos, recompensas y productos.
 - Al reactivarlo todo vuelve a funcionar; los canjes y QR cancelados se quedan cancelados.
 
 Dar de baja (definitivo). Hace todo lo de suspender y ademas:
 
 - Desactiva para siempre sus recompensas y productos.
-- **Borra las cuentas de sus administradores de negocio**, con sus sesiones y notificaciones. Las ventas que registraron y los puntos que otorgaron se conservan sin autor (`ventas.creado_por` y `movimientos_puntos.otorgado_por` quedan en null).
+- **Borra las cuentas de sus administradores de negocio**, con sus sesiones, notificaciones y apelaciones. Las ventas que registraron y los puntos que otorgaron se conservan sin autor (`ventas.creado_por` y `movimientos_puntos.otorgado_por` quedan en null).
 - El negocio queda marcado como `BAJA` y de solo lectura: no se puede reactivar ni editar, ni crearle recompensas, productos, administradores o QR (422 "Este negocio está dado de baja."). Su nombre queda libre para un negocio nuevo.
 - El historial (ventas, QR, movimientos y canjes) se conserva. Si el negocio no tenia ninguno, se borra por completo con sus imagenes y la respuesta lo indica con `eliminado_por_completo: true`.
 
@@ -348,6 +370,8 @@ La app solo acepta cuentas de cliente: una cuenta de administrador ve "Esta cuen
 
 Verificar el correo: al crear la cuenta la app lleva a /verify-email, donde se escribe el codigo (solo acepta digitos, aunque se pegue con espacios), se puede pedir otro cuando pasa la espera y "Ahora no" deja entrar sin verificar. Mientras el correo siga sin verificar, /profile muestra el aviso "Tu correo aún no está verificado" con el boton para verificarlo, y el detalle de una recompensa que ya se alcanza con los puntos ofrece "VERIFICAR CORREO" en lugar de canjear; al terminar se regresa a donde se estaba. Cambiar el correo en "Editar perfil" vuelve a pedir la verificacion.
 
+Apelar una suspension: si la cuenta esta desactivada, /login muestra "Usuario inactivo." y debajo una tarjeta con el boton "APELAR", que abre un dialogo para explicar el caso (se envia con el correo y la contrasena ya escritos). Despues, al intentar entrar, la misma tarjeta dice si la apelacion sigue en revision o fue rechazada (con la respuesta y desde cuando se puede enviar otra); si fue aceptada, la cuenta simplemente entra. La tarjeta y el dialogo son comunes a las dos apps: `packages/shared/src/AccessAppeal.tsx`.
+
 Eliminar la cuenta: al final de /profile esta "Eliminar mi cuenta". Abre un dialogo en dos pasos: primero explica que se borra, que se conserva y cuantos canjes sin recoger se van a cancelar; despues pide la contrasena. Al terminar, la app borra la sesion del telefono y vuelve a /login con el aviso "Tu cuenta y tus datos se eliminaron.".
 
 El flujo de QR para cliente ya permite escaneo por camara (ademas de ingreso manual de token).
@@ -398,6 +422,7 @@ Rutas funcionales iniciales:
 - /users
 - /businesses (alta de negocios; suspender, reactivar y dar de baja; solo administrador general)
 - /administrators
+- /appeals (apelaciones de cuentas desactivadas y negocios suspendidos; solo administrador general)
 - /levels
 - /island-elements
 - /statistics
@@ -413,6 +438,8 @@ El modulo QR de admin genera y visualiza imagen QR real (SVG) para cada codigo.
 En /qr el administrador de negocio arma la compra del cliente: cada toque en un producto suma una unidad, el resumen permite ajustar cantidades con + y − y un solo boton genera **un QR por toda la compra** (POST /api/sales). Al generarlo la pantalla se desplaza al codigo, que se puede cancelar mientras siga vigente. Si la compra pasa del tope de 500 puntos, el panel lo avisa y no deja generar el QR. Ya no existe la pantalla /sales: todo se hace desde /qr.
 
 En /businesses cada negocio muestra su situacion (Activo, Suspendido o Dado de baja). "Suspender" abre un dialogo con el impacto (canjes que se cancelan y puntos que se devuelven, QR que se cancelan, administradores que pierden el acceso) y "Reactivar" lo revierte. "Dar de baja" pide **doble confirmacion**: primero muestra el impacto, las cuentas que se van a borrar y lo que se conserva, con un motivo opcional; despues hay que escribir el nombre del negocio para activar el boton final. Los negocios dados de baja quedan en una seccion plegada al final, con su fecha y motivo, y ya no aparecen en los selectores para crear administradores o editar el perfil.
+
+En /appeals el administrador general ve las apelaciones pendientes (quien apela, si es por su cuenta o por su negocio, y su mensaje) con "Aceptar" y "Rechazar"; cada uno abre un dialogo que explica lo que va a pasar y deja escribir una respuesta opcional, que le llega por correo a quien apelo. Debajo quedan las resueltas, con quien las resolvio y la respuesta. El dashboard del administrador general muestra junto a "Apelaciones" cuantas hay pendientes. Un administrador de negocio que abra /appeals vuelve al dashboard. Si su negocio esta suspendido, el /login del panel le muestra la misma tarjeta para apelar que la app del cliente, con el nombre del negocio.
 
 Los dialogos usan `packages/shared/src/Dialog.tsx`, un dialogo modal accesible comun a las dos apps (elemento `<dialog>`: el foco entra al abrir y regresa al cerrar, Esc lo cierra y respeta el movimiento reducido).
 
@@ -436,7 +463,7 @@ Donde se ven:
 
 Para cambiar los datos del responsable o el correo de contacto, edita el objeto `LEGAL` al inicio de `legal.tsx`. Hoy el responsable es el equipo del proyecto y el contacto es el correo del proyecto.
 
-La version vigente es la del 2026-12-02: los documentos ya explican la verificacion del correo, que la cuenta se elimina desde Perfil y que se borra y que se conserva al hacerlo, y que las tipografias van dentro de la app (ya no se piden a Google).
+La version vigente es la del 2026-12-03: agrega que una cuenta o un negocio suspendido puede apelar y como (Terminos), y que se guardan el mensaje de la apelacion y su respuesta, para que y hasta cuando (Aviso de Privacidad). La anterior (2026-12-02) ya explicaba la verificacion del correo, que la cuenta se elimina desde Perfil y que se borra y que se conserva al hacerlo, y que las tipografias van dentro de la app (ya no se piden a Google). La de las apelaciones se escribio el mismo 2026-12-02; lleva la fecha del dia siguiente porque la version es una fecha y la de ese dia ya estaba aceptada por varias cuentas.
 
 ### Aceptacion de cada cuenta
 
@@ -484,6 +511,7 @@ Protecciones que no son de una pantalla en particular. Las pruebas estan en `bac
 - Ningun `env()` fuera de `backend/config`: con `php artisan config:cache`, un `env()` en otro archivo devuelve su valor por defecto.
 - La raiz del servidor (`/`) ya no muestra la pagina de bienvenida de Laravel: responde 404. `/up` sigue siendo la revision de salud.
 - Limites de intentos: ver "Rate limit aplicado".
+- Apelacion de suspensiones (ver "Apelaciones"): quien queda fuera tiene una via para pedir que se revise sin que haga falta darle una sesion. La ruta pide el correo y la contrasena de la cuenta, comparte el limite de intentos del inicio de sesion y solo dice si la cuenta esta suspendida a quien acerto la contrasena.
 
 ### En las apps
 
@@ -531,7 +559,6 @@ npm audit --omit=dev
 
 ### Pendiente
 
-- Un mecanismo de apelacion para cuentas o negocios suspendidos.
 - CAPTCHA en registro y recuperacion, y segundo factor para los administradores.
 - Recodificar las fotos tambien en el servidor: necesita la extension `gd` de PHP, que hoy no esta instalada.
 - El token de sesion se guarda en `localStorage`: la CSP reduce el riesgo, pero un programa colado en la pagina podria leerlo. La alternativa (cookie `HttpOnly`) pide que las apps y la API compartan dominio.
@@ -561,7 +588,7 @@ Fuera del entorno local, la API solo acepta llamadas del navegador desde esas do
 
 ### Correo real
 
-La plataforma envia dos correos: el codigo para verificar el correo de una cuenta nueva y el enlace para recuperar la contraseña.
+La plataforma envia tres correos: el codigo para verificar el correo de una cuenta nueva, el enlace para recuperar la contraseña y la respuesta a una apelacion (cuando el administrador general la acepta o la rechaza).
 
 Con `MAIL_MAILER=log` (el valor de `.env.example`) **no se envia ningun correo**: "Olvide mi contraseña" responde que lo envio, pero el correo solo se escribe en `backend/storage/logs/laravel.log`. Ahi mismo queda el codigo de verificacion, que es de donde se toma para probar en desarrollo. Para que llegue a la bandeja de entrada hay que darle al backend un servidor de correo en `backend/.env`. Sirve cualquier SMTP; con una cuenta de Gmail:
 
@@ -585,7 +612,9 @@ Google muestra la contraseña de aplicación en cuatro grupos separados por espa
 
 Si el servidor de correo falla al pedir el enlace (sin conexion, credenciales mal puestas), `POST /api/auth/forgot-password` responde 503 "No pudimos enviar el correo en este momento. Inténtalo de nuevo en unos minutos.", deja el motivo en el log y permite volver a pedirlo de inmediato. Con el codigo de verificacion pasa lo mismo en POST /api/auth/email/code; en el registro, en cambio, un fallo del correo no impide crear la cuenta (la respuesta trae `verificacion.codigo_enviado: false` y la app ofrece "Enviar código").
 
-Con el correo real conectado, **registrar una cuenta con un correo inventado si envia un correo** (y regresa un rebote a la cuenta que envia). Para probar sin enviar nada, arrancar el backend con `MAIL_MAILER=log`.
+Al resolver una apelacion, un fallo del correo tampoco detiene nada: la decision se guarda, la respuesta de la API trae `correo_enviado: false` y el panel avisa que el correo no salio.
+
+Con el correo real conectado, **registrar una cuenta con un correo inventado si envia un correo** (y regresa un rebote a la cuenta que envia); lo mismo al aceptar o rechazar la apelacion de una cuenta de prueba. Para probar sin enviar nada, arrancar el backend con `MAIL_MAILER=log`.
 
 El enlace del correo apunta a `FRONTEND_USER_URL`. Mientras sea `localhost`, el enlace solo abre en la misma computadora donde corre el proyecto; desde el telefono no funciona hasta desplegarlo.
 
@@ -721,6 +750,7 @@ Cobertura actual minima:
 - Contraseña de una cuenta por PUT /api/users/{user} (`tests/Feature/Admin/UserPasswordResetTest.php`): el administrador general restablece la de un cliente o la de un administrador y se cierran las sesiones de esa cuenta; la contraseña nueva cumple la regla del proyecto y pide confirmacion, con mensajes en español; la suya no la cambia por esta ruta (422) y si por el perfil con la actual; mandar el campo vacio no es restablecerla; un administrador de negocio recibe el mismo 403 mande lo que mande
 - Estado de una cuenta por PUT /api/users/{user} y PATCH /api/users/{user}/status (`tests/Feature/Admin/UserStatusChangeTest.php`): un administrador de negocio no desactiva ni reactiva a un cliente por ninguna de las dos rutas (403, tampoco junto con el nombre ni reenviando el mismo valor), y el cliente sigue entrando; el administrador general si, y la cuenta desactivada no inicia sesion hasta que la reactiva
 - Eliminar la cuenta (`tests/Feature/Clients/AccountDeletionTest.php`): pide la contraseña y la confirmacion; borra los datos personales, la isla, los avisos y cierra todas las sesiones; nadie vuelve a entrar ni recupera la contraseña; los canjes sin entregar se cancelan con reposicion y los entregados se quedan; el historial y las estadisticas del negocio no cambian; el mismo correo puede empezar de cero; solo los clientes eliminan su cuenta y los intentos estan limitados
+- Apelaciones (`tests/Feature/Auth/AppealTest.php`): el inicio de sesion rechazado dice si se puede apelar y la baja definitiva no; un cliente desactivado apela; hacen falta las credenciales, una suspension real y un mensaje valido; una sola apelacion por negocio para todos sus administradores; solo el administrador general las ve y las resuelve; aceptar reactiva la cuenta o el negocio; tras un rechazo hay que esperar 7 dias; reactivar desde el panel cierra la pendiente; una suspension nueva empieza limpia; el correo sale en español y la decision se mantiene aunque el correo falle; se borran con la cuenta o el negocio; comparten el limite de intentos del inicio de sesion
 
 ## Pendiente para la siguiente fase
 
