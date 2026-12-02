@@ -116,7 +116,7 @@ Verificacion del correo (solo cuentas CLIENTE):
 - **Sin verificar la cuenta funciona**: puede entrar, escanear QR, ganar puntos, reclamar niveles y armar su isla. Lo unico bloqueado es canjear: POST /api/redemptions responde 403 "Verifica tu correo para poder canjear recompensas."
 - POST /api/auth/email/code responde 200 con `correo`, `reenviar_en` (segundos) y `vigencia_minutos`; si el correo ya estaba verificado, 200 con `correo_verificado: true` y sin enviar nada; si aun no pasan los 60 segundos, 429 con `reenviar_en`; si falla el servidor de correo, 503 (ver "Correo real").
 - POST /api/auth/email/verify responde 422 en `codigo` cuando no coincide ("El código no es correcto. Te quedan N intentos."), ya vencio, se quedo sin intentos, era para otro correo o nunca se pidio. Un codigo correcto solo sirve una vez.
-- Si el cliente cambia su correo (PUT /api/profile), el nuevo queda sin verificar y se le envia un codigo. Si se lo cambia un administrador (PUT /api/users/{user}) tambien queda sin verificar, pero no se envia nada: el cliente pide el codigo desde la app.
+- Si el cliente cambia su correo (PUT /api/profile), el nuevo queda sin verificar y se le envia un codigo. Si se lo cambia el administrador general (PUT /api/users/{user}; un administrador de negocio no puede) tambien queda sin verificar y se cierran las sesiones de esa cuenta, pero no se envia nada: el cliente pide el codigo desde la app.
 - Las cuentas del panel no pasan por esto: se crean ya verificadas (las da de alta el administrador general) y estas dos rutas les responden 403.
 - Todas las respuestas que traen un usuario (registro, inicio de sesion, GET /api/auth/me, perfil) incluyen `correo_verificado`.
 
@@ -125,7 +125,18 @@ Usuarios:
 - GET /api/users
 - GET /api/users/{user}
 - PUT /api/users/{user}
-- PATCH /api/users/{user}/status
+- PATCH /api/users/{user}/status (solo ADMINISTRADOR_GENERAL): `estado: false` desactiva la cuenta y `estado: true` la reactiva. Una cuenta desactivada no puede iniciar sesion ni usar la plataforma, en ningun negocio; por eso no lo decide un administrador de negocio, que aqui recibe 403 "No tienes permisos para realizar esta acción."
+
+A que cuentas alcanza cada rol: el ADMINISTRADOR_GENERAL, a todas. El ADMINISTRADOR_NEGOCIO, solo a sus clientes: cuentas CLIENTE con algun movimiento de puntos en su negocio (o asignadas a el, como se guardaban antes). Cualquier otra cuenta, incluidas la suya y las de otros administradores, le responde 403 "No tienes permiso para editar este usuario."
+
+Campos de PUT /api/users/{user} (`nombre`, `correo`, `rol_id`, `negocio_id`, `estado` y `password` con `password_confirmation`):
+
+- ADMINISTRADOR_NEGOCIO: solo `nombre`. Si la peticion trae `rol_id`, `negocio_id`, `correo`, `password` o `estado` (aunque sea con el valor que la cuenta ya tiene) responde 403 "No puedes modificar rol, negocio, correo, contraseña ni estado de un usuario." y no cambia nada. El correo esta en esa lista porque quien controla el correo de una cuenta puede pedir "olvide mi contrasena" y quedarse con ella; el estado, porque desactivar una cuenta le quita el acceso a toda la plataforma y no solo a ese negocio.
+- ADMINISTRADOR_GENERAL: todos, con dos limites: el `correo` solo el de un cliente, y la `password` la de cualquier cuenta menos la suya. El `correo` se lo cambia a un cliente para corregirlo cuando el cliente ya no puede hacerlo desde su perfil. Al cambiarlo, el correo nuevo queda **sin verificar** (no se envia ningun codigo: el cliente lo pide desde la app, y mientras tanto no puede canjear) y **se cierran todas las sesiones abiertas de esa cuenta**, que vuelve a entrar con el correo nuevo y su contrasena de siempre. Reenviar el mismo correo, o cambiarle solo mayusculas, no cuenta como cambio.
+- El correo de un administrador no se cambia por esta ruta: responde 422 "El correo de un administrador se cambia desde Administradores." (PUT /api/admin/administrators/{administrator}). El propio tampoco: 422 "Tu propio correo no se cambia desde aquí: hace falta tu contraseña actual." (PUT /api/profile).
+- Si el administrador general envia `password` (con `password_confirmation`; debe cumplir la regla de contrasenas del proyecto) se restablece la contrasena de esa cuenta y **se cierran todas sus sesiones abiertas**, igual que en PUT /api/admin/administrators/{administrator}. La propia no se cambia por aqui: responde 422 "Para cambiar tu propia contraseña usa "Mi cuenta" e indica tu contraseña actual." (PUT /api/profile, que exige `password_actual`). Enviar el campo vacio no cambia nada.
+
+El panel no llama a estas rutas: su pantalla "Usuarios" todavia no esta hecha, y los clientes de un negocio se consultan con GET /api/business-clients.
 
 Las cuentas que su dueño elimino no aparecen en GET /api/users, y consultarlas, editarlas o cambiar su estado responde 404 "Esta cuenta fue eliminada por su dueño."
 
@@ -177,7 +188,7 @@ Administradores (solo ADMINISTRADOR_GENERAL):
 - PUT /api/admin/administrators/{administrator}. Si se envia `password` (con `password_confirmation`; debe cumplir la regla de contrasenas del proyecto) se restablece la contrasena de esa cuenta y se cierran sus sesiones abiertas. La propia no se puede cambiar por aqui: va por PUT /api/profile, que exige `password_actual`. Si se envia un `correo` distinto se cambia el correo con el que esa cuenta inicia sesion y se cierran sus sesiones abiertas; es la unica via para cambiar el correo de un administrador de negocio. El administrador general no cambia aqui su propio correo (responde 422): lo hace con PUT /api/profile y su contrasena actual.
 - PATCH /api/admin/administrators/{administrator}/status
 
-Regla de contrasenas (registro, nueva contrasena, perfil, alta y restablecimiento de administradores): minimo 8 caracteres, una mayuscula, una minuscula, un numero y un simbolo. Esta definida una sola vez en `AppServiceProvider` (`Password::defaults()`), sus mensajes en español en `App\Support\PasswordPolicy`, y la app y el panel muestran la misma lista con `packages/shared/src/password.ts`.
+Regla de contrasenas (registro, nueva contrasena, perfil, alta y restablecimiento de administradores, y restablecimiento por PUT /api/users/{user}): minimo 8 caracteres, una mayuscula, una minuscula, un numero y un simbolo. Esta definida una sola vez en `AppServiceProvider` (`Password::defaults()`), sus mensajes en español en `App\Support\PasswordPolicy`, y la app y el panel muestran la misma lista con `packages/shared/src/password.ts`.
 
 Puntos:
 
@@ -522,7 +533,6 @@ npm audit --omit=dev
 
 - Un mecanismo de apelacion para cuentas o negocios suspendidos.
 - CAPTCHA en registro y recuperacion, y segundo factor para los administradores.
-- Un administrador puede cambiar el correo de un cliente con PUT /api/users/{user}; el panel no usa esa ruta. Conviene limitarla o quitarla: quien controla el correo de una cuenta puede pedir "olvide mi contrasena" y quedarse con ella.
 - Recodificar las fotos tambien en el servidor: necesita la extension `gd` de PHP, que hoy no esta instalada.
 - El token de sesion se guarda en `localStorage`: la CSP reduce el riesgo, pero un programa colado en la pagina podria leerlo. La alternativa (cookie `HttpOnly`) pide que las apps y la API compartan dominio.
 - Respaldos de la base con prueba de restauracion, y un archivo `security.txt` con el contacto para reportar fallas.
@@ -706,7 +716,10 @@ Cobertura actual minima:
 - Proxies de confianza: la IP y el https que reporta un proxy solo cuentan si el proxy esta configurado
 - Limite de inicio de sesion por IP entre correos distintos, y limite general de la API por cuenta
 - El enlace del correo de recuperacion no sigue el host de la peticion; los enlaces de correos anteriores siguen llevando a la app
-- Verificacion del correo (`tests/Feature/Auth/EmailVerificationTest.php`): el registro envia el codigo y la cuenta empieza sin verificar; la cuenta se crea aunque el correo falle; el codigo correcto verifica y no sirve dos veces; los intentos fallidos se cuentan y el codigo muere al quinto; un codigo vencido o enviado a un correo anterior se rechaza; pedir otro exige esperar y reemplaza al anterior; sin verificar se ganan puntos pero no se canjea; cambiar el correo (el cliente o un administrador) obliga a verificar el nuevo; solo aplica a cuentas de cliente; limites de codigos e intentos
+- Verificacion del correo (`tests/Feature/Auth/EmailVerificationTest.php`): el registro envia el codigo y la cuenta empieza sin verificar; la cuenta se crea aunque el correo falle; el codigo correcto verifica y no sirve dos veces; los intentos fallidos se cuentan y el codigo muere al quinto; un codigo vencido o enviado a un correo anterior se rechaza; pedir otro exige esperar y reemplaza al anterior; sin verificar se ganan puntos pero no se canjea; cambiar el correo (el cliente o el administrador general) obliga a verificar el nuevo; solo aplica a cuentas de cliente; limites de codigos e intentos
+- Correo de una cuenta por PUT /api/users/{user} (`tests/Feature/Admin/UserEmailChangeTest.php`): un administrador de negocio no cambia el correo de sus clientes (403, tampoco junto con otro campo ni reenviando el mismo) y no consigue la cuenta con "olvide mi contrasena"; recibe la misma respuesta exista o no el correo; no edita cuentas que no son sus clientes; el administrador general corrige el correo de un cliente, que queda sin verificar y con las sesiones cerradas; editar otros datos no cierra sesiones; los errores del correo salen en español; el correo de un administrador y el propio no se cambian por esta ruta
+- Contraseña de una cuenta por PUT /api/users/{user} (`tests/Feature/Admin/UserPasswordResetTest.php`): el administrador general restablece la de un cliente o la de un administrador y se cierran las sesiones de esa cuenta; la contraseña nueva cumple la regla del proyecto y pide confirmacion, con mensajes en español; la suya no la cambia por esta ruta (422) y si por el perfil con la actual; mandar el campo vacio no es restablecerla; un administrador de negocio recibe el mismo 403 mande lo que mande
+- Estado de una cuenta por PUT /api/users/{user} y PATCH /api/users/{user}/status (`tests/Feature/Admin/UserStatusChangeTest.php`): un administrador de negocio no desactiva ni reactiva a un cliente por ninguna de las dos rutas (403, tampoco junto con el nombre ni reenviando el mismo valor), y el cliente sigue entrando; el administrador general si, y la cuenta desactivada no inicia sesion hasta que la reactiva
 - Eliminar la cuenta (`tests/Feature/Clients/AccountDeletionTest.php`): pide la contraseña y la confirmacion; borra los datos personales, la isla, los avisos y cierra todas las sesiones; nadie vuelve a entrar ni recupera la contraseña; los canjes sin entregar se cancelan con reposicion y los entregados se quedan; el historial y las estadisticas del negocio no cambian; el mismo correo puede empezar de cero; solo los clientes eliminan su cuenta y los intentos estan limitados
 
 ## Pendiente para la siguiente fase

@@ -16,6 +16,14 @@ class UserController extends Controller
 {
     use ApiResponse;
 
+    public const BUSINESS_ADMIN_RESTRICTED_MESSAGE = 'No puedes modificar rol, negocio, correo, contraseña ni estado de un usuario.';
+
+    public const ADMINISTRATOR_EMAIL_MESSAGE = 'El correo de un administrador se cambia desde Administradores.';
+
+    public const OWN_EMAIL_MESSAGE = 'Tu propio correo no se cambia desde aquí: hace falta tu contraseña actual.';
+
+    public const OWN_PASSWORD_MESSAGE = 'Para cambiar tu propia contraseña usa "Mi cuenta" e indica tu contraseña actual.';
+
     public function __construct(private readonly EmailVerificationService $emailVerification)
     {
     }
@@ -84,6 +92,18 @@ class UserController extends Controller
         return $this->success('Usuario obtenido correctamente.', new UserResource($user->load(['role', 'business'])));
     }
 
+    /**
+     * Quien puede cambiar que:
+     *  - ADMINISTRADOR_NEGOCIO: solo `nombre`, y solo de sus clientes (canBusinessAdminManageUser). El `estado` no:
+     *    una cuenta desactivada pierde el acceso a toda la plataforma, no solo a ese negocio.
+     *  - ADMINISTRADOR_GENERAL: todos los campos de cualquier cuenta; el `correo`, solo el de un cliente, y la
+     *    `password`, la de cualquier cuenta menos la suya.
+     *
+     * El correo es lo mas delicado: quien lo controla puede pedir "olvide mi contrasena" y quedarse con la cuenta.
+     * Por eso un negocio no lo cambia, y cuando el administrador general corrige el de un cliente el correo nuevo
+     * queda sin verificar y se cierran las sesiones abiertas de esa cuenta. Restablecer la contrasena tambien las
+     * cierra, y la contrasena nueva cumple la regla del proyecto (UpdateUserRequest).
+     */
     public function update(UpdateUserRequest $request, User $user): JsonResponse
     {
         if (! $this->canBusinessAdminManageUser($request, $user)) {
@@ -96,14 +116,32 @@ class UserController extends Controller
         }
 
         $data = $request->validated();
+        $resetsPassword = ! empty($data['password']);
 
-        if (empty($data['password'])) {
+        if (! $resetsPassword) {
             unset($data['password']);
         }
 
-        $restrictedFields = ['rol_id', 'negocio_id', 'password'];
+        // Basta con que el campo venga en la peticion, aunque traiga el mismo valor que ya tiene la cuenta.
+        $restrictedFields = ['rol_id', 'negocio_id', 'correo', 'password', 'estado'];
         if ($request->user()->hasRole('ADMINISTRADOR_NEGOCIO') && array_intersect($restrictedFields, array_keys($data)) !== []) {
-            return $this->error('No puedes modificar rol, negocio ni contraseña de un usuario.', null, 403);
+            return $this->error(self::BUSINESS_ADMIN_RESTRICTED_MESSAGE, null, 403);
+        }
+
+        // La contrasena propia se cambia desde el perfil (PUT /profile), que exige la actual: asi un token robado
+        // del administrador general no basta para quedarse con su cuenta.
+        if ($resetsPassword && $user->is($request->user())) {
+            return $this->error(self::OWN_PASSWORD_MESSAGE, null, 422);
+        }
+
+        // Reenviar el mismo correo (o cambiarle solo mayusculas) no cuenta como cambio.
+        $changesEmail = isset($data['correo']) && mb_strtolower($data['correo']) !== mb_strtolower((string) $user->correo);
+
+        // Por aqui solo se corrige el correo de un cliente. El de un administrador va por
+        // PUT /admin/administrators/{administrator}, y el propio por PUT /profile, que pide la contrasena actual:
+        // asi un token robado del administrador general no basta para quedarse con su cuenta.
+        if ($changesEmail && ! $user->hasRole('CLIENTE')) {
+            return $this->error($user->is($request->user()) ? self::OWN_EMAIL_MESSAGE : self::ADMINISTRATOR_EMAIL_MESSAGE, null, 422);
         }
 
         // No se puede asignar una cuenta a un negocio dado de baja.
@@ -111,27 +149,31 @@ class UserController extends Controller
             return $this->error(Business::RETIRED_MESSAGE, null, 422);
         }
 
-        $previousEmail = mb_strtolower((string) $user->correo);
-
         $user->update($data);
 
-        // Si a un cliente le cambian el correo, el nuevo queda sin verificar: lo verifica el desde la app.
-        if ($user->hasRole('CLIENTE') && mb_strtolower((string) $user->correo) !== $previousEmail) {
+        if ($changesEmail) {
+            // El correo nuevo queda sin verificar: el cliente pide su codigo desde la app; aqui no se envia nada.
             $this->emailVerification->reset($user);
+        }
+
+        if ($changesEmail || $resetsPassword) {
+            // Al cambiar el correo o restablecer la contrasena se cierran las sesiones abiertas de esa cuenta:
+            // vuelve a entrar con sus datos nuevos.
+            $user->tokens()->delete();
         }
 
         return $this->success('Usuario actualizado correctamente.', new UserResource($user->fresh()->load(['role', 'business'])));
     }
 
+    /**
+     * Activar o desactivar una cuenta. Solo el administrador general (la ruta lo exige en routes/api.php): una cuenta
+     * desactivada pierde el acceso a toda la plataforma, asi que no lo decide un negocio.
+     */
     public function updateStatus(Request $request, User $user): JsonResponse
     {
         $validated = $request->validate([
             'estado' => ['required', 'boolean'],
         ]);
-
-        if (! $this->canBusinessAdminManageUser($request, $user)) {
-            return $this->error('No tienes permiso para modificar este usuario.', null, 403);
-        }
 
         if ($user->isDeleted()) {
             return $this->error(User::DELETED_MESSAGE, null, 404);
