@@ -44,7 +44,8 @@ export function ProtectedAdminRoute() {
     )
   }
 
-  // Verificacion en dos pasos obligatoria: hasta configurarla, la sesion no sirve para nada mas del panel.
+  // Verificacion en dos pasos obligatoria para el administrador general: hasta configurarla, la sesion no sirve para
+  // nada mas del panel.
   if (session.dosFactoresPendiente) {
     return (
       <TwoFactorSetup

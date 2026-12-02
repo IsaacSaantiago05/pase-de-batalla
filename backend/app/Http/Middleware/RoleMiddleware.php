@@ -33,7 +33,7 @@ class RoleMiddleware
             ], 401);
         }
 
-        // Sesion de una cuenta del panel que aun no configura la verificacion en dos pasos: solo sirve para
+        // Sesion de un administrador general que aun no configura la verificacion en dos pasos: solo sirve para
         // configurarla (ademas de /auth/me, /auth/terms y /auth/logout, que no pasan por aqui).
         if (TwoFactorService::isSetupOnlyToken($user->currentAccessToken()) && ! $request->routeIs(...self::TWO_FACTOR_SETUP_ROUTES)) {
             return response()->json([

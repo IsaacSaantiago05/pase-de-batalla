@@ -120,14 +120,19 @@ class AdministratorController extends Controller
     }
 
     /**
-     * Quita la verificacion en dos pasos de otro administrador (perdio su telefono y sus codigos de respaldo) y cierra
-     * sus sesiones: la proxima vez que entre al panel la configura de nuevo. La propia no se quita desde aqui; para
-     * eso existe `php artisan dos-factores:quitar` (README, "Verificación en dos pasos").
+     * Quita la verificacion en dos pasos de otro administrador general (perdio su telefono y sus codigos de respaldo) y
+     * cierra sus sesiones: la proxima vez que entre al panel la configura de nuevo. La propia no se quita desde aqui;
+     * para eso existe `php artisan dos-factores:quitar` (README, "Verificación en dos pasos"). Los administradores de
+     * negocio no la usan.
      */
     public function resetTwoFactor(Request $request, User $administrator, TwoFactorService $twoFactor): JsonResponse
     {
         if (! $administrator->hasRole('ADMINISTRADOR_NEGOCIO', 'ADMINISTRADOR_GENERAL')) {
             return $this->error('El usuario solicitado no es administrador.', null, 404);
+        }
+
+        if (! $administrator->requiresTwoFactor()) {
+            return $this->error('Los administradores de negocio no usan la verificación en dos pasos.', null, 422);
         }
 
         if ($request->user()->is($administrator)) {

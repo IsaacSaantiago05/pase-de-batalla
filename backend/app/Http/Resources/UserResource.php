@@ -25,9 +25,10 @@ class UserResource extends JsonResource
             'negocio_id' => $this->negocio_id,
             // Nombre del negocio de un administrador de negocio, en las respuestas que cargan la relacion (GET /users).
             'negocio' => $this->whenLoaded('business', fn () => $this->business?->nombre),
-            // Solo en las cuentas del panel (con el rol cargado): si ya configuraron la verificacion en dos pasos.
+            // Solo en las cuentas que la usan, las de administrador general (con el rol cargado): si ya configuraron la
+            // verificacion en dos pasos.
             'dos_factores_activo' => $this->when(
-                $this->resource->relationLoaded('role') && $this->resource->isPanelAccount(),
+                $this->resource->relationLoaded('role') && $this->resource->requiresTwoFactor(),
                 fn () => $this->resource->hasTwoFactorEnabled(),
             ),
             // Versiones de los Terminos y del Aviso de Privacidad que la cuenta ya acepto. Solo va en las respuestas

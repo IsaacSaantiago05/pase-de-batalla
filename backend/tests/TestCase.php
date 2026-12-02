@@ -20,9 +20,10 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
-     * Inicia sesion en el panel como lo hace la app: la contraseña y despues el codigo de la app de autenticacion. Si
-     * la cuenta aun no configura la verificacion en dos pasos, la configura (como la primera vez que alguien entra).
-     * Devuelve el token de la sesion completa y deja las peticiones siguientes sin token.
+     * Inicia sesion en el panel como lo hace la app. Un administrador de negocio entra con la contraseña; el
+     * administrador general escribe ademas el codigo de su app de autenticacion y, si aun no configura la verificacion
+     * en dos pasos, la configura (como la primera vez que entra). Devuelve el token de la sesion completa y deja las
+     * peticiones siguientes sin token.
      */
     protected function panelToken(User $user, string $password): string
     {
@@ -30,7 +31,9 @@ abstract class TestCase extends BaseTestCase
         $login = $this->postJson('/api/auth/login', ['correo' => $user->correo, 'password' => $password, 'app' => 'panel'])->assertOk();
         $this->forgetAuthentication();
 
-        if ($login->json('data.dos_factores') !== null) {
+        if ($login->json('data.dos_factores') === null && $login->json('data.user.dos_factores_activo') === null) {
+            $token = $login->json('data.token');
+        } elseif ($login->json('data.dos_factores') !== null) {
             $token = $this->postJson('/api/auth/two-factor/login', [
                 'desafio' => $login->json('data.dos_factores.desafio'),
                 'codigo' => $this->currentTotpCode($user),

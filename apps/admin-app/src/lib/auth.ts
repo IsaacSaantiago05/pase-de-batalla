@@ -3,8 +3,8 @@ import { createSessionStore } from '@shared/session'
 import type { StoredSession } from '@shared/session'
 
 export type AdminSession = StoredSession & {
-  // La cuenta aun no configura la verificacion en dos pasos: su sesion solo sirve para configurarla
-  // (ProtectedAdminRoute muestra esa pantalla antes que nada del panel).
+  // El administrador general aun no configura la verificacion en dos pasos: su sesion solo sirve para configurarla
+  // (ProtectedAdminRoute muestra esa pantalla antes que nada del panel). Los administradores de negocio no la usan.
   dosFactoresPendiente?: boolean
 }
 

@@ -62,10 +62,17 @@ class User extends Authenticatable
         ];
     }
 
-    // Las cuentas del panel entran con contraseña y un codigo de su app de autenticacion (TwoFactorService).
+    // Cuentas del panel: el administrador general y los administradores de negocio.
     public function isPanelAccount(): bool
     {
         return $this->hasRole('ADMINISTRADOR_NEGOCIO', 'ADMINISTRADOR_GENERAL');
+    }
+
+    // Solo el administrador general entra al panel con la contraseña y un codigo de su app de autenticacion
+    // (TwoFactorService); los administradores de negocio, solo con la contraseña.
+    public function requiresTwoFactor(): bool
+    {
+        return $this->hasRole('ADMINISTRADOR_GENERAL');
     }
 
     public function hasTwoFactorEnabled(): bool

@@ -173,7 +173,8 @@ export function LoginPage() {
 
           {useRecoveryCode && (
             <p className="text-center text-xs leading-relaxed text-ink-50">
-              Si perdiste tu teléfono y tus códigos de respaldo, pide al administrador general que quite tu verificación en dos pasos.
+              Si perdiste tu teléfono y tus códigos de respaldo, pide a otro administrador general que quite tu verificación en dos pasos, o quítala
+              desde el servidor con el comando dos-factores:quitar.
             </p>
           )}
 

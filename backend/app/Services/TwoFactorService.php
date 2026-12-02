@@ -20,14 +20,16 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
- * Segundo factor obligatorio para las cuentas del panel (administrador general y administradores de negocio):
- * ademas de la contraseña, un codigo de 6 digitos de una app de autenticacion (Totp).
+ * Segundo factor obligatorio para el administrador general (User::requiresTwoFactor): ademas de la contraseña, un
+ * codigo de 6 digitos de una app de autenticacion (Totp). Los administradores de negocio entran solo con la contraseña.
  *
- * - Una cuenta del panel que aun no lo configura recibe al entrar una sesion que solo sirve para configurarlo
+ * - Un administrador general que aun no lo configura recibe al entrar una sesion que solo sirve para configurarlo
  *   (token con la habilidad SETUP_ABILITY; RoleMiddleware le niega todo lo demas).
  * - Una cuenta que ya lo tiene no recibe sesion con la contraseña: recibe un `desafio` y la sesion llega al
  *   escribir el codigo (o un codigo de respaldo) en POST /api/auth/two-factor/login.
  * - Una sesion completa del panel solo se crea despues de comprobar un codigo.
+ * - Desde "Mi cuenta" la cuenta cambia de telefono o pide codigos de respaldo nuevos, siempre con su contraseña y un
+ *   codigo (reauthenticate).
  */
 class TwoFactorService
 {
@@ -57,6 +59,15 @@ class TwoFactorService
     public const ALREADY_ENABLED = 'La verificación en dos pasos ya está activa en esta cuenta.';
 
     public const NOT_STARTED = 'Primero genera la clave para tu app de autenticación.';
+
+    public const NOT_ENABLED = 'Esta cuenta todavía no tiene la verificación en dos pasos.';
+
+    public const WRONG_PASSWORD = 'La contraseña actual no es correcta.';
+
+    // Tiempo para agregar la cuenta en el telefono nuevo y escribir su primer codigo.
+    public const CHANGE_MINUTES = 15;
+
+    public const CHANGE_EXPIRED = 'La clave nueva venció o no se ha generado. Vuelve a empezar el cambio de teléfono.';
 
     private const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -97,7 +108,7 @@ class TwoFactorService
     {
         $data = $this->readChallenge($challenge);
         $user = User::query()->find($data['usuario']);
-        if ($user === null || ! $user->hasTwoFactorEnabled()) {
+        if ($user === null || ! $user->requiresTwoFactor() || ! $user->hasTwoFactorEnabled()) {
             throw ValidationException::withMessages(['desafio' => self::EXPIRED]);
         }
 
@@ -194,7 +205,139 @@ class TwoFactorService
             $user->tokens()->delete();
         });
 
+        Cache::forget($this->changeKey($user));
         RateLimiter::clear($this->failuresKey($user));
+    }
+
+    /**
+     * Lo que ve la cuenta en "Mi cuenta": si la tiene activa, desde cuando y cuantos codigos de respaldo le quedan.
+     *
+     * @return array{activa: bool, activada_en: ?string, codigos_respaldo_restantes: int}
+     */
+    public function status(User $user): array
+    {
+        return [
+            'activa' => $user->hasTwoFactorEnabled(),
+            'activada_en' => $user->dos_factores_activado_en?->toIso8601String(),
+            'codigos_respaldo_restantes' => count($user->dos_factores_codigos_respaldo ?? []),
+        ];
+    }
+
+    /**
+     * Antes de cambiar de telefono o de pedir codigos de respaldo nuevos, la cuenta demuestra que es ella: su
+     * contraseña actual y el codigo de la app (o uno de respaldo, si perdio el telefono). La sesion abierta sola no
+     * basta: quien la robara podria cambiar la verificacion a su propio telefono y quedarse con la cuenta.
+     * Las contraseñas y los codigos equivocados cuentan para el mismo limite que al iniciar sesion.
+     *
+     * @throws ValidationException
+     */
+    public function reauthenticate(User $user, string $password, ?string $code, ?string $recoveryCode): void
+    {
+        if (! $user->hasTwoFactorEnabled()) {
+            throw ValidationException::withMessages(['codigo' => self::NOT_ENABLED]);
+        }
+
+        $this->ensureNotLocked($user);
+
+        if (! Hash::check($password, (string) $user->password)) {
+            RateLimiter::hit($this->failuresKey($user), 3600);
+
+            throw ValidationException::withMessages(['password_actual' => self::WRONG_PASSWORD]);
+        }
+
+        $valid = $recoveryCode !== null ? $this->useRecoveryCode($user, $recoveryCode) : $this->useCode($user, (string) $code);
+        if (! $valid) {
+            RateLimiter::hit($this->failuresKey($user), 3600);
+            $field = $recoveryCode !== null ? 'codigo_respaldo' : 'codigo';
+
+            throw ValidationException::withMessages([$field => $recoveryCode !== null ? self::WRONG_RECOVERY_CODE : self::WRONG_CODE]);
+        }
+
+        RateLimiter::clear($this->failuresKey($user));
+    }
+
+    /**
+     * Codigos de respaldo nuevos (despues de reauthenticate): los anteriores dejan de servir. Solo se muestran esta vez.
+     *
+     * @return list<string>
+     */
+    public function regenerateRecoveryCodes(User $user): array
+    {
+        [$plain, $hashed] = $this->newRecoveryCodes();
+        $user->forceFill(['dos_factores_codigos_respaldo' => $hashed])->save();
+
+        return $plain;
+    }
+
+    /**
+     * Cambiar de telefono, paso 1 (despues de reauthenticate): una clave nueva que queda pendiente CHANGE_MINUTES.
+     * La de siempre sigue sirviendo hasta que la nueva se confirma, asi que empezar el cambio y no terminarlo no
+     * deja a nadie fuera. Pedirla otra vez reemplaza la pendiente.
+     *
+     * @return array{secreto: string, uri: string, qr: string, vence_en: int}
+     */
+    public function startChange(User $user): array
+    {
+        $secret = Totp::generateSecret();
+        Cache::put($this->changeKey($user), Crypt::encryptString($secret), now()->addMinutes(self::CHANGE_MINUTES));
+
+        $uri = Totp::uri($secret, $user->correo, self::ISSUER);
+
+        return [
+            'secreto' => $secret,
+            'uri' => $uri,
+            'qr' => 'data:image/svg+xml;base64,'.base64_encode($this->qrSvg($uri)),
+            'vence_en' => self::CHANGE_MINUTES * 60,
+        ];
+    }
+
+    /**
+     * Cambiar de telefono, paso 2: el primer codigo de la app del telefono nuevo. La clave nueva reemplaza a la
+     * anterior, se entregan codigos de respaldo nuevos (los anteriores dejan de servir) y se cierran las demas
+     * sesiones de la cuenta; la sesion `$keepTokenId`, desde la que se hizo el cambio, sigue abierta.
+     *
+     * @return list<string>
+     *
+     * @throws ValidationException
+     */
+    public function confirmChange(User $user, string $code, ?int $keepTokenId): array
+    {
+        $pending = Cache::get($this->changeKey($user));
+
+        try {
+            $secret = is_string($pending) ? Crypt::decryptString($pending) : null;
+        } catch (DecryptException) {
+            $secret = null;
+        }
+
+        if ($secret === null || ! $user->hasTwoFactorEnabled()) {
+            throw ValidationException::withMessages(['codigo' => self::CHANGE_EXPIRED]);
+        }
+
+        $this->ensureNotLocked($user);
+
+        $step = Totp::match($secret, preg_replace('/\s+/', '', $code) ?? '', now()->getTimestamp());
+        if ($step === null) {
+            RateLimiter::hit($this->failuresKey($user), 3600);
+
+            throw ValidationException::withMessages(['codigo' => self::WRONG_CODE]);
+        }
+
+        RateLimiter::clear($this->failuresKey($user));
+        Cache::forget($this->changeKey($user));
+        [$plain, $hashed] = $this->newRecoveryCodes();
+
+        DB::transaction(function () use ($user, $secret, $step, $hashed, $keepTokenId): void {
+            $user->forceFill([
+                'dos_factores_secreto' => $secret,
+                'dos_factores_ultimo_paso' => $step,
+                'dos_factores_activado_en' => now(),
+                'dos_factores_codigos_respaldo' => $hashed,
+            ])->save();
+            $user->tokens()->when($keepTokenId !== null, fn ($tokens) => $tokens->whereKeyNot($keepTokenId))->delete();
+        });
+
+        return $plain;
     }
 
     /**
@@ -282,6 +425,12 @@ class TwoFactorService
     private function failuresKey(User $user): string
     {
         return 'dos-factores:fallos:'.$user->id;
+    }
+
+    // Clave nueva (cifrada) mientras se cambia de telefono.
+    private function changeKey(User $user): string
+    {
+        return 'dos-factores:cambio:'.$user->id;
     }
 
     private function qrSvg(string $content): string
