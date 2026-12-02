@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { politicaDeContenido } from '../../packages/shared/vite/politica-de-contenido.mts'
 
 // Codigo compartido entre las dos apps (packages/shared), importado como @shared/...
 const sharedDir = fileURLToPath(new URL('../../packages/shared/src', import.meta.url))
@@ -22,15 +23,30 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Las tipografias tambien se guardan al instalar, para que el panel se vea igual sin conexion.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
+        id: '/',
         name: 'Pase de Batalla Admin',
         short_name: 'PaseAdmin',
+        description: 'Panel de administración de Pase de Batalla para negocios.',
+        lang: 'es-MX',
         start_url: '/',
+        scope: '/',
         display: 'standalone',
         background_color: '#080c18',
         theme_color: '#080c18',
-        icons: [],
+        // Generados con design/iconos/generar_iconos.mjs. El "maskable" llena todo el cuadro para que Android
+        // lo recorte a la forma de sus iconos.
+        icons: [
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
     }),
+    // Despues de VitePWA: la politica se calcula sobre el index.html ya terminado.
+    politicaDeContenido(),
   ],
 })

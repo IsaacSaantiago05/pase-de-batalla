@@ -54,6 +54,15 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Direcciones de las dos apps. Con ellas se arma el enlace del correo de "olvide mi contrasena" y la lista
+    // de origenes que la API acepta (config/cors.php).
+    'frontend_user_url' => env('FRONTEND_USER_URL', 'http://localhost:5173'),
+    'frontend_admin_url' => env('FRONTEND_ADMIN_URL', 'http://localhost:5174'),
+
+    // Nombres de host con los que se puede llamar a la API ademas del de APP_URL, separados por comas. Fuera del
+    // entorno local, una peticion con otro encabezado Host se rechaza (bootstrap/app.php, trustHosts).
+    'trusted_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_HOSTS', ''))))),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -33,7 +33,8 @@ Route::prefix('auth')->group(function (): void {
 // Sin sesion: una etiqueta <img> no envia el token. El nombre de cada archivo es aleatorio.
 Route::get('/media/{path}', MediaController::class)->where('path', MediaStorage::PATH_PATTERN);
 
-Route::middleware('auth:sanctum')->group(function (): void {
+// Todo lo que pide sesion tiene ademas un tope general por cuenta (limite `api`, en AppServiceProvider).
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::prefix('auth')->group(function (): void {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/terms', [AuthController::class, 'acceptTerms']);

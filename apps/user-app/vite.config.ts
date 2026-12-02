@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { politicaDeContenido } from '../../packages/shared/vite/politica-de-contenido.mts'
 
 // Codigo compartido entre las dos apps (packages/shared), importado como @shared/...
 const sharedDir = fileURLToPath(new URL('../../packages/shared/src', import.meta.url))
@@ -28,6 +29,8 @@ export default defineConfig({
       // Los modelos 3D y las miniaturas de la isla no se descargan al instalar: se guardan la primera vez que
       // se usan, para que la isla vuelva a cargar sin conexion. Si cambian, se actualizan en segundo plano.
       workbox: {
+        // Las tipografias tambien se guardan al instalar, para que la app se vea igual sin conexion.
+        globPatterns: ['**/*.{js,css,html,woff2}'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/island/modelos/') || url.pathname.startsWith('/island/miniaturas/'),
@@ -36,15 +39,30 @@ export default defineConfig({
           },
         ],
       },
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
+        id: '/',
         name: 'Pase de Batalla',
         short_name: 'PaseApp',
+        description: 'Gana puntos con tus compras, sube de nivel y construye tu isla.',
+        lang: 'es-MX',
         start_url: '/',
+        scope: '/',
         display: 'standalone',
         background_color: '#080c18',
         theme_color: '#080c18',
-        icons: [],
+        // Generados con design/iconos/generar_iconos.mjs. El "maskable" llena todo el cuadro para que Android
+        // lo recorte a la forma de sus iconos.
+        icons: [
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
     }),
+    // Despues de VitePWA: la politica se calcula sobre el index.html ya terminado.
+    // blob: es para la isla 3D: three.js lee las texturas que vienen dentro de cada modelo .glb como archivos
+    // en memoria. Son datos que crea la propia pagina, no un servidor externo.
+    politicaDeContenido({ connect: ['blob:'] }),
   ],
 })

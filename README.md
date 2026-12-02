@@ -85,17 +85,20 @@ Cada app acepta solo sus cuentas: la del cliente a las cuentas CLIENTE y el pane
 Rate limit aplicado:
 
 - /api/auth/register: 3 intentos por minuto por IP
-- /api/auth/login: 5 intentos por minuto por IP + correo
+- /api/auth/login: 5 intentos por minuto por IP + correo, y ademas 20 por minuto por IP en total (para que no sirva probar una contrasena comun contra muchos correos)
 - /api/auth/forgot-password: 3 intentos por minuto por IP
 - /api/auth/reset-password: 5 intentos por minuto por IP
 - /api/qr/redeem: 10 intentos por minuto por IP + usuario
 - /api/redemptions: 10 intentos por minuto por IP + usuario
+- Todo lo que pide sesion: 240 peticiones por minuto por cuenta (limite `api`). El uso normal queda muy por debajo; las apps consultan avisos cada 20 o 30 segundos.
+
+Los limites por IP dependen de que el servidor conozca la IP real de quien llama: detras de un proxy hay que configurar `TRUSTED_PROXIES` (ver "Seguridad").
 
 Al pasar un limite la API responde 429 con el mensaje "Demasiados intentos seguidos. Espera N segundos y vuelve a intentarlo." (`App\Support\TooManyAttempts`, en `bootstrap/app.php`) y la cabecera `Retry-After`.
 
 Mensajes de la API: los errores de validacion (422) traen en `message` solo el primer error, sin el "(and 1 more error)" que Laravel agrega en ingles; todos siguen en `errors`, por campo. Los Form Requests de inicio de sesion, registro y recuperacion de contrasena tienen sus mensajes en español.
 
-Correo de recuperacion: `App\Notifications\ResetPasswordNotification`, en español (los textos fijos de la plantilla de Laravel estan en `backend/lang/es.json`). Se envia a la columna `correo` del usuario (`User::routeNotificationForMail`); sin eso Laravel buscaba un campo `email`, que no existe, y el correo nunca salia. El enlace del correo (`/reset-password/{token}` en el backend) redirige a `FRONTEND_USER_URL/reset-password?token=...&correo=...` y vence a los 60 minutos. Con `MAIL_MAILER=log` (desarrollo) el correo no se envia: queda completo en `backend/storage/logs/laravel.log` (ver "Correo real").
+Correo de recuperacion: `App\Notifications\ResetPasswordNotification`, en español (los textos fijos de la plantilla de Laravel estan en `backend/lang/es.json`). Se envia a la columna `correo` del usuario (`User::routeNotificationForMail`); sin eso Laravel buscaba un campo `email`, que no existe, y el correo nunca salia. El enlace del correo lleva directo a `FRONTEND_USER_URL/reset-password?token=...&correo=...` y vence a los 60 minutos. Se arma con esa direccion configurada y nunca con el host de la peticion: si no, quien pide el restablecimiento de otra cuenta podria hacer que el enlace apuntara a un sitio suyo. La ruta `/reset-password/{token}` del backend se conserva solo para los correos enviados antes de este cambio. Con `MAIL_MAILER=log` (desarrollo) el correo no se envia: queda completo en `backend/storage/logs/laravel.log` (ver "Correo real").
 
 Usuarios:
 
@@ -416,6 +419,74 @@ Reglas para que una pantalla nueva se lea en los dos temas:
 - Un color suelto que no esta en la paleta: `dual(oscuro, claro)` de `packages/shared/src/colors.ts`. Ahi tambien estan `alpha()` (transparencia), `shade()` (sombras), `glow()` (brillos) y `readable()` (un color vivo usado como texto).
 - No concatenar la transparencia a un color (`${color}20`) si ese color puede ser una variable del tema: usar `alpha(color, 12.55)`.
 
+## Seguridad
+
+Protecciones que no son de una pantalla en particular. Las pruebas estan en `backend/tests/Feature/Security/HardeningTest.php`.
+
+### En el servidor (API)
+
+- Cabeceras en todas las respuestas (`App\Http\Middleware\SecurityHeaders`): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy` sin camara, microfono ni ubicacion y, en las rutas `/api/*`, una `Content-Security-Policy` que no deja cargar nada (la API solo entrega JSON e imagenes). Por https agrega `Strict-Transport-Security` (un año). Tambien quita `X-Powered-By`, que anunciaba la version de PHP.
+- CORS (`backend/config/cors.php`): en el entorno local se acepta cualquier origen, para probar desde otro puerto o desde un celular de la red. Fuera de local solo entran `FRONTEND_USER_URL`, `FRONTEND_ADMIN_URL` y lo que se agregue en `CORS_ALLOWED_ORIGINS` (separado por comas).
+- Hosts de confianza (`bootstrap/app.php`): fuera de local el servidor solo arma direcciones con el host de `APP_URL` o los de `TRUSTED_HOSTS` (separados por comas). Con otro encabezado Host responde 400 en cuanto intenta usarlo.
+- Proxies de confianza (`backend/config/trustedproxy.php`): `TRUSTED_PROXIES` con las IP o rangos del proxy inverso, balanceador o CDN que este delante de la API, o `*`. Sin esto, detras de un proxy todos los visitantes parecen tener la IP del proxy (los limites por IP se vuelven uno solo para todos) y el servidor cree que la peticion llego por http (las direcciones de las fotos saldrian con http y el navegador las bloquearia). Vacio = no hay proxy.
+- El enlace del correo de recuperacion se arma con `FRONTEND_USER_URL`, no con el host de la peticion.
+- Ningun `env()` fuera de `backend/config`: con `php artisan config:cache`, un `env()` en otro archivo devuelve su valor por defecto.
+- La raiz del servidor (`/`) ya no muestra la pagina de bienvenida de Laravel: responde 404. `/up` sigue siendo la revision de salud.
+- Limites de intentos: ver "Rate limit aplicado".
+
+### En las apps
+
+- Politica de seguridad de contenido (CSP): al compilar (`npm run build`), `packages/shared/vite/politica-de-contenido.mts` agrega a `index.html` una etiqueta `<meta http-equiv="Content-Security-Policy">`. La pagina solo puede cargar programas, estilos y tipografias de su propio origen, imagenes propias y de la API, y conectarse a la API (`VITE_API_URL`). El unico programa escrito dentro de `index.html` (el que pone el tema antes de pintar) se autoriza por su huella sha256, que se recalcula en cada compilacion. La app del cliente permite ademas `blob:` en las conexiones: three.js lee asi las texturas que vienen dentro de cada modelo de la isla. En desarrollo (`npm run dev`) no hay CSP, porque el servidor de Vite inserta programas propios que la politica bloquearia: **hay que probar la app compilada** (`npm run build` y `npm run preview`) antes de publicar cualquier cambio que cargue algo de un servidor nuevo.
+- Tipografias en el proyecto (`packages/shared/src/fonts`): Nunito, Rajdhani y JetBrains Mono ya no se piden a Google Fonts. Las apps no llaman a ningun servidor que no sea el suyo y la API, funcionan sin conexion con sus tipografias y la IP de quien las usa no sale hacia un tercero. Licencia SIL Open Font License 1.1 (archivos `OFL-*.txt` de esa carpeta).
+- Manifest de la PWA con iconos (192, 512 y "maskable" de 512), `id`, `scope`, descripcion e idioma, mas el icono para iPhone (`apple-touch-icon.png`). Sin iconos el navegador no ofrecia instalar la app. El dibujo es el emblema que ya muestran las apps (la isla de la bienvenida y la tienda del acceso al panel); se generan con `design/iconos/generar_iconos.mjs` y se pueden reemplazar por un logotipo propio conservando nombres y tamaños.
+- Las fotos se recodifican en el navegador antes de subirlas (`packages/shared/src/image.ts`): eso tambien les quita los datos EXIF (por ejemplo, la ubicacion donde se tomo). El servidor valida tipo, peso y medidas, pero no las vuelve a codificar.
+
+### Cabeceras del alojamiento
+
+Una etiqueta `<meta>` no puede declarar todo. El servidor que entregue los archivos compilados de cada app debe mandar ademas:
+
+```
+Strict-Transport-Security: max-age=31536000
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(self), microphone=(), geolocation=()
+Content-Security-Policy: frame-ancestors 'none'
+```
+
+`camera=(self)` es por el lector de QR de la app del cliente; el panel puede llevar `camera=()`. Si el alojamiento reescribe o comprime el HTML (algunos CDN lo hacen), hay que desactivarlo para `index.html`: cambiaria la huella del programa del tema y el navegador lo bloquearia.
+
+### Antes de publicar
+
+- `APP_ENV=production`, `APP_DEBUG=false` y `LOG_LEVEL=warning` en `backend/.env`. Con `APP_DEBUG=true` un error muestra codigo, rutas y variables a cualquiera.
+- `APP_URL` con la direccion real de la API en https (de ahi sale el host de confianza), `FRONTEND_USER_URL` y `FRONTEND_ADMIN_URL` con las de las apps, y `TRUSTED_PROXIES` si hay un proxy delante.
+- Todo por https: sin el no funcionan la camara del lector de QR ni la instalacion de la PWA.
+- Un usuario de MySQL solo para la aplicacion, con contraseña y permisos solo sobre su base (no `root`).
+- `expose_php = Off` en el `php.ini` del servidor.
+- Compilar las apps con el `VITE_API_URL` real.
+- `php artisan config:cache` despues de cada cambio al `.env`.
+
+### Dependencias
+
+```
+cd backend
+php ../tools/composer/composer.phar audit
+
+cd ../apps/user-app
+npm audit --omit=dev
+```
+
+(y lo mismo en `apps/admin-app`). Al 2026-12-02 las dos revisiones salen sin avisos. `npm audit` sin `--omit=dev` lista 4 avisos moderados en `glob` y `minimatch`, que llegan por `vite-plugin-pwa`: son herramientas que solo corren al compilar, no viajan al navegador, y su "arreglo" automatico bajaria `vite-plugin-pwa` a una version anterior.
+
+### Pendiente
+
+- Eliminar la cuenta desde la app (hoy se pide por correo) y un mecanismo de apelacion para cuentas o negocios suspendidos.
+- CAPTCHA en registro y recuperacion, verificacion del correo al registrarse y segundo factor para los administradores.
+- Recodificar las fotos tambien en el servidor: necesita la extension `gd` de PHP, que hoy no esta instalada.
+- El token de sesion se guarda en `localStorage`: la CSP reduce el riesgo, pero un programa colado en la pagina podria leerlo. La alternativa (cookie `HttpOnly`) pide que las apps y la API compartan dominio.
+- Respaldos de la base con prueba de restauracion, y un archivo `security.txt` con el contacto para reportar fallas.
+- No se ha hecho una prueba de intrusion.
+
 ## Configuracion y ejecucion
 
 ### Requisitos en Windows
@@ -428,9 +499,12 @@ Reglas para que una pantalla nueva se lea en los dos temas:
 
 Backend: copiar backend/.env.example a backend/.env y configurar DB_* para MySQL.
 
-Si usas recuperación de contraseña por correo para user-app, agrega también:
+Direcciones de las dos apps (ya vienen en `.env.example` con los valores de desarrollo):
 
-- FRONTEND_USER_URL=http://localhost:5173
+- FRONTEND_USER_URL=http://localhost:5173 (con ella se arma el enlace del correo de recuperacion)
+- FRONTEND_ADMIN_URL=http://localhost:5174
+
+Fuera del entorno local, la API solo acepta llamadas del navegador desde esas dos direcciones. Las demas variables de seguridad (`CORS_ALLOWED_ORIGINS`, `TRUSTED_PROXIES`, `TRUSTED_HOSTS`) solo hacen falta al publicar: ver "Seguridad".
 
 `APP_NAME="Pase de Batalla"`: es el nombre que aparece en el encabezado y el pie de los correos.
 
@@ -458,7 +532,7 @@ Google muestra la contraseña de aplicación en cuatro grupos separados por espa
 
 Si el servidor de correo falla al pedir el enlace (sin conexion, credenciales mal puestas), `POST /api/auth/forgot-password` responde 503 "No pudimos enviar el correo en este momento. Inténtalo de nuevo en unos minutos.", deja el motivo en el log y permite volver a pedirlo de inmediato.
 
-El enlace del correo apunta al backend (`APP_URL`) y de ahi a `FRONTEND_USER_URL`. Mientras sean `localhost`, el enlace solo abre en la misma computadora donde corre el proyecto; desde el telefono no funciona hasta desplegarlo.
+El enlace del correo apunta a `FRONTEND_USER_URL`. Mientras sea `localhost`, el enlace solo abre en la misma computadora donde corre el proyecto; desde el telefono no funciona hasta desplegarlo.
 
 Los tokens de sesion vencen a los 30 dias (`SANCTUM_EXPIRATION`, en minutos). Los vencidos se borran con la tarea programada `sanctum:prune-expired`, que corre si esta activo `php artisan schedule:work` (o un cron con `schedule:run`).
 
@@ -470,6 +544,8 @@ Frontends: copiar en cada app:
 Valor esperado:
 
 - VITE_API_URL=http://localhost:8000/api
+
+`VITE_API_URL` se lee al compilar (`npm run build`): ademas de decirle a la app donde esta la API, es el unico servidor externo al que la politica de seguridad de contenido la deja conectarse (ver "Seguridad"). Al publicar hay que compilar con la direccion real de la API.
 
 ### Instalar dependencias
 
@@ -579,9 +655,16 @@ Cobertura actual minima:
 - El registro guarda la version de los terminos aceptada y la fecha, y no crea la cuenta sin la aceptacion
 - Aceptacion de los terminos por cuentas existentes y del panel; repetirla conserva la primera fecha y una version nueva agrega otra fila
 - Al borrar una cuenta (por ejemplo, al dar de baja un negocio) se borran sus aceptaciones
+- Cabeceras de seguridad en todas las respuestas, y HSTS solo por https
+- CORS: fuera de local solo entran las dos apps; una pagina de otro sitio no recibe permiso (tampoco en la consulta OPTIONS)
+- Hosts de confianza: fuera de local no se arman direcciones con un encabezado Host ajeno
+- Proxies de confianza: la IP y el https que reporta un proxy solo cuentan si el proxy esta configurado
+- Limite de inicio de sesion por IP entre correos distintos, y limite general de la API por cuenta
+- El enlace del correo de recuperacion no sigue el host de la peticion; los enlaces de correos anteriores siguen llevando a la app
 
 ## Pendiente para la siguiente fase
 
 - Mejoras UX en rewards/redemptions y panel admin.
 - Isla: piezas que den los negocios donde el cliente gana puntos, y medir la isla 3D en un iPhone.
 - Legal: revision de los Terminos y el Aviso de Privacidad por un abogado antes del lanzamiento.
+- Seguridad: lo que falta esta en "Seguridad" > "Pendiente".
