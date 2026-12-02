@@ -24,6 +24,13 @@ class UserController extends Controller
 
     public const OWN_PASSWORD_MESSAGE = 'Para cambiar tu propia contraseña usa "Mi cuenta" e indica tu contraseña actual.';
 
+    // Desactivarse a uno mismo dejaria la cuenta fuera del panel sin nadie que la reactive si es el unico
+    // administrador general.
+    public const OWN_STATUS_MESSAGE = 'No puedes desactivar tu propia cuenta.';
+
+    // Valores que acepta el filtro `rol` de GET /api/users.
+    private const FILTERABLE_ROLES = ['CLIENTE', 'ADMINISTRADOR_NEGOCIO', 'ADMINISTRADOR_GENERAL'];
+
     public function __construct(private readonly EmailVerificationService $emailVerification)
     {
     }
@@ -64,17 +71,44 @@ class UserController extends Controller
             });
     }
 
+    /**
+     * Filtros opcionales: `buscar` (parte del nombre o del correo, sin distinguir mayusculas), `rol` (uno de
+     * FILTERABLE_ROLES), `estado` (1 las activas, 0 las desactivadas) y `per_page` (hasta 100; 20 si no viene). Un
+     * valor que no se reconoce se ignora, como en los demas listados. Van en orden alfabetico por nombre.
+     */
     public function index(Request $request): JsonResponse
     {
-        if ($request->user()->hasRole('ADMINISTRADOR_GENERAL')) {
-            $users = User::query()->whereNull('eliminada_en')->with(['role', 'business'])->paginate(20);
+        $query = $request->user()->hasRole('ADMINISTRADOR_GENERAL')
+            ? User::query()->whereNull('eliminada_en')
+            : $this->businessClientsQuery((int) $request->user()->negocio_id);
 
-            return $this->success('Usuarios listados correctamente.', UserResource::collection($users));
+        $search = $request->query('buscar');
+        $search = is_string($search) ? mb_strtolower(mb_substr(trim($search), 0, 100)) : '';
+        if ($search !== '') {
+            // `!` escapa los comodines de LIKE que alguien escriba (% y _), en MySQL y en SQLite por igual.
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
+            $query->where(function (Builder $query) use ($pattern): void {
+                $query->whereRaw("lower(nombre) like ? escape '!'", [$pattern])
+                    ->orWhereRaw("lower(correo) like ? escape '!'", [$pattern]);
+            });
         }
 
-        $users = $this->businessClientsQuery((int) $request->user()->negocio_id)
+        $role = $request->query('rol');
+        if (in_array($role, self::FILTERABLE_ROLES, true)) {
+            $query->whereHas('role', fn (Builder $roles) => $roles->where('nombre', $role));
+        }
+
+        $status = $request->query('estado');
+        $status = is_string($status) && $status !== '' ? filter_var($status, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null;
+        if ($status !== null) {
+            $query->where('estado', $status);
+        }
+
+        $users = $query
             ->with(['role', 'business'])
-            ->paginate(20);
+            ->orderByRaw('lower(nombre)')
+            ->orderBy('id')
+            ->paginate(min(max($request->integer('per_page', 20), 1), 100));
 
         return $this->success('Usuarios listados correctamente.', UserResource::collection($users));
     }
@@ -134,6 +168,10 @@ class UserController extends Controller
             return $this->error(self::OWN_PASSWORD_MESSAGE, null, 422);
         }
 
+        if (array_key_exists('estado', $data) && ! $data['estado'] && $user->is($request->user())) {
+            return $this->error(self::OWN_STATUS_MESSAGE, null, 422);
+        }
+
         // Reenviar el mismo correo (o cambiarle solo mayusculas) no cuenta como cambio.
         $changesEmail = isset($data['correo']) && mb_strtolower($data['correo']) !== mb_strtolower((string) $user->correo);
 
@@ -177,6 +215,10 @@ class UserController extends Controller
 
         if ($user->isDeleted()) {
             return $this->error(User::DELETED_MESSAGE, null, 404);
+        }
+
+        if (! $validated['estado'] && $user->is($request->user())) {
+            return $this->error(self::OWN_STATUS_MESSAGE, null, 422);
         }
 
         $user->update(['estado' => $validated['estado']]);

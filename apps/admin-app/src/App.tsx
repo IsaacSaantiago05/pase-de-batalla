@@ -18,7 +18,7 @@ import { RewardsAdminPage } from './pages/RewardsAdminPage'
 import { StatisticsPage } from './pages/StatisticsPage'
 import { MyBusinessPage } from './pages/MyBusinessPage'
 import { NotificationsPage } from './pages/NotificationsPage'
-import { ShellPage } from './pages/ShellPage'
+import { UsersPage } from './pages/UsersPage'
 
 function App() {
   return (
@@ -39,15 +39,12 @@ function App() {
           <Route path="/points" element={<BusinessPointsPage />} />
           <Route path="/rewards" element={<RewardsAdminPage />} />
           <Route path="/redemptions" element={<RedemptionsAdminPage />} />
-          <Route path="/history" element={<ShellPage title="Historial" />} />
-          <Route path="/users" element={<ShellPage title="Usuarios" />} />
+          <Route path="/users" element={<UsersPage />} />
           <Route path="/businesses" element={<BusinessesPage />} />
           <Route path="/administrators" element={<AdministratorsPage />} />
           <Route path="/appeals" element={<AppealsPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
-          <Route path="/levels" element={<ShellPage title="Niveles" />} />
-          <Route path="/island-elements" element={<ShellPage title="Elementos de Isla" />} />
           <Route path="/statistics" element={<StatisticsPage />} />
         </Route>
 
