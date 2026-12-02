@@ -50,6 +50,11 @@ class AppServiceProvider extends ServiceProvider
             ->by($request->user()?->id ? 'user:'.$request->user()->id : 'ip:'.$request->ip()));
 
         RateLimiter::for('auth-register', fn (Request $request): Limit => Limit::perMinute(3)->by($request->ip()));
+        // Retos del captcha: la app pide uno al abrir el formulario y otro despues de cada envio.
+        RateLimiter::for('captcha', fn (Request $request): Limit => Limit::perMinute(30)->by($request->ip()));
+        // Codigos de la verificacion en dos pasos por IP. Ademas, cada cuenta aguanta 10 codigos equivocados por hora
+        // (TwoFactorService), vengan de donde vengan.
+        RateLimiter::for('two-factor', fn (Request $request): Limit => Limit::perMinute(10)->by($request->ip()));
         RateLimiter::for('auth-forgot-password', fn (Request $request): Limit => Limit::perMinute(3)->by($request->ip()));
         RateLimiter::for('auth-reset-password', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip()));
 

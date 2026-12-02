@@ -35,7 +35,7 @@ class AccountDeletionTest extends TestCase
 
     private const PASSWORD = 'Password123!';
 
-    // PNG real de 1x1 pixel: las pruebas no dependen de la extension GD.
+    // PNG real de 1x1 pixel (al guardarlo se recodifica con GD).
     private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
     private Role $clienteRole;
@@ -173,7 +173,7 @@ class AccountDeletionTest extends TestCase
         }
 
         // "Olvidé mi contraseña" responde como con cualquier correo sin cuenta y no manda nada.
-        $this->postJson('/api/auth/forgot-password', ['correo' => 'maria@example.com'])
+        $this->postJson('/api/auth/forgot-password', $this->withCaptcha(['correo' => 'maria@example.com']))
             ->assertOk()
             ->assertJsonPath('message', AuthController::RESET_LINK_MESSAGE);
         Notification::assertNothingSent();
@@ -299,14 +299,14 @@ class AccountDeletionTest extends TestCase
         $old = $this->makeClient('María López', 'maria@example.com', 500);
         $this->deleteAccount($old);
 
-        $response = $this->postJson('/api/auth/register', [
+        $response = $this->postJson('/api/auth/register', $this->withCaptcha([
             'nombre' => 'María de Nuevo',
             'correo' => 'maria@example.com',
             'password' => self::PASSWORD,
             'password_confirmation' => self::PASSWORD,
             'acepta_terminos' => true,
             'terminos_version' => '2026-12-02',
-        ])->assertCreated();
+        ]))->assertCreated();
 
         // Es otra cuenta: empieza de cero y no hereda nada de la anterior.
         $new = User::query()->where('correo', 'maria@example.com')->firstOrFail();
@@ -361,6 +361,11 @@ class AccountDeletionTest extends TestCase
     // Inicia sesion de verdad (no Sanctum::actingAs): asi se puede comprobar que el token deja de servir.
     private function tokenFor(User $user, string $app = 'cliente'): string
     {
+        // El panel pide ademas el codigo de la app de autenticacion.
+        if ($app === 'panel') {
+            return $this->panelToken($user, self::PASSWORD);
+        }
+
         $this->resetAuth();
 
         return $this->postJson('/api/auth/login', ['correo' => $user->correo, 'password' => self::PASSWORD, 'app' => $app])

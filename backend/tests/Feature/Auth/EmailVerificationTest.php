@@ -444,14 +444,14 @@ class EmailVerificationTest extends TestCase
      */
     private function registration(string $email): array
     {
-        return [
+        return $this->withCaptcha([
             'nombre' => 'Cuenta Nueva',
             'correo' => $email,
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             'acepta_terminos' => true,
             'terminos_version' => '2026-12-02',
-        ];
+        ]);
     }
 
     // Cliente recien creado: como al registrarse, todavia sin verificar.

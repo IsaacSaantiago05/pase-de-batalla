@@ -1,0 +1,6 @@
+# Pase de Batalla: si encontraste un problema de seguridad, escríbenos antes de publicarlo.
+# Formato del RFC 9116. Hay una copia igual en la otra app y en backend/public/.well-known/; renovar
+# "Expires" antes de esa fecha en las tres (README, "Seguridad").
+Contact: mailto:pdebatalla54@gmail.com
+Expires: 2027-12-01T06:00:00.000Z
+Preferred-Languages: es

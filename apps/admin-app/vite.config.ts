@@ -24,7 +24,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // Las tipografias tambien se guardan al instalar, para que el panel se vea igual sin conexion.
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
+      // /.well-known/ (security.txt) se pide al servidor: no es una pantalla del panel.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], navigateFallbackDenylist: [/^\/\.well-known\//] },
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: '/',

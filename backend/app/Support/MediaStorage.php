@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -27,12 +28,24 @@ class MediaStorage
 
     public const MAX_KILOBYTES = 2048;
 
+    /**
+     * Guarda la imagen ya recodificada (ImageReencoder): nunca el archivo tal como llego.
+     *
+     * @throws \Illuminate\Validation\ValidationException si no es una imagen que se pueda leer.
+     */
     public static function store(UploadedFile $file, string $directory): string
     {
-        // El nombre lo genera Laravel al azar; el que trae el archivo nunca se usa.
-        $path = $file->store($directory, self::DISK);
+        $contents = $file->get();
+        if (! is_string($contents)) {
+            throw new RuntimeException('No fue posible leer la imagen.');
+        }
 
-        if ($path === false || ! self::isStoredPath($path)) {
+        $image = ImageReencoder::reencode($contents);
+
+        // El nombre es aleatorio y la extension sale del formato real; el nombre que trae el archivo nunca se usa.
+        $path = $directory.'/'.Str::random(40).'.'.$image['extension'];
+
+        if (! self::isStoredPath($path) || ! Storage::disk(self::DISK)->put($path, $image['contents'])) {
             throw new RuntimeException('No fue posible guardar la imagen.');
         }
 

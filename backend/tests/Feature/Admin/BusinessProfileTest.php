@@ -15,7 +15,7 @@ class BusinessProfileTest extends TestCase
 {
     use RefreshDatabase;
 
-    // PNG real de 1x1 pixel: las pruebas no dependen de la extension GD.
+    // PNG real de 1x1 pixel (al guardarlo se recodifica con GD).
     private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
     private Role $clienteRole;
@@ -301,7 +301,9 @@ class BusinessProfileTest extends TestCase
         $response = $this->get('/api/media/'.$logo)->assertOk();
         $this->assertSame('image/png', $response->headers->get('Content-Type'));
         $this->assertStringContainsString('max-age=31536000', (string) $response->headers->get('Cache-Control'));
-        $this->assertSame(base64_decode(self::PNG), $response->streamedContent());
+        // Se entrega la imagen recodificada al guardarla (ImageReencoder): la misma imagen, no los mismos bytes.
+        $this->assertSame([1, 1, IMAGETYPE_PNG], array_slice(getimagesizefromstring($response->streamedContent()), 0, 3));
+        $this->assertSame(Storage::disk('public')->get($logo), $response->streamedContent());
 
         $this->get('/api/media/negocios/noexiste.png')->assertNotFound();
         $this->get('/api/media/secreto.png')->assertNotFound();

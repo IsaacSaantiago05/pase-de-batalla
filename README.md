@@ -24,6 +24,8 @@ pase-de-batalla/
 - Verificacion del correo del cliente con un codigo de 6 digitos (sin verificar se puede usar la app, pero no canjear).
 - Eliminacion de la cuenta por el propio cliente, al momento: se borran sus datos personales y su historial queda anonimo.
 - Apelacion de suspensiones: quien no puede entrar porque su cuenta fue desactivada o su negocio suspendido pide desde el inicio de sesion que se revise, y el administrador general la acepta o la rechaza.
+- Verificacion en dos pasos obligatoria para las cuentas del panel: ademas de la contraseña, un codigo de una app de autenticacion (o un codigo de respaldo).
+- Captcha propio en el registro y en "Olvide mi contraseña": una prueba de trabajo que resuelve el navegador, sin servicios de terceros.
 - Roles: CLIENTE, ADMINISTRADOR_NEGOCIO, ADMINISTRADOR_GENERAL.
 - Gestion inicial de usuarios y negocios con aislamiento por negocio.
 - Motor de puntos globales con historial. El nivel del cliente se calcula con sus puntos ganados (no se guarda). La plataforma solo maneja puntos, no dinero.
@@ -53,7 +55,7 @@ pase-de-batalla/
 - apelaciones (quien apelo, si es por su cuenta o por su negocio, su mensaje, el estado, la respuesta, quien la resolvio y cuando; `vigente` marca las de la suspension actual)
 - personal_access_tokens (Sanctum)
 
-`usuarios` tiene ademas `correo_verificado_en` (cuando se verifico el correo; las cuentas que ya existian quedaron verificadas al migrar) y `eliminada_en` (cuando el cliente elimino su cuenta).
+`usuarios` tiene ademas `correo_verificado_en` (cuando se verifico el correo; las cuentas que ya existian quedaron verificadas al migrar), `eliminada_en` (cuando el cliente elimino su cuenta) y, para la verificacion en dos pasos del panel, `dos_factores_secreto` (la clave de la app de autenticacion, cifrada con `APP_KEY`), `dos_factores_activado_en`, `dos_factores_codigos_respaldo` (huellas bcrypt de los codigos de respaldo que no se han usado) y `dos_factores_ultimo_paso` (el ultimo codigo aceptado no vuelve a servir).
 
 ### Seeders incluidos
 
@@ -75,17 +77,21 @@ Usuario admin de desarrollo:
 - correo: admin@pasedebatalla.local
 - password: AdminDev1234
 
+La primera vez que entra al panel pide configurar la verificacion en dos pasos: hace falta una app de autenticacion en el telefono (ver "Verificacion en dos pasos").
+
 ### Endpoints disponibles
 
 Auth:
 
-- POST /api/auth/register (`nombre`, `correo`, `password`, `password_confirmation`, `acepta_terminos` y `terminos_version`): sin aceptar los terminos no se crea la cuenta (ver "Terminos y Condiciones y Aviso de Privacidad"). Al crear la cuenta se envia el codigo de verificacion; la respuesta trae `verificacion.codigo_enviado` (`false` si el servidor de correo fallo: la cuenta se crea igual y el codigo se pide despues).
+- GET /api/auth/captcha: reto del captcha que piden el registro y "Olvide mi contraseña" (ver "Captcha").
+- POST /api/auth/register (`nombre`, `correo`, `password`, `password_confirmation`, `acepta_terminos`, `terminos_version` y `captcha`): sin aceptar los terminos no se crea la cuenta (ver "Terminos y Condiciones y Aviso de Privacidad"). Al crear la cuenta se envia el codigo de verificacion; la respuesta trae `verificacion.codigo_enviado` (`false` si el servidor de correo fallo: la cuenta se crea igual y el codigo se pide despues).
 - POST /api/auth/email/code (solo CLIENTE): envia un codigo nuevo al correo de la cuenta. Ver "Verificacion del correo".
 - POST /api/auth/email/verify (solo CLIENTE; `codigo`, 6 digitos): verifica el correo.
-- POST /api/auth/login (`correo`, `password` y `app`: `cliente` o `panel`)
+- POST /api/auth/login (`correo`, `password` y `app`: `cliente` o `panel`). En el panel, una cuenta con la verificacion en dos pasos activa no recibe sesion sino `data.dos_factores`, y una que aun no la configura recibe una sesion que solo sirve para configurarla (ver "Verificacion en dos pasos").
+- POST /api/auth/two-factor/login, POST /api/auth/two-factor/setup y POST /api/auth/two-factor/confirm: ver "Verificacion en dos pasos".
 - POST /api/auth/appeals (sin sesion; `correo`, `password` y `mensaje`): apela la suspension de la cuenta o del negocio. Ver "Apelaciones".
 - POST /api/auth/terms (con sesion, cualquier rol; `acepta_terminos` y `terminos_version`): guarda que la cuenta acepto esa version de los terminos.
-- POST /api/auth/forgot-password (`correo`): si falla el servidor de correo responde 503 (ver "Correo real"); si no, siempre responde lo mismo, "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña...", aunque el correo no tenga cuenta o ya se haya pedido un enlace hace menos de un minuto; asi no sirve para averiguar que correos estan registrados
+- POST /api/auth/forgot-password (`correo` y `captcha`): si falla el servidor de correo responde 503 (ver "Correo real"); si no, siempre responde lo mismo, "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña...", aunque el correo no tenga cuenta o ya se haya pedido un enlace hace menos de un minuto; asi no sirve para averiguar que correos estan registrados
 - POST /api/auth/reset-password (`token`, `correo`, `password`, `password_confirmation`): al cambiar la contrasena cierra todas las sesiones abiertas de esa cuenta. Un enlace vencido, ya usado o de otro correo responde 422 "El enlace para restablecer la contraseña no es válido o ya venció. Pide uno nuevo."
 - GET /api/auth/me
 - POST /api/auth/logout (invalida en el servidor la sesion con la que se llama)
@@ -98,6 +104,8 @@ Rate limit aplicado:
 - /api/auth/login: 5 intentos por minuto por IP + correo, y ademas 20 por minuto por IP en total (para que no sirva probar una contrasena comun contra muchos correos)
 - /api/auth/appeals: el mismo limite que el inicio de sesion y compartido con el (tambien recibe correo y contrasena, asi que no da intentos extra para adivinarla)
 - /api/auth/forgot-password: 3 intentos por minuto por IP
+- /api/auth/captcha: 30 retos por minuto por IP
+- /api/auth/two-factor/login y /api/auth/two-factor/confirm: 10 intentos por minuto por IP, y ademas 10 codigos equivocados por hora por cuenta, vengan de donde vengan (despues, ni el codigo correcto entra hasta que pase la hora)
 - /api/auth/reset-password: 5 intentos por minuto por IP
 - /api/qr/redeem: 10 intentos por minuto por IP + usuario
 - /api/redemptions: 10 intentos por minuto por IP + usuario
@@ -123,6 +131,32 @@ Verificacion del correo (solo cuentas CLIENTE):
 - Si el cliente cambia su correo (PUT /api/profile), el nuevo queda sin verificar y se le envia un codigo. Si se lo cambia el administrador general (PUT /api/users/{user}; un administrador de negocio no puede) tambien queda sin verificar y se cierran las sesiones de esa cuenta, pero no se envia nada: el cliente pide el codigo desde la app.
 - Las cuentas del panel no pasan por esto: se crean ya verificadas (las da de alta el administrador general) y estas dos rutas les responden 403.
 - Todas las respuestas que traen un usuario (registro, inicio de sesion, GET /api/auth/me, perfil) incluyen `correo_verificado`.
+
+Captcha (registro y "Olvide mi contraseña"):
+
+- No usa servicios de terceros (ni reCAPTCHA ni hCaptcha): es una prueba de trabajo. GET /api/auth/captcha da `algoritmo` (`SHA-256`), `sal`, `reto` (el sha256 de la sal seguida de un numero secreto entre 0 y `maximo`), `maximo`, `firma` y `vence_en`. El navegador prueba numeros hasta dar con el del reto y lo manda en `captcha` (`sal`, `numero`, `reto` y `firma`) junto con el formulario. La persona no ve nada; a quien quiera crear miles de cuentas o pedir miles de correos le cuesta tiempo de procesador cada uno.
+- La firma (HMAC con `APP_KEY`) impide inventar un reto o alargar su vigencia. Cada reto vence a los 20 minutos y sirve una sola vez, aunque se intente usar en la otra ruta.
+- Sin captcha, o con uno mal resuelto, vencido o ya usado, responde 422 en `captcha`: "No pudimos comprobar que no eres un robot. Inténtalo de nuevo." Se revisa solo cuando lo demas del formulario esta bien, asi que un error en otro campo no gasta el reto.
+- La dificultad es `CAPTCHA_MAX_NUMBER` (500000 por defecto, en `config/captcha.php`): en promedio el navegador prueba la mitad. Medido en una computadora de escritorio, 250000 tardan unos 0.2 segundos. Las pruebas la bajan a 200 (`phpunit.xml`).
+- En las apps: `packages/shared/src/captcha.ts` pide y resuelve el reto en cuanto se abre la pantalla y prepara otro despues de cada envio; `packages/shared/src/sha256.ts` es un SHA-256 propio, porque `crypto.subtle` no existe cuando la app se abre por http desde otro equipo de la red.
+- Clases: `App\Support\Captcha` y `App\Http\Controllers\CaptchaController`.
+
+Verificacion en dos pasos (cuentas del panel):
+
+- Obligatoria para el administrador general y los administradores de negocio. Usa codigos de 6 digitos que cambian cada 30 segundos (TOTP, RFC 6238), los de Google Authenticator, Microsoft Authenticator y apps parecidas. No hay SMS ni correo: nada sale a un tercero.
+- **La primera vez** (o despues de que se la quiten), POST /api/auth/login da una sesion que **solo sirve para configurarla** (token con la habilidad `dos-factores:configurar`). Con ella responden GET /api/auth/me, POST /api/auth/terms, POST /api/auth/logout y estas dos rutas; todo lo demas responde 403 "Configura la verificación en dos pasos para continuar." con `data.dos_factores_pendiente: true`.
+  - POST /api/auth/two-factor/setup: genera la clave y devuelve `secreto` (para escribirla a mano en la app), `uri` (`otpauth://...`: en el telefono abre la app de autenticacion) y `qr` (el codigo QR como imagen SVG en una direccion `data:`). Pedirla otra vez la reemplaza.
+  - POST /api/auth/two-factor/confirm (`codigo`): el primer codigo de la app la activa. Cierra todas las sesiones de la cuenta y devuelve `user`, una sesion completa nueva (`token`) y 8 `codigos_respaldo` (XXXX-XXXX). Los codigos de respaldo solo se entregan esa vez.
+- **Despues**, POST /api/auth/login con la contraseña correcta no da sesion: responde 200 "Escribe el código de tu app de autenticación." con `data.dos_factores` (`desafio` y `vence_en`, 600 segundos). La sesion llega con POST /api/auth/two-factor/login (`desafio` y `codigo`, o `codigo_respaldo` en lugar de `codigo`).
+  - Codigo equivocado: 422 en `codigo` ("El código no es correcto. Escribe el que aparece ahora en tu app de autenticación."). Codigo de respaldo equivocado o ya usado: 422 en `codigo_respaldo`. Los codigos de respaldo se aceptan en minusculas, sin guion o con espacios.
+  - El desafio aguanta varios intentos dentro de sus 10 minutos, pero da una sola sesion; vencido, alterado o ya usado responde 422 en `desafio`: "Pasó demasiado tiempo. Vuelve a escribir tu correo y tu contraseña."
+  - Se acepta el codigo del momento y el de 30 segundos antes o despues (por relojes desfasados), y cada codigo sirve una sola vez.
+  - Si la cuenta se desactivo o su negocio se suspendio entre la contraseña y el codigo, responde como el inicio de sesion (422 con `data.bloqueo`).
+- **Si pierde el telefono**, entra con un codigo de respaldo. Si tampoco los tiene, el administrador general le quita la verificacion (DELETE /api/admin/administrators/{administrator}/two-factor, o "Quitar verificación en dos pasos" en /administrators): se cierran sus sesiones y la configura de nuevo al entrar. La propia no se quita desde el panel. Para el administrador general (o cualquier cuenta del panel) esta el comando `php artisan dos-factores:quitar correo@ejemplo.com`, desde `backend`.
+- La clave se guarda cifrada con `APP_KEY`. **Si cambia `APP_KEY`, ninguna cuenta del panel puede entrar** hasta quitarle la verificacion con ese comando.
+- Las respuestas de la propia cuenta y el listado de administradores traen `dos_factores_activo` en las cuentas del panel (en las de cliente no aparece).
+- La migracion que la agrego (`2026_12_02_002300_add_dos_factores_to_usuarios`) cerro las sesiones del panel que ya estaban abiertas, porque se habian iniciado solo con la contraseña.
+- Clases: `App\Services\TwoFactorService`, `App\Support\Totp` y `App\Http\Controllers\TwoFactorController`. La restriccion de la sesion para configurarla esta en `App\Http\Middleware\RoleMiddleware`.
 
 Apelaciones:
 
@@ -204,11 +238,12 @@ Las respuestas de negocios traen `logo_url`, `portada_url` y `enlaces`. Las imag
 
 Administradores (solo ADMINISTRADOR_GENERAL):
 
-- GET /api/admin/administrators
+- GET /api/admin/administrators (cada cuenta trae `dos_factores_activo`)
 - POST /api/admin/administrators
 - GET /api/admin/administrators/{administrator}
 - PUT /api/admin/administrators/{administrator}. Si se envia `password` (con `password_confirmation`; debe cumplir la regla de contrasenas del proyecto) se restablece la contrasena de esa cuenta y se cierran sus sesiones abiertas. La propia no se puede cambiar por aqui: va por PUT /api/profile, que exige `password_actual`. Si se envia un `correo` distinto se cambia el correo con el que esa cuenta inicia sesion y se cierran sus sesiones abiertas; es la unica via para cambiar el correo de un administrador de negocio. El administrador general no cambia aqui su propio correo (responde 422): lo hace con PUT /api/profile y su contrasena actual.
 - PATCH /api/admin/administrators/{administrator}/status
+- DELETE /api/admin/administrators/{administrator}/two-factor: quita la verificacion en dos pasos de otro administrador y cierra sus sesiones (ver "Verificacion en dos pasos"). La propia responde 422.
 
 Regla de contrasenas (registro, nueva contrasena, perfil, alta y restablecimiento de administradores, y restablecimiento por PUT /api/users/{user}): minimo 8 caracteres, una mayuscula, una minuscula, un numero y un simbolo. Esta definida una sola vez en `AppServiceProvider` (`Password::defaults()`), sus mensajes en español en `App\Support\PasswordPolicy`, y la app y el panel muestran la misma lista con `packages/shared/src/password.ts`.
 
@@ -368,6 +403,8 @@ Incluye proteccion de rutas por sesion y consumo real de API para auth, puntos, 
 
 La app solo acepta cuentas de cliente: una cuenta de administrador ve "Esta cuenta es del panel de administración. Inicia sesión en el panel." al intentar entrar. Si la API rechaza la sesion guardada (401: vencio o se cerro desde otro lado), la app la borra y vuelve a /login con el aviso "Tu sesión terminó. Vuelve a iniciar sesión.". "Cerrar sesion" (en /profile) invalida la sesion tambien en el servidor; sin conexion se borra de todos modos del telefono. En "Editar perfil", al modificar el correo aparece el campo "Contraseña actual".
 
+Captcha: /register y /forgot-password piden y resuelven el reto en segundo plano en cuanto se abre la pantalla; la persona no ve ni hace nada. Si al enviar aun no termina, el envio lo espera (ver "Captcha").
+
 Verificar el correo: al crear la cuenta la app lleva a /verify-email, donde se escribe el codigo (solo acepta digitos, aunque se pegue con espacios), se puede pedir otro cuando pasa la espera y "Ahora no" deja entrar sin verificar. Mientras el correo siga sin verificar, /profile muestra el aviso "Tu correo aún no está verificado" con el boton para verificarlo, y el detalle de una recompensa que ya se alcanza con los puntos ofrece "VERIFICAR CORREO" en lugar de canjear; al terminar se regresa a donde se estaba. Cambiar el correo en "Editar perfil" vuelve a pedir la verificacion.
 
 Apelar una suspension: si la cuenta esta desactivada, /login muestra "Usuario inactivo." y debajo una tarjeta con el boton "APELAR", que abre un dialogo para explicar el caso (se envia con el correo y la contrasena ya escritos). Despues, al intentar entrar, la misma tarjeta dice si la apelacion sigue en revision o fue rechazada (con la respuesta y desde cuando se puede enviar otra); si fue aceptada, la cuenta simplemente entra. La tarjeta y el dialogo son comunes a las dos apps: `packages/shared/src/AccessAppeal.tsx`.
@@ -441,6 +478,13 @@ En /businesses cada negocio muestra su situacion (Activo, Suspendido o Dado de b
 
 En /appeals el administrador general ve las apelaciones pendientes (quien apela, si es por su cuenta o por su negocio, y su mensaje) con "Aceptar" y "Rechazar"; cada uno abre un dialogo que explica lo que va a pasar y deja escribir una respuesta opcional, que le llega por correo a quien apelo. Debajo quedan las resueltas, con quien las resolvio y la respuesta. El dashboard del administrador general muestra junto a "Apelaciones" cuantas hay pendientes. Un administrador de negocio que abra /appeals vuelve al dashboard. Si su negocio esta suspendido, el /login del panel le muestra la misma tarjeta para apelar que la app del cliente, con el nombre del negocio.
 
+Verificacion en dos pasos (ver la seccion del mismo nombre en el backend):
+
+- **Configurarla:** la primera vez que una cuenta entra, despues de aceptar los terminos, el panel muestra "Verificación en dos pasos" en lugar de cualquier otra pantalla: el codigo QR para agregar la cuenta en la app de autenticacion, la clave en grupos de 4 para escribirla a mano, el enlace "¿Estás en el teléfono? Agrégala directo en la app" y el campo para el primer codigo, con "Activar" y "Cerrar sesión". Al activarla aparecen los 8 codigos de respaldo, con "Copiar códigos" (solo por https o en localhost) y "Ya los guardé"; despues de eso ya no se vuelven a mostrar.
+- **Entrar:** tras el correo y la contraseña, /login pide el codigo de 6 digitos (solo acepta digitos). "Usar un código de respaldo" cambia el campo y explica que, sin telefono ni codigos, hay que pedirle al administrador general que quite la verificacion. "Volver" regresa al correo y la contraseña; si pasan los 10 minutos tambien regresa, con el aviso.
+- **Quitarla:** en /administrators cada cuenta dice si la tiene activa o sin configurar, y el administrador general tiene "Quitar verificación en dos pasos" en las cuentas que no son la suya, con una confirmacion que explica cuando hacerlo.
+- La sesion guardada lleva `dosFactoresPendiente` mientras falte configurarla; asi el panel no consulta los avisos del negocio con una sesion que aun no sirve. Las pantallas estan en `apps/admin-app/src/components/TwoFactorSetup.tsx` y `apps/admin-app/src/pages/LoginPage.tsx`.
+
 Los dialogos usan `packages/shared/src/Dialog.tsx`, un dialogo modal accesible comun a las dos apps (elemento `<dialog>`: el foco entra al abrir y regresa al cerrar, Esc lo cierra y respeta el movimiento reducido).
 
 Si la API rechaza la sesion guardada (401: vencio, se cerro, o el negocio fue suspendido o dado de baja), el panel la borra y vuelve a /login mostrando el motivo. En /administrators el administrador general tiene "Cambiar correo" en cada cuenta que no es la suya (el cambio cierra las sesiones de esa cuenta); en /account el administrador de negocio ve que su correo lo cambia el administrador general, y el administrador general tiene el formulario "Cambiar correo" para el suyo (correo nuevo y contraseña actual; al guardarlo se cierran sus otras sesiones). El panel solo acepta cuentas de administrador: una cuenta de cliente ve "Esta cuenta es de cliente. Inicia sesión en la app de Pase de Batalla.". "Salir" invalida la sesion tambien en el servidor. La logica de sesion rechazada, cierre de sesion y aviso en el acceso es comun a las dos apps y vive en `packages/shared/src/access.ts`.
@@ -512,13 +556,17 @@ Protecciones que no son de una pantalla en particular. Las pruebas estan en `bac
 - La raiz del servidor (`/`) ya no muestra la pagina de bienvenida de Laravel: responde 404. `/up` sigue siendo la revision de salud.
 - Limites de intentos: ver "Rate limit aplicado".
 - Apelacion de suspensiones (ver "Apelaciones"): quien queda fuera tiene una via para pedir que se revise sin que haga falta darle una sesion. La ruta pide el correo y la contrasena de la cuenta, comparte el limite de intentos del inicio de sesion y solo dice si la cuenta esta suspendida a quien acerto la contrasena.
+- Captcha propio en el registro y en "Olvide mi contraseña" (ver "Captcha").
+- Verificacion en dos pasos obligatoria en el panel (ver "Verificacion en dos pasos"). Una contraseña robada de un administrador ya no basta para entrar.
+- Las fotos que se suben (perfil, portada y foto de perfil del negocio, articulos de las recompensas) se vuelven a codificar con GD (`App\Support\ImageReencoder`): lo que se guarda es una imagen nueva hecha solo con los pixeles, sin EXIF, comentarios ni nada pegado al final (por ejemplo, un programa escondido detras de una foto valida). El formato se decide por el contenido y no por el nombre; las transparencias de PNG y WebP se conservan. Una foto que GD no puede leer, o de mas de 4096 pixeles por lado, responde 422 "No se pudo leer la imagen. Prueba con otra foto JPG, PNG o WebP.". Si el limite de memoria de PHP es menor a 256 MB, se sube a 256 MB mientras se recodifica. La orientacion EXIF no se aplica en el servidor (necesitaria la extension `exif`): las apps ya giran la foto al recodificarla antes de subirla. Requiere la extension `gd` de PHP (`ext-gd` en `composer.json`).
+- `/.well-known/security.txt` (RFC 9116) en la API y en las dos apps, con el correo del proyecto para reportar fallas de seguridad. Son tres copias iguales: `backend/public/.well-known/`, `apps/user-app/public/.well-known/` y `apps/admin-app/public/.well-known/`. Su campo `Expires` es el 2027-12-01: antes de esa fecha hay que poner otra en las tres. El service worker de las apps no responde por `/.well-known/` (`navigateFallbackDenylist`), asi que el archivo llega del servidor.
 
 ### En las apps
 
 - Politica de seguridad de contenido (CSP): al compilar (`npm run build`), `packages/shared/vite/politica-de-contenido.mts` agrega a `index.html` una etiqueta `<meta http-equiv="Content-Security-Policy">`. La pagina solo puede cargar programas, estilos y tipografias de su propio origen, imagenes propias y de la API, y conectarse a la API (`VITE_API_URL`). El unico programa escrito dentro de `index.html` (el que pone el tema antes de pintar) se autoriza por su huella sha256, que se recalcula en cada compilacion. La app del cliente permite ademas `blob:` en las conexiones: three.js lee asi las texturas que vienen dentro de cada modelo de la isla. En desarrollo (`npm run dev`) no hay CSP, porque el servidor de Vite inserta programas propios que la politica bloquearia: **hay que probar la app compilada** (`npm run build` y `npm run preview`) antes de publicar cualquier cambio que cargue algo de un servidor nuevo.
 - Tipografias en el proyecto (`packages/shared/src/fonts`): Nunito, Rajdhani y JetBrains Mono ya no se piden a Google Fonts. Las apps no llaman a ningun servidor que no sea el suyo y la API, funcionan sin conexion con sus tipografias y la IP de quien las usa no sale hacia un tercero. Licencia SIL Open Font License 1.1 (archivos `OFL-*.txt` de esa carpeta).
 - Manifest de la PWA con iconos (192, 512 y "maskable" de 512), `id`, `scope`, descripcion e idioma, mas el icono para iPhone (`apple-touch-icon.png`). Sin iconos el navegador no ofrecia instalar la app. El dibujo es el emblema que ya muestran las apps (la isla de la bienvenida y la tienda del acceso al panel); se generan con `design/iconos/generar_iconos.mjs` y se pueden reemplazar por un logotipo propio conservando nombres y tamaños.
-- Las fotos se recodifican en el navegador antes de subirlas (`packages/shared/src/image.ts`): eso tambien les quita los datos EXIF (por ejemplo, la ubicacion donde se tomo). El servidor valida tipo, peso y medidas, pero no las vuelve a codificar.
+- Las fotos se recodifican en el navegador antes de subirlas (`packages/shared/src/image.ts`): eso tambien les quita los datos EXIF (por ejemplo, la ubicacion donde se tomo). El servidor valida tipo, peso y medidas, y las vuelve a codificar (ver "En el servidor").
 
 ### Cabeceras del alojamiento
 
@@ -541,7 +589,9 @@ Content-Security-Policy: frame-ancestors 'none'
 - `APP_URL` con la direccion real de la API en https (de ahi sale el host de confianza), `FRONTEND_USER_URL` y `FRONTEND_ADMIN_URL` con las de las apps, y `TRUSTED_PROXIES` si hay un proxy delante.
 - Todo por https: sin el no funcionan la camara del lector de QR ni la instalacion de la PWA.
 - Un usuario de MySQL solo para la aplicacion, con contraseña y permisos solo sobre su base (no `root`).
-- `expose_php = Off` en el `php.ini` del servidor.
+- `expose_php = Off` en el `php.ini` del servidor, y la extension `gd` activa (sin ella no se pueden subir fotos; `composer install` avisa si falta).
+- No cambiar `APP_KEY` una vez publicado: con ella se cifran las claves de la verificacion en dos pasos y se firman los captchas. Si se cambia, cada cuenta del panel necesita `php artisan dos-factores:quitar su@correo` para volver a entrar.
+- En los tres `security.txt`, agregar `Canonical:` con la direccion real de cada uno y revisar `Expires`.
 - Compilar las apps con el `VITE_API_URL` real.
 - `php artisan config:cache` despues de cada cambio al `.env`.
 
@@ -559,10 +609,8 @@ npm audit --omit=dev
 
 ### Pendiente
 
-- CAPTCHA en registro y recuperacion, y segundo factor para los administradores.
-- Recodificar las fotos tambien en el servidor: necesita la extension `gd` de PHP, que hoy no esta instalada.
 - El token de sesion se guarda en `localStorage`: la CSP reduce el riesgo, pero un programa colado en la pagina podria leerlo. La alternativa (cookie `HttpOnly`) pide que las apps y la API compartan dominio.
-- Respaldos de la base con prueba de restauracion, y un archivo `security.txt` con el contacto para reportar fallas.
+- Respaldos de la base con prueba de restauracion.
 - No se ha hecho una prueba de intrusion.
 
 ## Configuracion y ejecucion
@@ -570,7 +618,7 @@ npm audit --omit=dev
 ### Requisitos en Windows
 
 - Node.js 24+
-- PHP 8.4+
+- PHP 8.4+ con la extension `gd` activa (en el `php.ini`, quitar el `;` de la linea `extension=gd`; `php -m` debe listar `gd`)
 - MySQL 8+
 
 ### Variables de entorno
@@ -751,6 +799,9 @@ Cobertura actual minima:
 - Estado de una cuenta por PUT /api/users/{user} y PATCH /api/users/{user}/status (`tests/Feature/Admin/UserStatusChangeTest.php`): un administrador de negocio no desactiva ni reactiva a un cliente por ninguna de las dos rutas (403, tampoco junto con el nombre ni reenviando el mismo valor), y el cliente sigue entrando; el administrador general si, y la cuenta desactivada no inicia sesion hasta que la reactiva
 - Eliminar la cuenta (`tests/Feature/Clients/AccountDeletionTest.php`): pide la contraseña y la confirmacion; borra los datos personales, la isla, los avisos y cierra todas las sesiones; nadie vuelve a entrar ni recupera la contraseña; los canjes sin entregar se cancelan con reposicion y los entregados se quedan; el historial y las estadisticas del negocio no cambian; el mismo correo puede empezar de cero; solo los clientes eliminan su cuenta y los intentos estan limitados
 - Apelaciones (`tests/Feature/Auth/AppealTest.php`): el inicio de sesion rechazado dice si se puede apelar y la baja definitiva no; un cliente desactivado apela; hacen falta las credenciales, una suspension real y un mensaje valido; una sola apelacion por negocio para todos sus administradores; solo el administrador general las ve y las resuelve; aceptar reactiva la cuenta o el negocio; tras un rechazo hay que esperar 7 dias; reactivar desde el panel cierra la pendiente; una suspension nueva empieza limpia; el correo sale en español y la decision se mantiene aunque el correo falle; se borran con la cuenta o el negocio; comparten el limite de intentos del inicio de sesion
+- Captcha (`tests/Feature/Auth/CaptchaTest.php`): el reto llega sin guardarse en cache del navegador; el registro y "olvide mi contraseña" no funcionan sin un reto resuelto (y sin el no sale ningun correo); un reto inventado o con la vigencia alargada se rechaza; vence a los 20 minutos; sirve una sola vez, tambien entre las dos rutas; un error en otro campo no lo gasta; limite de 30 retos por minuto. Las demas pruebas que registran cuentas o piden enlaces lo resuelven con `withCaptcha()` de `tests/TestCase.php`.
+- Verificacion en dos pasos (`tests/Feature/Auth/TwoFactorTest.php` y `tests/Unit/TotpTest.php`): los codigos coinciden con los vectores de prueba del RFC 6238; la primera sesion del panel solo sirve para configurarla; activarla entrega una sesion completa y 8 codigos de respaldo (guardados como huellas) y la clave se guarda cifrada; despues la contraseña sola no abre sesion; codigo equivocado, codigo repetido, desafio vencido, alterado o ya usado; cada codigo de respaldo sirve una vez; 10 codigos equivocados bloquean la cuenta una hora; una cuenta bloqueada entre la contraseña y el codigo no entra; el administrador general se la quita a otro (no a si mismo, ni un administrador de negocio); el comando `dos-factores:quitar`; los clientes no cambian. Las pruebas que entran al panel por la API usan `panelToken()` de `tests/TestCase.php`, que hace los dos pasos.
+- Recodificacion de fotos (`tests/Feature/Security/ImageReencodingTest.php`): una foto con EXIF y un programa pegado al final se guarda limpia; un PNG pierde sus textos y conserva la transparencia; el formato se decide por el contenido; WebP se conserva; datos que no son imagen responden 422; si la nueva falla, la foto anterior se queda.
 
 ## Pendiente para la siguiente fase
 

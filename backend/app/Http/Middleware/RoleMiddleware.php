@@ -2,12 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\TwoFactorService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
 {
+    private const TWO_FACTOR_SETUP_ROUTES = ['two-factor.setup', 'two-factor.confirm'];
+
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = $request->user();
@@ -28,6 +31,16 @@ class RoleMiddleware
                 'message' => $blocked,
                 'data' => null,
             ], 401);
+        }
+
+        // Sesion de una cuenta del panel que aun no configura la verificacion en dos pasos: solo sirve para
+        // configurarla (ademas de /auth/me, /auth/terms y /auth/logout, que no pasan por aqui).
+        if (TwoFactorService::isSetupOnlyToken($user->currentAccessToken()) && ! $request->routeIs(...self::TWO_FACTOR_SETUP_ROUTES)) {
+            return response()->json([
+                'success' => false,
+                'message' => TwoFactorService::SETUP_REQUIRED,
+                'data' => ['dos_factores_pendiente' => true],
+            ], 403);
         }
 
         if (! $user->hasRole(...$roles)) {

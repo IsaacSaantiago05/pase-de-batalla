@@ -9,6 +9,7 @@ use App\Models\Business;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AdministratorService;
+use App\Services\TwoFactorService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -116,5 +117,28 @@ class AdministratorController extends Controller
         ]);
 
         return $this->success('Estado de administrador actualizado correctamente.', new UserResource($administrator->fresh()->load(['role', 'business'])));
+    }
+
+    /**
+     * Quita la verificacion en dos pasos de otro administrador (perdio su telefono y sus codigos de respaldo) y cierra
+     * sus sesiones: la proxima vez que entre al panel la configura de nuevo. La propia no se quita desde aqui; para
+     * eso existe `php artisan dos-factores:quitar` (README, "Verificación en dos pasos").
+     */
+    public function resetTwoFactor(Request $request, User $administrator, TwoFactorService $twoFactor): JsonResponse
+    {
+        if (! $administrator->hasRole('ADMINISTRADOR_NEGOCIO', 'ADMINISTRADOR_GENERAL')) {
+            return $this->error('El usuario solicitado no es administrador.', null, 404);
+        }
+
+        if ($request->user()->is($administrator)) {
+            return $this->error('No puedes quitar tu propia verificación en dos pasos.', null, 422);
+        }
+
+        $twoFactor->reset($administrator);
+
+        return $this->success(
+            'Verificación en dos pasos quitada. La próxima vez que entre al panel la configura de nuevo.',
+            new UserResource($administrator->fresh()->load(['role', 'business'])),
+        );
     }
 }

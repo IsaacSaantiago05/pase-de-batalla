@@ -22,14 +22,14 @@ class AuthTest extends TestCase
 
     public function test_register_success(): void
     {
-        $response = $this->postJson('/api/auth/register', [
+        $response = $this->postJson('/api/auth/register', $this->withCaptcha([
             'acepta_terminos' => true,
             'terminos_version' => '2026-12-01',
             'nombre' => 'Ana Cliente',
             'correo' => 'ana@example.com',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
-        ]);
+        ]));
 
         $response
             ->assertCreated()
@@ -41,14 +41,14 @@ class AuthTest extends TestCase
 
     public function test_login_success(): void
     {
-        $this->postJson('/api/auth/register', [
+        $this->postJson('/api/auth/register', $this->withCaptcha([
             'acepta_terminos' => true,
             'terminos_version' => '2026-12-01',
             'nombre' => 'Luis Cliente',
             'correo' => 'luis@example.com',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
-        ]);
+        ]));
 
         $response = $this->postJson('/api/auth/login', [
             'correo' => 'luis@example.com',
@@ -77,14 +77,14 @@ class AuthTest extends TestCase
         ];
 
         foreach ($cases as $password => $message) {
-            $errors = $this->postJson('/api/auth/register', [
+            $errors = $this->postJson('/api/auth/register', $this->withCaptcha([
                 'acepta_terminos' => true,
                 'terminos_version' => '2026-12-01',
                 'nombre' => 'Debil',
                 'correo' => 'debil@example.com',
                 'password' => $password,
                 'password_confirmation' => $password,
-            ])->assertStatus(422)->assertJsonValidationErrors(['password'])->json('errors.password');
+            ]))->assertStatus(422)->assertJsonValidationErrors(['password'])->json('errors.password');
 
             $this->assertContains($message, $errors, "Contraseña probada: $password");
         }
@@ -112,14 +112,14 @@ class AuthTest extends TestCase
 
     public function test_reset_password_success(): void
     {
-        $this->postJson('/api/auth/register', [
+        $this->postJson('/api/auth/register', $this->withCaptcha([
             'acepta_terminos' => true,
             'terminos_version' => '2026-12-01',
             'nombre' => 'Reset User',
             'correo' => 'reset.user@example.com',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
-        ]);
+        ]));
 
         $user = User::query()->where('correo', 'reset.user@example.com')->firstOrFail();
         $token = Password::broker()->createToken($user);

@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Http\Requests\Auth\TwoFactorLoginRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\AppealService;
@@ -27,6 +28,8 @@ class AuthController extends Controller
 
     public const MAIL_FAILED_MESSAGE = 'No pudimos enviar el correo en este momento. Inténtalo de nuevo en unos minutos.';
 
+    public const TWO_FACTOR_CODE_MESSAGE = 'Escribe el código de tu app de autenticación.';
+
     public function __construct(
         private readonly AuthService $authService,
         private readonly AppealService $appeals,
@@ -45,25 +48,56 @@ class AuthController extends Controller
         ], 201);
     }
 
+    /**
+     * Una cuenta del panel con la verificacion en dos pasos activa no recibe sesion aqui: recibe
+     * `data.dos_factores` (el desafio) y la sesion llega con el codigo en POST /auth/two-factor/login.
+     */
     public function login(LoginRequest $request): JsonResponse
     {
         try {
-            [$user, $token] = $this->authService->login($request->validated());
+            [$user, $token, $challenge] = $this->authService->login($request->validated());
         } catch (AccessBlockedException $blocked) {
-            // Mismo formato que cualquier otro rechazo del inicio de sesion (mensaje y `errors.correo`), mas
-            // `data.bloqueo`: si esa suspension se puede apelar y en que va la apelacion (null si no se puede).
-            // Solo llega aqui quien escribio bien el correo y la contraseña.
-            return response()->json([
-                'message' => $blocked->getMessage(),
-                'errors' => ['correo' => [$blocked->getMessage()]],
-                'data' => ['bloqueo' => $this->appeals->statusFor($blocked->user)],
-            ], 422);
+            return $this->blockedResponse($blocked);
+        }
+
+        if ($challenge !== null) {
+            return $this->success(self::TWO_FACTOR_CODE_MESSAGE, ['dos_factores' => $challenge])
+                ->header('Cache-Control', 'no-store');
         }
 
         return $this->success('Inicio de sesión correcto.', [
             'user' => new UserResource($user),
             'token' => $token,
-        ]);
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    // Segundo paso del inicio de sesion del panel: el desafio y el codigo de la app de autenticacion (o uno de respaldo).
+    public function twoFactorLogin(TwoFactorLoginRequest $request): JsonResponse
+    {
+        try {
+            [$user, $token] = $this->authService->completeTwoFactorLogin($request->validated());
+        } catch (AccessBlockedException $blocked) {
+            return $this->blockedResponse($blocked);
+        }
+
+        return $this->success('Inicio de sesión correcto.', [
+            'user' => new UserResource($user),
+            'token' => $token,
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * Mismo formato que cualquier otro rechazo del inicio de sesion (mensaje y `errors.correo`), mas
+     * `data.bloqueo`: si esa suspension se puede apelar y en que va la apelacion (null si no se puede).
+     * Solo llega aqui quien escribio bien el correo y la contraseña.
+     */
+    private function blockedResponse(AccessBlockedException $blocked): JsonResponse
+    {
+        return response()->json([
+            'message' => $blocked->getMessage(),
+            'errors' => ['correo' => [$blocked->getMessage()]],
+            'data' => ['bloqueo' => $this->appeals->statusFor($blocked->user)],
+        ], 422);
     }
 
     /**

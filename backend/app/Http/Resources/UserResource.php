@@ -23,6 +23,11 @@ class UserResource extends JsonResource
             'rol' => $this->role?->nombre,
             'rol_id' => $this->rol_id,
             'negocio_id' => $this->negocio_id,
+            // Solo en las cuentas del panel (con el rol cargado): si ya configuraron la verificacion en dos pasos.
+            'dos_factores_activo' => $this->when(
+                $this->resource->relationLoaded('role') && $this->resource->isPanelAccount(),
+                fn () => $this->resource->hasTwoFactorEnabled(),
+            ),
             // Versiones de los Terminos y del Aviso de Privacidad que la cuenta ya acepto. Solo va en las respuestas
             // de la propia cuenta (registro, inicio de sesion, /auth/me y /auth/terms), que cargan la relacion.
             'terminos_aceptados' => $this->whenLoaded('legalAcceptances', fn () => $this->legalAcceptances->pluck('version')->values()->all()),

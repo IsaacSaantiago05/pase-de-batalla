@@ -96,7 +96,7 @@ class UserEmailChangeTest extends TestCase
         }
 
         // El correo del atacante sigue sin tener cuenta: pedir el enlace de recuperacion no le manda nada.
-        $this->postJson('/api/auth/forgot-password', ['correo' => 'atacante@example.com'])->assertOk();
+        $this->postJson('/api/auth/forgot-password', $this->withCaptcha(['correo' => 'atacante@example.com']))->assertOk();
         Notification::assertNothingSent();
 
         $this->assertDatabaseMissing('usuarios', ['correo' => 'atacante@example.com']);
