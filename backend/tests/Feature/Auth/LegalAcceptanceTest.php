@@ -184,13 +184,13 @@ class LegalAcceptanceTest extends TestCase
 
     private function registration(): array
     {
-        return [
+        return $this->withCaptcha([
             'nombre' => 'Ana Cliente',
             'correo' => 'ana@example.com',
             'password' => 'Password123!',
             'password_confirmation' => 'Password123!',
             ...$this->acceptance(),
-        ];
+        ]);
     }
 
     private function acceptance(string $version = self::VERSION): array

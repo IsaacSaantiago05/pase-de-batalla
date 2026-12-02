@@ -31,6 +31,8 @@ export default defineConfig({
       workbox: {
         // Las tipografias tambien se guardan al instalar, para que la app se vea igual sin conexion.
         globPatterns: ['**/*.{js,css,html,woff2}'],
+        // /.well-known/ (security.txt) se pide al servidor: no es una pantalla de la app.
+        navigateFallbackDenylist: [/^\/\.well-known\//],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/island/modelos/') || url.pathname.startsWith('/island/miniaturas/'),

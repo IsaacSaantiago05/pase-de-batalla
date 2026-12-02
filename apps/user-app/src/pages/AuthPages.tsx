@@ -3,13 +3,15 @@ import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AccessAppeal, accessBlockFrom } from '@shared/AccessAppeal'
 import type { AccessBlock } from '@shared/AccessAppeal'
+import { useCaptcha } from '@shared/captcha'
+import type { CaptchaChallenge } from '@shared/captcha'
 import { AVISO_SIMPLIFICADO, LEGAL } from '@shared/legal'
 import { CasillaTerminos, TERMINOS_SIN_ACEPTAR } from '@shared/LegalAcceptance'
 import { BackButton, Button, GLOW_SCREEN_BACKGROUND, GlowButton, Icon, InputField, Notice } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { useGoBack } from '../components/AppLayout'
 import { PasswordRequirements } from '@shared/PasswordRequirements'
-import { ApiError, apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
+import { ApiError, apiGet, apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
 import { APP_NAME, setSession } from '../lib/auth'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
 import type { VerifyEmailState } from './VerifyEmailPage'
@@ -22,6 +24,9 @@ type AuthResponse = {
 }
 
 type FieldErrors = Record<string, string>
+
+// Reto del captcha que piden el registro y "Olvide mi contraseña" (se resuelve solo, ver @shared/captcha).
+const loadCaptcha = () => apiGet<CaptchaChallenge>('/auth/captcha').then((response) => response.data)
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -243,6 +248,7 @@ export function RegisterPage() {
   // Casilla "Acepto los Terminos y Condiciones y el Aviso de Privacidad".
   const [acepta, setAcepta] = useState(false)
   const fieldOrder = ['nombre', 'correo', 'password', 'acepta_terminos']
+  const takeCaptcha = useCaptcha(loadCaptcha)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -258,7 +264,10 @@ export function RegisterPage() {
     setSending(true)
 
     try {
+      // Normalmente ya esta resuelto: se empezo a calcular al abrir la pantalla.
+      const captcha = await takeCaptcha()
       const response = await apiPost<AuthResponse>('/auth/register', {
+        captcha,
         nombre: nombre.trim(),
         correo: correo.trim(),
         password,
@@ -378,6 +387,7 @@ export function ForgotPasswordPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const takeCaptcha = useCaptcha(loadCaptcha)
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
@@ -386,8 +396,9 @@ export function ForgotPasswordPage() {
     setSending(true)
 
     try {
+      const captcha = await takeCaptcha()
       // El servidor responde lo mismo aunque el correo no tenga cuenta: no se puede saber desde aqui.
-      const response = await apiPost<null>('/auth/forgot-password', { correo: correo.trim() })
+      const response = await apiPost<null>('/auth/forgot-password', { correo: correo.trim(), captcha })
       setMessage(response.message)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible enviar la solicitud')

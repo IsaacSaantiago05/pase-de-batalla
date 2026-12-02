@@ -17,7 +17,7 @@ class RewardPhotoAndStockTest extends TestCase
 {
     use RefreshDatabase;
 
-    // PNG real de 1x1 pixel: las pruebas no dependen de la extension GD.
+    // PNG real de 1x1 pixel (al guardarlo se recodifica con GD).
     private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
     private Role $clienteRole;

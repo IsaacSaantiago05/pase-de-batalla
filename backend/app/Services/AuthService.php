@@ -28,8 +28,10 @@ class AuthService
         self::APP_PANEL => 'Esta cuenta es de cliente. Inicia sesión en la app de Pase de Batalla.',
     ];
 
-    public function __construct(private readonly EmailVerificationService $emailVerification)
-    {
+    public function __construct(
+        private readonly EmailVerificationService $emailVerification,
+        private readonly TwoFactorService $twoFactor,
+    ) {
     }
 
     /**
@@ -85,6 +87,11 @@ class AuthService
      * Una cuenta desactivada, o de un negocio suspendido o dado de baja, sale con AccessBlockedException: la
      * respuesta lleva ademas si puede apelar (ver AuthController::login).
      *
+     * Las cuentas del panel tienen segundo factor obligatorio (TwoFactorService): si ya lo configuraron no reciben
+     * sesion, sino el desafio para escribir su codigo; si no, una sesion que solo sirve para configurarlo.
+     *
+     * @return array{0: User, 1: ?string, 2: ?array{desafio: string, vence_en: int}}  La cuenta, su token (o null) y el desafio (o null).
+     *
      * @throws AccessBlockedException
      */
     public function login(array $payload): array
@@ -97,12 +104,52 @@ class AuthService
 
         /** @var User $user */
         $user = Auth::user();
+        $app = $payload['app'];
+        $this->ensureCanEnter($user, $app);
 
+        if ($app === self::APP_PANEL) {
+            if ($user->hasTwoFactorEnabled()) {
+                return [$user, null, $this->twoFactor->challengeFor($user)];
+            }
+
+            $token = $user->createToken($app, [TwoFactorService::SETUP_ABILITY])->plainTextToken;
+
+            return [$user->load(['role', 'legalAcceptances']), $token, null];
+        }
+
+        $token = $user->createToken($app)->plainTextToken;
+
+        return [$user->load(['role', 'legalAcceptances']), $token, null];
+    }
+
+    /**
+     * Segundo paso del inicio de sesion del panel: el codigo de la app de autenticacion (o uno de respaldo).
+     *
+     * @return array{0: User, 1: string}
+     *
+     * @throws AccessBlockedException
+     */
+    public function completeTwoFactorLogin(array $payload): array
+    {
+        $user = $this->twoFactor->completeLogin($payload['desafio'], $payload['codigo'] ?? null, $payload['codigo_respaldo'] ?? null);
+
+        // Pudo cambiar algo entre la contraseña y el codigo (la cuenta se desactivo, el negocio se suspendio...).
+        $this->ensureCanEnter($user, self::APP_PANEL);
+
+        $token = $user->createToken(self::APP_PANEL)->plainTextToken;
+
+        return [$user->load(['role', 'legalAcceptances']), $token];
+    }
+
+    /**
+     * @throws AccessBlockedException
+     */
+    private function ensureCanEnter(User $user, string $app): void
+    {
         if (! $user->isActive()) {
             throw new AccessBlockedException('Usuario inactivo.', $user);
         }
 
-        $app = $payload['app'];
         if (! $user->hasRole(...self::APP_ROLES[$app])) {
             throw ValidationException::withMessages([
                 'correo' => [self::WRONG_APP_MESSAGES[$app]],
@@ -114,9 +161,5 @@ class AuthService
         if ($blocked !== null) {
             throw new AccessBlockedException($blocked, $user);
         }
-
-        $token = $user->createToken($app)->plainTextToken;
-
-        return [$user->load(['role', 'legalAcceptances']), $token];
     }
 }

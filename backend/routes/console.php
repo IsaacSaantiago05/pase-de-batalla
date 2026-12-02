@@ -2,6 +2,8 @@
 
 use App\Models\Product;
 use App\Models\QrCode;
+use App\Models\User;
+use App\Services\TwoFactorService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +49,24 @@ Artisan::command('correo:probar {destino : Direccion a la que se manda el correo
 
     return 0;
 })->purpose('Envia un correo de prueba para comprobar la configuracion de correo (MAIL_*)');
+
+// Quita la verificacion en dos pasos de una cuenta del panel que perdio su telefono y sus codigos de respaldo, y
+// cierra sus sesiones: `php artisan dos-factores:quitar correo@ejemplo.com`. Sirve sobre todo para el administrador
+// general: a los demas administradores se la quita el administrador general desde el panel.
+Artisan::command('dos-factores:quitar {correo : Correo de la cuenta del panel}', function (string $correo, TwoFactorService $twoFactor) {
+    $user = User::query()->whereRaw('lower(correo) = ?', [mb_strtolower(trim($correo))])->first();
+
+    if ($user === null || ! $user->isPanelAccount()) {
+        $this->error('No hay una cuenta del panel con ese correo.');
+
+        return 1;
+    }
+
+    $twoFactor->reset($user);
+    $this->info("Se quitó la verificación en dos pasos de {$user->correo} y se cerraron sus sesiones. La próxima vez que entre al panel la configura de nuevo.");
+
+    return 0;
+})->purpose('Quita la verificacion en dos pasos de una cuenta del panel (por ejemplo, si perdio su telefono)');
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

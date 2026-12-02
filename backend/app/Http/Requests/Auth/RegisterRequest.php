@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Support\Captcha;
 use App\Support\PasswordPolicy;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
@@ -21,7 +22,14 @@ class RegisterRequest extends FormRequest
             'password' => ['required', 'string', Password::defaults(), 'confirmed'],
             // Sin aceptar los Terminos y el Aviso de Privacidad no se crea la cuenta.
             ...AcceptTermsRequest::termsRules(),
+            // Reto resuelto por la app para comprobar que no es un robot (se revisa al final, en after()).
+            ...Captcha::rules(),
         ];
+    }
+
+    public function after(): array
+    {
+        return [Captcha::validationHook()];
     }
 
     public function messages(): array
@@ -38,6 +46,7 @@ class RegisterRequest extends FormRequest
             ...PasswordPolicy::messages(),
             ...AcceptTermsRequest::termsMessages(),
             'acepta_terminos.accepted' => 'Para crear tu cuenta debes aceptar los Términos y Condiciones y el Aviso de Privacidad.',
+            ...Captcha::messages(),
         ];
     }
 }

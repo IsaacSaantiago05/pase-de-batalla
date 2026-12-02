@@ -48,10 +48,10 @@ class PasswordRecoveryTest extends TestCase
     {
         Notification::fake();
 
-        $registered = $this->postJson('/api/auth/forgot-password', ['correo' => 'ana@example.com'])->assertOk();
-        $unknown = $this->postJson('/api/auth/forgot-password', ['correo' => 'nadie@example.com'])->assertOk();
+        $registered = $this->postJson('/api/auth/forgot-password', $this->withCaptcha(['correo' => 'ana@example.com']))->assertOk();
+        $unknown = $this->postJson('/api/auth/forgot-password', $this->withCaptcha(['correo' => 'nadie@example.com']))->assertOk();
         // Otra vez antes de un minuto: Laravel no manda otro correo, pero la respuesta no cambia.
-        $again = $this->postJson('/api/auth/forgot-password', ['correo' => 'ana@example.com'])->assertOk();
+        $again = $this->postJson('/api/auth/forgot-password', $this->withCaptcha(['correo' => 'ana@example.com']))->assertOk();
 
         $this->assertSame(AuthController::RESET_LINK_MESSAGE, $registered->json('message'));
         $this->assertSame($registered->json(), $unknown->json());
@@ -67,7 +67,7 @@ class PasswordRecoveryTest extends TestCase
     {
         // Sin Notification::fake: el correo pasa por el mailer de pruebas ("array"), como pasaria por el real.
         // Antes la notificacion se daba por enviada sin mandarse, porque Laravel buscaba la direccion en `email`.
-        $this->postJson('/api/auth/forgot-password', ['correo' => 'ana@example.com'])->assertOk();
+        $this->postJson('/api/auth/forgot-password', $this->withCaptcha(['correo' => 'ana@example.com']))->assertOk();
 
         $messages = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages();
         $this->assertCount(1, $messages);
@@ -109,7 +109,7 @@ class PasswordRecoveryTest extends TestCase
         config(['app.frontend_user_url' => 'https://app.example.test']);
         Notification::fake();
 
-        $this->postJson('http://sitio-ajeno.example/api/auth/forgot-password', ['correo' => 'ana@example.com'])->assertOk();
+        $this->postJson('http://sitio-ajeno.example/api/auth/forgot-password', $this->withCaptcha(['correo' => 'ana@example.com']))->assertOk();
 
         Notification::assertSentTo($this->ana, ResetPasswordNotification::class, function (ResetPasswordNotification $notification): bool {
             $url = $notification->toMail($this->ana)->actionUrl;
@@ -197,7 +197,7 @@ class PasswordRecoveryTest extends TestCase
         $response->assertJsonPath('errors.password.0', 'Escribe tu contraseña.');
         $response->assertJsonPath('errors.app.0', 'Falta indicar desde qué app se inicia sesión.');
 
-        $this->postJson('/api/auth/forgot-password', ['correo' => 'no-es-correo'])
+        $this->postJson('/api/auth/forgot-password', $this->withCaptcha(['correo' => 'no-es-correo']))
             ->assertStatus(422)
             ->assertJsonPath('message', 'El correo no es válido.');
 
@@ -217,7 +217,7 @@ class PasswordRecoveryTest extends TestCase
         $this->useBrokenMailServer();
 
         // No es un error 500 ni la promesa de un correo que no va a llegar.
-        $this->postJson('/api/auth/forgot-password', ['correo' => 'ana@example.com'])
+        $this->postJson('/api/auth/forgot-password', $this->withCaptcha(['correo' => 'ana@example.com']))
             ->assertStatus(503)
             ->assertJsonPath('success', false)
             ->assertJsonPath('message', AuthController::MAIL_FAILED_MESSAGE);
@@ -227,13 +227,13 @@ class PasswordRecoveryTest extends TestCase
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'ana@example.com']);
 
         // Un correo sin cuenta no intenta enviar nada: responde como siempre.
-        $this->postJson('/api/auth/forgot-password', ['correo' => 'nadie@example.com'])
+        $this->postJson('/api/auth/forgot-password', $this->withCaptcha(['correo' => 'nadie@example.com']))
             ->assertOk()
             ->assertJsonPath('message', AuthController::RESET_LINK_MESSAGE);
 
         // Con el servidor de correo de vuelta, se puede pedir otra vez sin esperar el minuto entre enlaces.
         config(['mail.default' => 'array']);
-        $this->postJson('/api/auth/forgot-password', ['correo' => 'ana@example.com'])->assertOk();
+        $this->postJson('/api/auth/forgot-password', $this->withCaptcha(['correo' => 'ana@example.com']))->assertOk();
 
         $this->assertCount(1, app('mail.manager')->mailer('array')->getSymfonyTransport()->messages());
         $this->assertDatabaseHas('password_reset_tokens', ['email' => 'ana@example.com']);

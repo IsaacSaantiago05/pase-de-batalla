@@ -15,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['nombre', 'correo', 'password', 'rol_id', 'negocio_id', 'fecha_registro', 'estado'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'dos_factores_secreto', 'dos_factores_codigos_respaldo'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -42,8 +42,8 @@ class User extends Authenticatable
     /**
      * Get the attributes that should be cast.
      *
-     * `correo_verificado_en` y `eliminada_en` no son asignables en masa: solo cambian desde
-     * EmailVerificationService y AccountDeletionService.
+     * `correo_verificado_en`, `eliminada_en` y los campos `dos_factores_*` no son asignables en masa: solo cambian
+     * desde EmailVerificationService, AccountDeletionService y TwoFactorService.
      *
      * @return array<string, string>
      */
@@ -55,7 +55,22 @@ class User extends Authenticatable
             'eliminada_en' => 'datetime',
             'estado' => 'boolean',
             'password' => 'hashed',
+            'dos_factores_secreto' => 'encrypted',
+            'dos_factores_activado_en' => 'datetime',
+            'dos_factores_codigos_respaldo' => 'array',
+            'dos_factores_ultimo_paso' => 'integer',
         ];
+    }
+
+    // Las cuentas del panel entran con contraseña y un codigo de su app de autenticacion (TwoFactorService).
+    public function isPanelAccount(): bool
+    {
+        return $this->hasRole('ADMINISTRADOR_NEGOCIO', 'ADMINISTRADOR_GENERAL');
+    }
+
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->dos_factores_activado_en !== null;
     }
 
     public function role(): BelongsTo

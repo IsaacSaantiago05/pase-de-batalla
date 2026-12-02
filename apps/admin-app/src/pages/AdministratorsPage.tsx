@@ -6,7 +6,7 @@ import { PasswordRequirements } from '@shared/PasswordRequirements'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
 import { Button, ChipButton, EmptyState, FieldLabel, Icon, InputField, Notice, SectionTitle, StatusChip } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
-import { apiGet, apiPost, apiPut, listData } from '../lib/api'
+import { apiDelete, apiGet, apiPost, apiPut, listData } from '../lib/api'
 
 type AdminItem = {
   id: number
@@ -15,6 +15,8 @@ type AdminItem = {
   rol: string
   negocio_id: number | null
   estado: boolean
+  // Si ya configuro la verificacion en dos pasos (obligatoria en el panel).
+  dos_factores_activo?: boolean
 }
 
 type ListResponse = {
@@ -55,6 +57,11 @@ export function AdministratorsPage() {
   const [savingEmail, setSavingEmail] = useState(false)
   const [emailError, setEmailError] = useState('')
   const [emailDoneId, setEmailDoneId] = useState<number | null>(null)
+  // Quitar la verificacion en dos pasos de otro administrador (perdio su telefono): a cual se le esta confirmando.
+  const [twoFactorResetId, setTwoFactorResetId] = useState<number | null>(null)
+  const [savingTwoFactor, setSavingTwoFactor] = useState(false)
+  const [twoFactorError, setTwoFactorError] = useState('')
+  const [twoFactorDoneId, setTwoFactorDoneId] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -163,6 +170,29 @@ export function AdministratorsPage() {
     }
   }
 
+  async function resetTwoFactor(item: AdminItem) {
+    setTwoFactorError('')
+    setSavingTwoFactor(true)
+
+    try {
+      const response = await apiDelete<AdminItem>(`/admin/administrators/${item.id}/two-factor`)
+      setItems((current) => current.map((row) => (row.id === item.id ? { ...row, dos_factores_activo: response.data.dos_factores_activo } : row)))
+      setTwoFactorResetId(null)
+      setTwoFactorDoneId(item.id)
+    } catch (err) {
+      setTwoFactorError(err instanceof Error ? err.message : 'No fue posible quitar la verificación en dos pasos')
+    } finally {
+      setSavingTwoFactor(false)
+    }
+  }
+
+  // Al abrir una accion en una tarjeta se quitan los avisos de las anteriores.
+  function clearDone() {
+    setResetDoneId(null)
+    setEmailDoneId(null)
+    setTwoFactorDoneId(null)
+  }
+
   const businessName = (id: number | null) => businesses.find((business) => business.id === id)?.nombre ?? (id ? `Negocio #${id}` : 'Sin negocio')
 
   return (
@@ -215,6 +245,11 @@ export function AdministratorsPage() {
                 <p className="mt-1.5 text-xs text-ink-50">
                   {item.rol === 'ADMINISTRADOR_GENERAL' ? 'Administrador general' : `Negocio: ${businessName(item.negocio_id)}`}
                 </p>
+                {item.dos_factores_activo !== undefined && (
+                  <p className="mt-0.5 text-xs text-ink-50">
+                    {item.dos_factores_activo ? 'Verificación en dos pasos activa' : 'Verificación en dos pasos sin configurar (la configura al entrar)'}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -268,8 +303,33 @@ export function AdministratorsPage() {
                   </ChipButton>
                 </div>
               </div>
+            ) : twoFactorResetId === item.id ? (
+              <div className="flex flex-col gap-2">
+                <p className="text-xs leading-relaxed text-ink-60">
+                  Hazlo solo si perdió su teléfono y sus códigos de respaldo. Se cerrarán sus sesiones y la próxima vez que entre al panel tendrá que
+                  configurarla de nuevo.
+                </p>
+                {twoFactorError && (
+                  <p className="text-xs font-semibold text-red-hi" role="alert">
+                    {twoFactorError}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <ChipButton disabled={savingTwoFactor} onClick={() => void resetTwoFactor(item)} tone="red">
+                    {savingTwoFactor ? 'Quitando...' : 'Sí, quitarla'}
+                  </ChipButton>
+                  <ChipButton disabled={savingTwoFactor} onClick={() => setTwoFactorResetId(null)}>
+                    Cancelar
+                  </ChipButton>
+                </div>
+              </div>
             ) : (
               <div className="flex flex-col gap-2">
+                {twoFactorDoneId === item.id && (
+                  <p className="text-xs font-semibold text-green-hi" role="status">
+                    Verificación en dos pasos quitada y sesiones cerradas. La configurará de nuevo la próxima vez que entre.
+                  </p>
+                )}
                 {resetDoneId === item.id && (
                   <p className="text-xs font-semibold text-green-hi" role="status">
                     Contraseña restablecida y sesiones cerradas. Entrégale la nueva y pídele que la cambie en "Mi cuenta".
@@ -284,8 +344,7 @@ export function AdministratorsPage() {
                   <ChipButton
                     onClick={() => {
                       setResetError('')
-                      setResetDoneId(null)
-                      setEmailDoneId(null)
+                      clearDone()
                       setReset({ id: item.id, password: '' })
                     }}
                     tone="purple"
@@ -296,13 +355,24 @@ export function AdministratorsPage() {
                   <ChipButton
                     onClick={() => {
                       setEmailError('')
-                      setEmailDoneId(null)
-                      setResetDoneId(null)
+                      clearDone()
                       setEmailEdit({ id: item.id, correo: item.correo })
                     }}
                   >
                     Cambiar correo
                   </ChipButton>
+                  {item.dos_factores_activo && (
+                    <ChipButton
+                      onClick={() => {
+                        setTwoFactorError('')
+                        clearDone()
+                        setTwoFactorResetId(item.id)
+                      }}
+                      tone="red"
+                    >
+                      Quitar verificación en dos pasos
+                    </ChipButton>
+                  )}
                 </div>
               </div>
             )}

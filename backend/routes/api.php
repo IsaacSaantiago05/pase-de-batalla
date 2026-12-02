@@ -7,6 +7,7 @@ use App\Http\Controllers\BattlePassController;
 use App\Http\Controllers\BusinessClientController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessProfileController;
+use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\IslandController;
@@ -20,13 +21,18 @@ use App\Http\Controllers\RedemptionController;
 use App\Http\Controllers\RewardController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\StatisticsController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\UserController;
 use App\Support\MediaStorage;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function (): void {
+    // Reto del captcha que piden el registro y "Olvide mi contraseña" (App\Support\Captcha).
+    Route::get('/captcha', CaptchaController::class)->middleware('throttle:captcha');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth-register');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
+    // Segundo paso del inicio de sesion del panel: el codigo de la app de autenticacion (TwoFactorService).
+    Route::post('/two-factor/login', [AuthController::class, 'twoFactorLogin'])->middleware('throttle:two-factor');
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-forgot-password');
     Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth-reset-password');
     // Apelar una suspension desde la pantalla de acceso. Pide el correo y la contraseña, asi que comparte el
@@ -44,6 +50,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/terms', [AuthController::class, 'acceptTerms']);
         Route::post('/logout', [AuthController::class, 'logout']);
+
+        // Configurar la verificacion en dos pasos, obligatoria en el panel. La sesion de una cuenta que aun no la
+        // configura solo sirve aqui (y en /me, /terms y /logout): ver RoleMiddleware.
+        Route::prefix('two-factor')->middleware('role:ADMINISTRADOR_NEGOCIO,ADMINISTRADOR_GENERAL')->group(function (): void {
+            Route::post('/setup', [TwoFactorController::class, 'setup'])->name('two-factor.setup');
+            Route::post('/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:two-factor')->name('two-factor.confirm');
+        });
 
         // Verificar el correo de la cuenta de cliente con un codigo de 6 digitos: pedirlo y escribirlo.
         Route::prefix('email')->middleware('role:CLIENTE')->group(function (): void {
@@ -171,6 +184,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
             Route::get('/{administrator}', [AdministratorController::class, 'show']);
             Route::put('/{administrator}', [AdministratorController::class, 'update']);
             Route::patch('/{administrator}/status', [AdministratorController::class, 'updateStatus']);
+            // Quitar la verificacion en dos pasos de otro administrador (perdio su telefono): la configura de nuevo al entrar.
+            Route::delete('/{administrator}/two-factor', [AdministratorController::class, 'resetTwoFactor']);
         });
 
         // Apelaciones de cuentas desactivadas y negocios suspendidos: verlas y aceptarlas o rechazarlas.
