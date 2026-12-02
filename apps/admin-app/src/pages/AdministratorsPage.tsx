@@ -15,7 +15,7 @@ type AdminItem = {
   rol: string
   negocio_id: number | null
   estado: boolean
-  // Si ya configuro la verificacion en dos pasos (obligatoria en el panel).
+  // Si ya configuro la verificacion en dos pasos. Solo viene en los administradores generales: los de negocio no la usan.
   dos_factores_activo?: boolean
 }
 
@@ -57,7 +57,7 @@ export function AdministratorsPage() {
   const [savingEmail, setSavingEmail] = useState(false)
   const [emailError, setEmailError] = useState('')
   const [emailDoneId, setEmailDoneId] = useState<number | null>(null)
-  // Quitar la verificacion en dos pasos de otro administrador (perdio su telefono): a cual se le esta confirmando.
+  // Quitar la verificacion en dos pasos de otro administrador general (perdio su telefono): a cual se le esta confirmando.
   const [twoFactorResetId, setTwoFactorResetId] = useState<number | null>(null)
   const [savingTwoFactor, setSavingTwoFactor] = useState(false)
   const [twoFactorError, setTwoFactorError] = useState('')

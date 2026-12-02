@@ -347,7 +347,8 @@ export function UsersPage() {
                     )}
                     {!isClient && (
                       <p className="text-xs text-ink-40">
-                        Su correo, su contraseña y su verificación en dos pasos se cambian en{' '}
+                        {item.rol === 'ADMINISTRADOR_GENERAL' ? 'Su correo, su contraseña y su verificación en dos pasos' : 'Su correo y su contraseña'} se
+                        cambian en{' '}
                         <Link className="font-semibold text-purple-hi underline" to="/administrators">
                           Administradores
                         </Link>

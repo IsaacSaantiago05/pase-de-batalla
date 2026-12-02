@@ -51,11 +51,19 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
         Route::post('/terms', [AuthController::class, 'acceptTerms']);
         Route::post('/logout', [AuthController::class, 'logout']);
 
-        // Configurar la verificacion en dos pasos, obligatoria en el panel. La sesion de una cuenta que aun no la
-        // configura solo sirve aqui (y en /me, /terms y /logout): ver RoleMiddleware.
-        Route::prefix('two-factor')->middleware('role:ADMINISTRADOR_NEGOCIO,ADMINISTRADOR_GENERAL')->group(function (): void {
+        // Configurar la verificacion en dos pasos, obligatoria solo para el administrador general (los administradores
+        // de negocio entran con la contraseña). La sesion de una cuenta que aun no la configura solo sirve aqui (y en
+        // /me, /terms y /logout): ver RoleMiddleware.
+        Route::prefix('two-factor')->middleware('role:ADMINISTRADOR_GENERAL')->group(function (): void {
             Route::post('/setup', [TwoFactorController::class, 'setup'])->name('two-factor.setup');
             Route::post('/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:two-factor')->name('two-factor.confirm');
+
+            // Con la verificacion ya activa ("Mi cuenta"): consultarla, codigos de respaldo nuevos y cambiar de
+            // telefono. Las dos ultimas piden la contraseña y un codigo.
+            Route::get('/', [TwoFactorController::class, 'status']);
+            Route::post('/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])->middleware('throttle:two-factor');
+            Route::post('/change', [TwoFactorController::class, 'startChange'])->middleware('throttle:two-factor');
+            Route::post('/change/confirm', [TwoFactorController::class, 'confirmChange'])->middleware('throttle:two-factor');
         });
 
         // Verificar el correo de la cuenta de cliente con un codigo de 6 digitos: pedirlo y escribirlo.

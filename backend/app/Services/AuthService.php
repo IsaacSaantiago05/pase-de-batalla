@@ -87,8 +87,9 @@ class AuthService
      * Una cuenta desactivada, o de un negocio suspendido o dado de baja, sale con AccessBlockedException: la
      * respuesta lleva ademas si puede apelar (ver AuthController::login).
      *
-     * Las cuentas del panel tienen segundo factor obligatorio (TwoFactorService): si ya lo configuraron no reciben
-     * sesion, sino el desafio para escribir su codigo; si no, una sesion que solo sirve para configurarlo.
+     * El administrador general tiene segundo factor obligatorio (TwoFactorService): si ya lo configuro no recibe
+     * sesion, sino el desafio para escribir su codigo; si no, una sesion que solo sirve para configurarlo. Los
+     * administradores de negocio y los clientes reciben la sesion con la contraseña.
      *
      * @return array{0: User, 1: ?string, 2: ?array{desafio: string, vence_en: int}}  La cuenta, su token (o null) y el desafio (o null).
      *
@@ -107,7 +108,7 @@ class AuthService
         $app = $payload['app'];
         $this->ensureCanEnter($user, $app);
 
-        if ($app === self::APP_PANEL) {
+        if ($app === self::APP_PANEL && $user->requiresTwoFactor()) {
             if ($user->hasTwoFactorEnabled()) {
                 return [$user, null, $this->twoFactor->challengeFor($user)];
             }

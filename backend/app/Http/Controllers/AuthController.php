@@ -49,7 +49,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Una cuenta del panel con la verificacion en dos pasos activa no recibe sesion aqui: recibe
+     * Un administrador general con la verificacion en dos pasos activa no recibe sesion aqui: recibe
      * `data.dos_factores` (el desafio) y la sesion llega con el codigo en POST /auth/two-factor/login.
      */
     public function login(LoginRequest $request): JsonResponse

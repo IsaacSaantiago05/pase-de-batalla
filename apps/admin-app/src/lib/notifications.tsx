@@ -30,8 +30,8 @@ export const useNotifications = center.useNotifications
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  // Se vuelve a leer en cada cambio de pantalla: asi reacciona al iniciar o cerrar sesion. Mientras la cuenta no
-  // configura la verificacion en dos pasos, su sesion no puede consultar nada (ver ProtectedAdminRoute).
+  // Se vuelve a leer en cada cambio de pantalla: asi reacciona al iniciar o cerrar sesion. Una sesion que solo sirve
+  // para configurar la verificacion en dos pasos no puede consultar nada (ver ProtectedAdminRoute).
   const session = getAdminSession()
   const enabled = session?.role === 'ADMINISTRADOR_NEGOCIO' && !session.dosFactoresPendiente && pathname !== '/login'
 

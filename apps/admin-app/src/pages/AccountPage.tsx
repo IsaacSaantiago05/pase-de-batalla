@@ -7,6 +7,7 @@ import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/passw
 import { ThemeSelector } from '@shared/ThemeSelector'
 import { Button, Icon, InputField, Notice, SectionTitle } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
+import { TwoFactorAccount } from '../components/TwoFactorAccount'
 import { apiGet, apiPut } from '../lib/api'
 
 type Me = {
@@ -229,6 +230,14 @@ export function AccountPage() {
 
       {message && <Notice tone="success">{message}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
+
+      {/* Solo el administrador general usa la verificacion en dos pasos: aqui cambia de telefono o pide codigos de respaldo nuevos. */}
+      {me?.rol === 'ADMINISTRADOR_GENERAL' && (
+        <>
+          <SectionTitle className="text-ink-40">Verificación en dos pasos</SectionTitle>
+          <TwoFactorAccount />
+        </>
+      )}
 
       <SectionTitle className="text-ink-40">Legal</SectionTitle>
       <div className="pb-card flex flex-col rounded-2xl px-5 py-2 text-sm font-semibold">
