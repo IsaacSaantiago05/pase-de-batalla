@@ -27,7 +27,7 @@ pase-de-batalla/
 - Modulo QR transaccional con token unico, expiracion, uso unico y bloqueo de doble uso.
 - Modulo de recompensas y canjes con descuento inmediato de stock/puntos y reposicion por cancelacion.
 - Modulo de battle pass con 150 niveles, insignias (Bronce, Plata, Oro, Diamante) y bonos de puntos que el cliente reclama.
-- Modulo de isla con catalogo por nivel del pase, desbloqueo de elementos y guardado de posiciones.
+- Modulo de isla 3D: catalogo de 59 piezas por nivel del pase (estructuras, decoracion, mascotas, personajes y bloques), desbloqueo y piezas colocadas en casillas, con giro. La isla crece con cada insignia.
 - Validaciones con Form Requests.
 - Respuestas API consistentes con formato success/message/data.
 
@@ -52,13 +52,14 @@ pase-de-batalla/
 - RoleSeeder
 - BusinessSeeder
 - BattlePassTierSeeder (carga los 149 niveles del pase; sin el todos los clientes quedan en nivel 1)
-- IslandElementSeeder
+- IslandElementSeeder (las 59 piezas de la isla; se puede correr de nuevo: actualiza las piezas y conserva lo que cada cliente ya desbloqueo o coloco)
 - AdminGeneralSeeder
 
-En una base que ya existe, despues de migrar hay que cargar los niveles:
+En una base que ya existe, despues de migrar hay que cargar los niveles y el catalogo de la isla:
 
 ```bash
 php artisan db:seed --class=BattlePassTierSeeder
+php artisan db:seed --class=IslandElementSeeder
 ```
 
 Usuario admin de desarrollo:
@@ -259,12 +260,15 @@ Bonos: cada nivel entrega 2 puntos y los niveles con insignia suman un bono (niv
 
 Isla:
 
-- GET /api/island/catalog (solo CLIENTE)
-- GET /api/island/layout (solo CLIENTE)
+- GET /api/island/catalog (solo CLIENTE): las piezas con su estado para el cliente (BLOQUEADO, DISPONIBLE o DESBLOQUEADO).
+- GET /api/island/layout (solo CLIENTE): las piezas colocadas (`posicion_x`, `posicion_y` y `rotacion`) y, en `isla`, su nivel, etapa, radio y numero de casillas.
 - POST /api/island/unlock (solo CLIENTE)
-- POST /api/island/layout (solo CLIENTE)
+- POST /api/island/layout (solo CLIENTE): `elemento_id`, `posicion_x`, `posicion_y` y `rotacion` opcional (0 a 3, cuartos de vuelta). Pone o mueve la pieza.
+- DELETE /api/island/layout/{elemento} (solo CLIENTE): quita la pieza de la isla; sigue desbloqueada.
 
-El `nivel_requerido` de cada pieza es un nivel del pase de batalla: la Casa y el Arbol estan disponibles desde el nivel 1 y el Perro desde el nivel 5.
+La isla esta hecha de casillas con coordenadas enteras y (0, 0) al centro. Es redonda y crece con cada insignia (`App\Support\IslandGrid`): radio 3.2 (37 casillas) hasta el nivel 9, Bronce 3.7 (45), Plata 4.3 (61), Oro 4.8 (69) y Diamante 5.4 (97). Cada pieza ocupa una casilla y cada casilla tiene a lo mas una pieza; fuera de la isla o en una casilla ocupada la API responde 422 con el motivo ("Esa casilla está fuera de tu isla.", "Esa casilla ya tiene otra pieza."). Las posiciones guardadas con el editor anterior (coordenadas sueltas) no estorban: la app las muestra como piezas sin colocar.
+
+El `nivel_requerido` de cada pieza es un nivel del pase de batalla. Hay piezas nuevas cada pocos niveles hasta el 150 y cada insignia trae una especial: Aventurero (10), Explorador (50), Exploradora (100) y Bloque de diamante (150). La lista completa esta en `IslandElementSeeder`; su `recurso` es el modelo 3D que dibuja la app.
 
 ## Frontend usuario
 
@@ -302,7 +306,25 @@ Al canjear un QR, si el cliente sube de nivel se le avisa y se le lleva al pase.
 
 El cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela. Con la app abierta sube el numero de la campana del inicio, aparece un aviso emergente y suena el timbre (con vibracion en Android); el sonido se puede apagar en /notifications. Tocar un aviso, en la lista o en el emergente, lo marca como leido y lleva a /redemptions, donde un canje cancelado muestra su motivo. Con la app cerrada no llega nada: los avisos push quedan para despues del despliegue.
 
-La ruta /island ya permite ver catalogo por nivel, desbloquear elementos y guardar posicion.
+### Isla 3D
+
+El inicio y /island dibujan la isla de cada cliente en 3D con three.js: bloques de pasto y tierra, y encima sus piezas. La isla no se mueve sola; las mascotas y los personajes solo tienen su animacion de reposo. En /island:
+
+- Se toca una casilla vacia y se elige que poner, o se elige una pieza de "Piezas sin colocar" y luego la casilla ("Poner donde haya espacio" la deja en la casilla libre mas cercana al centro).
+- Se toca una pieza para girarla, moverla o guardarla en el inventario.
+- Se arrastra para ver la isla desde otro lado y se pellizca (o rueda del mouse) para acercarla.
+- Cada cambio se guarda solo, en el momento; si el servidor lo rechaza, la pieza vuelve a donde estaba y se explica por que.
+- El catalogo muestra las 59 piezas con su imagen, filtradas por categoria, para desbloquear las que ya alcanzo el nivel.
+
+Detalles:
+
+- three.js va en su propio archivo (unos 150 kB comprimido) y solo se descarga cuando hay una isla en pantalla.
+- Solo se dibuja continuamente si hay mascotas o personajes y la isla esta a la vista, a lo mas 30 cuadros por segundo. Si el sistema pide reducir el movimiento, quedan quietos.
+- En un equipo sin WebGL 2 (o si el 3D falla) se muestra la imagen de la isla de siempre (`IslaNv1`), que tambien sigue en el arranque y en "Acerca de".
+- Los modelos son del paquete "Cube World Kit" de Quaternius, con licencia CC0 (https://quaternius.com/packs/cubeworldkit.html). Estan en `apps/user-app/public/island/modelos` (.glb) y sus imagenes en `public/island/miniaturas`. Una pieza nueva necesita su modelo, su entrada en `apps/user-app/src/island/piezas.ts` (tamaño y animaciones) y su fila en `IslandElementSeeder`.
+- `design/island/convertir_modelos.py` vuelve a generar los .glb a partir del paquete descargado: los pasa a binario, deja solo la animacion de reposo y corrige colores que el paquete trae mal (materiales que se veian negros y el sombrero del hongo).
+- La app instalada guarda los modelos y las miniaturas la primera vez que se usan, para que la isla cargue sin conexion.
+- Se midio con una pagina de prueba en tres telefonos Android (gama alta, media y uno economico de 4 GB): la isla de nivel 150 con 112 piezas se movio a 60 cuadros por segundo o mas en los tres. Falta medir un iPhone.
 
 En /profile esta el selector de tema (Automatico, Claro u Oscuro). Ver "Tema claro y oscuro".
 
@@ -353,7 +375,7 @@ Como funciona:
 - `packages/shared/src/theme.ts` lee la preferencia y escribe `data-theme="light"` o `data-theme="dark"` en `<html>`. Cada `index.html` repite esa lectura en un script corto para que la pantalla no parpadee al abrir la app.
 - `packages/shared/src/theme.css` define los colores de cada tema como variables `--pb-*` (seccion "Temas") y los expone como clases de Tailwind. Para ajustar el tema claro basta cambiar los valores del bloque `[data-theme='light']`.
 - `packages/shared/src/ThemeSelector.tsx` es el selector, comun a las dos apps.
-- La isla (/island) se ve siempre oscura porque es una escena de juego: su pantalla lleva `data-theme="dark"` (propiedad `theme="dark"` de `Page`). Tambien lo llevan los botones que van encima de una foto de portada.
+- La pantalla de la isla (/island) sigue el tema elegido, como las demas. Solo la escena 3D (el cielo, la rejilla y las casillas marcadas) se ve igual en los dos temas: su contenedor lleva `data-theme="dark"`. Tambien lo llevan los botones que van encima de una foto de portada.
 
 Reglas para que una pantalla nueva se lea en los dos temas:
 
@@ -520,8 +542,12 @@ Cobertura actual minima:
 - Desbloqueo de elemento de isla por cliente
 - Bloqueo de desbloqueo/posicionado sin requisitos
 - Bloqueo de endpoints de isla para roles no cliente
+- La isla crece con cada insignia (radio y numero de casillas por etapa)
+- Piezas solo en casillas libres dentro de la isla, con giro en cuartos de vuelta; mover y girar en su propia casilla
+- Quitar una pieza de la isla sin perderla, sin tocar las piezas de otros clientes
+- El catalogo de la isla cubre los 150 niveles, se puede volver a cargar sin duplicar y conserva lo que ya se desbloqueo
 
 ## Pendiente para la siguiente fase
 
 - Mejoras UX en rewards/redemptions y panel admin.
-- Evolucion visual avanzada de isla (persistencia de capas/escenas, presets y efectos).
+- Isla: piezas que den los negocios donde el cliente gana puntos, y medir la isla 3D en un iPhone.

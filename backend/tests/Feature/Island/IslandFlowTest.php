@@ -2,11 +2,15 @@
 
 namespace Tests\Feature\Island;
 
+use App\Models\BattlePassTier;
+use App\Models\IslandConfiguration;
 use App\Models\IslandElement;
 use App\Models\PointMovement;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\IslandGrid;
 use Database\Seeders\BattlePassTierSeeder;
+use Database\Seeders\IslandElementSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -82,22 +86,168 @@ class IslandFlowTest extends TestCase
 
         $placeResponse = $this->postJson('/api/island/layout', [
             'elemento_id' => $this->elementLevelFive->id,
-            'posicion_x' => 120,
-            'posicion_y' => 240,
-            'posicion_z' => 0,
+            'posicion_x' => 1,
+            'posicion_y' => -2,
+            'rotacion' => 3,
         ]);
 
         $placeResponse
             ->assertCreated()
             ->assertJsonPath('success', true)
+            ->assertJsonPath('message', 'Pieza guardada en tu isla.')
             ->assertJsonPath('data.elemento_id', $this->elementLevelFive->id)
-            ->assertJsonPath('data.posicion_x', 120)
-            ->assertJsonPath('data.posicion_y', 240);
+            ->assertJsonPath('data.posicion_x', 1)
+            ->assertJsonPath('data.posicion_y', -2)
+            ->assertJsonPath('data.rotacion', 3);
 
         $layoutResponse = $this->getJson('/api/island/layout');
         $layoutResponse
             ->assertOk()
-            ->assertJsonPath('data.items.0.elemento_id', $this->elementLevelFive->id);
+            ->assertJsonPath('data.items.0.elemento_id', $this->elementLevelFive->id)
+            ->assertJsonPath('data.items.0.rotacion', 3)
+            ->assertJsonPath('data.isla.nivel', 5)
+            ->assertJsonPath('data.isla.etapa', 'INICIAL');
+    }
+
+    public function test_the_island_grows_with_each_badge_of_the_battle_pass(): void
+    {
+        $expected = [
+            1 => ['INICIAL', 3.2, 37],
+            9 => ['INICIAL', 3.2, 37],
+            10 => ['BRONCE', 3.7, 45],
+            50 => ['PLATA', 4.3, 61],
+            100 => ['ORO', 4.8, 69],
+            150 => ['DIAMANTE', 5.4, 97],
+        ];
+
+        foreach ($expected as $level => [$stage, $radius, $cells]) {
+            $client = $this->createClient("island.stage.$level@example.com", $this->pointsForLevel($level));
+            Sanctum::actingAs($client);
+
+            $this->getJson('/api/island/layout')
+                ->assertOk()
+                ->assertJsonPath('data.isla.nivel', $level)
+                ->assertJsonPath('data.isla.etapa', $stage)
+                ->assertJsonPath('data.isla.radio', $radius)
+                ->assertJsonPath('data.isla.casillas', $cells);
+        }
+
+        // La casilla (3, 2) queda fuera de la isla inicial y entra con la de bronce.
+        $this->assertFalse(IslandGrid::contains(3, 2, 9));
+        $this->assertTrue(IslandGrid::contains(3, 2, 10));
+    }
+
+    public function test_pieces_only_go_on_free_cells_inside_the_island(): void
+    {
+        $client = $this->createClient('island.cells@example.com', self::LEVEL_FIVE_POINTS);
+        Sanctum::actingAs($client);
+        $this->postJson('/api/island/unlock', ['elemento_id' => $this->elementLevelOne->id])->assertCreated();
+        $this->postJson('/api/island/unlock', ['elemento_id' => $this->elementLevelFive->id])->assertCreated();
+
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelOne->id, 'posicion_x' => 0, 'posicion_y' => 0])
+            ->assertCreated()
+            ->assertJsonPath('data.rotacion', 0);
+
+        // Casilla ocupada por otra pieza.
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelFive->id, 'posicion_x' => 0, 'posicion_y' => 0])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Esa casilla ya tiene otra pieza.');
+
+        // Fuera de la isla de su nivel (radio 3.2) y fuera de cualquier isla.
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelFive->id, 'posicion_x' => 3, 'posicion_y' => 2])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Esa casilla está fuera de tu isla.');
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelFive->id, 'posicion_x' => 120, 'posicion_y' => 240])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Esa casilla está fuera de tu isla.');
+
+        // Casillas con decimales o giros que no son cuartos de vuelta.
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelFive->id, 'posicion_x' => 1.5, 'posicion_y' => 0])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'La casilla no es válida.');
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelFive->id, 'posicion_x' => 1, 'posicion_y' => 0, 'rotacion' => 5])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'El giro de la pieza no es válido.');
+
+        // La misma pieza se puede mover o girar en su propia casilla.
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelOne->id, 'posicion_x' => 0, 'posicion_y' => 0, 'rotacion' => 2])
+            ->assertCreated()
+            ->assertJsonPath('data.rotacion', 2);
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelOne->id, 'posicion_x' => -1, 'posicion_y' => 1])
+            ->assertCreated();
+
+        // Y la casilla que dejo libre ya acepta otra pieza.
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelFive->id, 'posicion_x' => 0, 'posicion_y' => 0])
+            ->assertCreated();
+
+        $this->assertSame(2, IslandConfiguration::query()->where('usuario_id', $client->id)->count());
+    }
+
+    public function test_a_piece_can_go_back_to_the_inventory(): void
+    {
+        $client = $this->createClient('island.remove@example.com');
+        Sanctum::actingAs($client);
+        $this->postJson('/api/island/unlock', ['elemento_id' => $this->elementLevelOne->id])->assertCreated();
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelOne->id, 'posicion_x' => 2, 'posicion_y' => 1])
+            ->assertCreated();
+
+        $this->deleteJson("/api/island/layout/{$this->elementLevelOne->id}")
+            ->assertOk()
+            ->assertJsonPath('message', 'Pieza guardada en tu inventario.');
+
+        $this->getJson('/api/island/layout')->assertOk()->assertJsonCount(0, 'data.items');
+        // Sigue desbloqueada.
+        $this->getJson('/api/island/catalog')->assertJsonPath('data.elementos.0.estado_usuario', 'DESBLOQUEADO');
+
+        // Quitar algo que no estaba en la isla no falla, y no toca las piezas de otros clientes.
+        $other = $this->createClient('island.remove.other@example.com');
+        Sanctum::actingAs($other);
+        $this->postJson('/api/island/unlock', ['elemento_id' => $this->elementLevelOne->id])->assertCreated();
+        $this->postJson('/api/island/layout', ['elemento_id' => $this->elementLevelOne->id, 'posicion_x' => 0, 'posicion_y' => 0])
+            ->assertCreated();
+
+        Sanctum::actingAs($client);
+        $this->deleteJson("/api/island/layout/{$this->elementLevelOne->id}")
+            ->assertOk()
+            ->assertJsonPath('message', 'Esa pieza no estaba en tu isla.');
+        $this->assertSame(1, IslandConfiguration::query()->where('usuario_id', $other->id)->count());
+    }
+
+    public function test_the_catalog_seeder_fills_every_level_band_and_keeps_existing_unlocks(): void
+    {
+        // Las tres piezas originales, sin modelo, y un cliente que ya habia desbloqueado el arbol.
+        IslandElement::query()->delete();
+        $tree = IslandElement::query()->create(['nombre' => 'Arbol', 'categoria' => 'DECORACION', 'nivel_requerido' => 1, 'estado' => true]);
+        IslandElement::query()->create(['nombre' => 'Perro', 'categoria' => 'MASCOTA', 'nivel_requerido' => 5, 'estado' => true]);
+        $client = $this->createClient('island.seed@example.com');
+        Sanctum::actingAs($client);
+        $this->postJson('/api/island/unlock', ['elemento_id' => $tree->id])->assertCreated();
+
+        $this->seed(IslandElementSeeder::class);
+        $this->seed(IslandElementSeeder::class);
+
+        // Una fila por pieza aunque se corra dos veces, y el arbol original es el mismo (con su modelo).
+        $this->assertSame(count(IslandElementSeeder::PIEZAS), IslandElement::query()->count());
+        $this->assertSame('Árbol', $tree->fresh()->nombre);
+        $this->assertSame('Tree_1', $tree->fresh()->recurso);
+        $this->assertDatabaseHas('usuario_elementos', ['usuario_id' => $client->id, 'elemento_id' => $tree->id]);
+
+        $resources = IslandElement::query()->pluck('recurso')->all();
+        $this->assertSame($resources, array_values(array_unique($resources)));
+        $this->assertSame(5, IslandElement::query()->distinct()->count('categoria'));
+
+        // Hay piezas nuevas en cada tramo del pase y cada insignia trae una.
+        foreach ([[1, 9], [10, 49], [50, 99], [100, 149]] as [$from, $to]) {
+            $this->assertGreaterThanOrEqual(5, IslandElement::query()->whereBetween('nivel_requerido', [$from, $to])->count());
+        }
+        foreach ([10, 50, 100, 150] as $badgeLevel) {
+            $this->assertTrue(IslandElement::query()->where('nivel_requerido', $badgeLevel)->exists());
+        }
+
+        // Siempre caben todas las piezas desbloqueadas en la isla de ese nivel.
+        foreach ([9, 49, 99, 149, 150] as $level) {
+            $this->assertLessThan(IslandGrid::cellCount($level), IslandElement::query()->where('nivel_requerido', '<=', $level)->count());
+        }
     }
 
     public function test_client_cannot_unlock_item_without_required_level(): void
@@ -180,6 +330,11 @@ class IslandFlowTest extends TestCase
         }
 
         return $client;
+    }
+
+    private function pointsForLevel(int $level): int
+    {
+        return $level <= 1 ? 0 : (int) BattlePassTier::query()->where('nivel', $level)->value('puntos_requeridos');
     }
 
     private function addMovement(User $user, int $points, string $type): void

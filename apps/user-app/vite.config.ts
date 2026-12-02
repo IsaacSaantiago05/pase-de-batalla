@@ -17,11 +17,25 @@ export default defineConfig({
   server: {
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), sharedDir] },
   },
+  // three.js (la isla 3D) pesa unos 600 kB sin comprimir; va en su propio archivo y solo se descarga cuando hay
+  // una isla en pantalla, asi que no se avisa por ese tamaño.
+  build: { chunkSizeWarningLimit: 650 },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Los modelos 3D y las miniaturas de la isla no se descargan al instalar: se guardan la primera vez que
+      // se usan, para que la isla vuelva a cargar sin conexion. Si cambian, se actualizan en segundo plano.
+      workbox: {
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/island/modelos/') || url.pathname.startsWith('/island/miniaturas/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'isla-3d', expiration: { maxEntries: 200 } },
+          },
+        ],
+      },
       manifest: {
         name: 'Pase de Batalla',
         short_name: 'PaseApp',

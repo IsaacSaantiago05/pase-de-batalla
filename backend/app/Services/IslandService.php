@@ -6,6 +6,7 @@ use App\Models\IslandConfiguration;
 use App\Models\IslandElement;
 use App\Models\User;
 use App\Models\UserIslandElement;
+use App\Support\IslandGrid;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -75,9 +76,28 @@ class IslandService
                 'posicion_x' => (float) $item->posicion_x,
                 'posicion_y' => (float) $item->posicion_y,
                 'posicion_z' => $item->posicion_z !== null ? (float) $item->posicion_z : null,
+                'rotacion' => (int) $item->rotacion,
                 'estado' => (bool) $item->estado,
             ];
         })->values()->all();
+    }
+
+    /**
+     * Tamaño de la isla del cliente segun su nivel (ver App\Support\IslandGrid).
+     *
+     * @return array{nivel: int, etapa: string, radio: float, casillas: int}
+     */
+    public function getIsland(User $user): array
+    {
+        $level = $this->battlePassService->currentLevel($user);
+        $stage = IslandGrid::stage($level);
+
+        return [
+            'nivel' => $level,
+            'etapa' => $stage['etapa'],
+            'radio' => $stage['radio'],
+            'casillas' => IslandGrid::cellCount($level),
+        ];
     }
 
     public function unlockElement(User $user, int $elementId): array
@@ -113,9 +133,13 @@ class IslandService
         });
     }
 
-    public function updateLayout(User $user, int $elementId, float $x, float $y, ?float $z): IslandConfiguration
+    /**
+     * Pone (o mueve) una pieza desbloqueada en una casilla de la isla. Cada pieza ocupa una casilla y cada
+     * casilla tiene a lo mas una pieza.
+     */
+    public function updateLayout(User $user, int $elementId, int $x, int $y, int $rotation): IslandConfiguration
     {
-        return DB::transaction(function () use ($user, $elementId, $x, $y, $z) {
+        return DB::transaction(function () use ($user, $elementId, $x, $y, $rotation) {
             $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
 
             $unlocked = UserIslandElement::query()
@@ -125,7 +149,24 @@ class IslandService
                 ->first();
 
             if ($unlocked === null) {
-                throw new RuntimeException('Debes desbloquear el elemento antes de posicionarlo.');
+                throw new RuntimeException('Debes desbloquear la pieza antes de colocarla.');
+            }
+
+            $level = $this->battlePassService->currentLevel($lockedUser);
+            if (! IslandGrid::contains($x, $y, $level)) {
+                throw new RuntimeException('Esa casilla está fuera de tu isla.');
+            }
+
+            $occupied = IslandConfiguration::query()
+                ->where('usuario_id', $lockedUser->id)
+                ->where('elemento_id', '!=', $elementId)
+                ->where('estado', true)
+                ->where('posicion_x', $x)
+                ->where('posicion_y', $y)
+                ->exists();
+
+            if ($occupied) {
+                throw new RuntimeException('Esa casilla ya tiene otra pieza.');
             }
 
             $configuration = IslandConfiguration::query()->updateOrCreate(
@@ -136,12 +177,22 @@ class IslandService
                 [
                     'posicion_x' => $x,
                     'posicion_y' => $y,
-                    'posicion_z' => $z,
+                    'posicion_z' => null,
+                    'rotacion' => $rotation,
                     'estado' => true,
                 ],
             );
 
             return $configuration->fresh()->load('element');
         });
+    }
+
+    /** Quita la pieza de la isla; sigue desbloqueada y se puede volver a colocar. */
+    public function removeFromIsland(User $user, int $elementId): bool
+    {
+        return IslandConfiguration::query()
+            ->where('usuario_id', $user->id)
+            ->where('elemento_id', $elementId)
+            ->delete() > 0;
     }
 }

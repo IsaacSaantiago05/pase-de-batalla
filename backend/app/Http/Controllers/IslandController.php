@@ -23,17 +23,19 @@ class IslandController extends Controller
     {
         $catalog = $this->islandService->getCatalog($request->user());
 
-        return $this->success('Catalogo de isla obtenido correctamente.', [
+        return $this->success('Catálogo de la isla obtenido correctamente.', [
             'elementos' => $catalog,
         ]);
     }
 
+    // Piezas colocadas y tamaño de la isla del cliente (crece con cada insignia del pase).
     public function layout(Request $request): JsonResponse
     {
         $layout = $this->islandService->getLayout($request->user());
 
-        return $this->success('Configuracion de isla obtenida correctamente.', [
+        return $this->success('Isla obtenida correctamente.', [
             'items' => $layout,
+            'isla' => $this->islandService->getIsland($request->user()),
         ]);
     }
 
@@ -68,21 +70,32 @@ class IslandController extends Controller
             $configuration = $this->islandService->updateLayout(
                 $request->user(),
                 (int) $validated['elemento_id'],
-                (float) $validated['posicion_x'],
-                (float) $validated['posicion_y'],
-                isset($validated['posicion_z']) ? (float) $validated['posicion_z'] : null,
+                (int) $validated['posicion_x'],
+                (int) $validated['posicion_y'],
+                (int) ($validated['rotacion'] ?? 0),
             );
         } catch (RuntimeException $exception) {
             return $this->error($exception->getMessage(), null, 422);
         }
 
-        return $this->success('Posicion del elemento actualizada correctamente.', [
+        return $this->success('Pieza guardada en tu isla.', [
             'id' => $configuration->id,
             'elemento_id' => $configuration->elemento_id,
             'posicion_x' => (float) $configuration->posicion_x,
             'posicion_y' => (float) $configuration->posicion_y,
             'posicion_z' => $configuration->posicion_z !== null ? (float) $configuration->posicion_z : null,
+            'rotacion' => (int) $configuration->rotacion,
             'estado' => (bool) $configuration->estado,
         ], 201);
+    }
+
+    // Quita la pieza de la isla; el cliente la conserva para colocarla despues.
+    public function removeFromLayout(Request $request, int $elemento): JsonResponse
+    {
+        $removed = $this->islandService->removeFromIsland($request->user(), $elemento);
+
+        return $this->success($removed ? 'Pieza guardada en tu inventario.' : 'Esa pieza no estaba en tu isla.', [
+            'elemento_id' => $elemento,
+        ]);
     }
 }
