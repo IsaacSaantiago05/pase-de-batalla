@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { alpha } from '@shared/colors'
 import { Button, ChipButton, EmptyState, FilterTabs, Icon, IslandView, LoadingState, Notice, ScreenHeader, SectionTitle } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
@@ -172,9 +173,12 @@ export function IslandPage() {
     }
   }
 
-  const visibles = categoria === 'TODAS' ? catalogo : catalogo.filter((pieza) => pieza.categoria === categoria)
+  // Piezas que regalan los negocios: las que ya tiene y las que aun puede ganar comprando ahi.
+  const regalos = catalogo.filter((pieza) => pieza.es_regalo)
+  const visibles = categoria === 'TODAS' ? catalogo : categoria === 'REGALOS' ? regalos : catalogo.filter((pieza) => pieza.categoria === categoria)
   const pestanas = [
     { key: 'TODAS', label: `Todas (${catalogo.length})` },
+    ...(regalos.length > 0 ? [{ key: 'REGALOS', label: `Regalos (${regalos.length})` }] : []),
     ...CATEGORIAS.map((c) => ({ key: c.clave, label: `${c.nombre} (${catalogo.filter((pieza) => pieza.categoria === c.clave).length})` })),
   ]
 
@@ -246,7 +250,11 @@ export function IslandPage() {
                   <MiniaturaPieza categoria={piezaElegida.categoria} recurso={piezaElegida.recurso} tam={56} />
                   <div className="min-w-0">
                     <p className="font-display text-base font-bold text-ink">{piezaElegida.nombre}</p>
-                    <p className="text-sm text-ink-60">{CATEGORIAS.find((c) => c.clave === piezaElegida.categoria)?.nombre ?? piezaElegida.categoria}</p>
+                    <p className="text-sm text-ink-60">
+                      {piezaElegida.es_regalo && piezaElegida.negocio_nombre
+                        ? `Regalo de ${piezaElegida.negocio_nombre}`
+                        : (CATEGORIAS.find((c) => c.clave === piezaElegida.categoria)?.nombre ?? piezaElegida.categoria)}
+                    </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -365,14 +373,34 @@ export function IslandPage() {
                   >
                     <MiniaturaPieza bloqueada={pieza.estado_usuario === 'BLOQUEADO'} categoria={pieza.categoria} recurso={pieza.recurso} tam={72} />
                     <p className="font-display text-sm font-bold leading-tight text-ink">{pieza.nombre}</p>
-                    {pieza.descripcion && <p className="text-xs leading-snug text-ink-50">{pieza.descripcion}</p>}
-
-                    {pieza.estado_usuario === 'BLOQUEADO' && (
-                      <p className="mt-auto flex items-center gap-1 pt-1 font-display text-xs font-bold tracking-wider text-ink-40">
-                        <Icon color="currentColor" name="lockSolid" />
-                        NIVEL {pieza.nivel_requerido}
+                    {/* Las de regalo dicen de que negocio son en lugar de su descripcion. */}
+                    {pieza.es_regalo ? (
+                      <p className="break-words text-xs leading-snug text-ink-50">
+                        {pieza.estado_usuario === 'DESBLOQUEADO'
+                          ? `Regalo de ${pieza.negocio_nombre ?? 'un negocio'}.`
+                          : `Gánala con tu primera compra en ${pieza.negocio_nombre ?? 'el negocio'}.`}
                       </p>
+                    ) : (
+                      pieza.descripcion && <p className="text-xs leading-snug text-ink-50">{pieza.descripcion}</p>
                     )}
+
+                    {pieza.estado_usuario === 'BLOQUEADO' &&
+                      (pieza.es_regalo ? (
+                        pieza.negocio_id !== null && (
+                          <Link
+                            className="mt-auto w-full rounded-xl px-3 py-1.5 font-display text-xs font-bold tracking-wide transition-all active:scale-95"
+                            style={{ background: alpha('var(--pb-gold)', 15), color: 'var(--pb-gold-ink)' }}
+                            to={`/businesses/${pieza.negocio_id}`}
+                          >
+                            VER NEGOCIO
+                          </Link>
+                        )
+                      ) : (
+                        <p className="mt-auto flex items-center gap-1 pt-1 font-display text-xs font-bold tracking-wider text-ink-40">
+                          <Icon color="currentColor" name="lockSolid" />
+                          NIVEL {pieza.nivel_requerido}
+                        </p>
+                      ))}
                     {pieza.estado_usuario === 'DISPONIBLE' && (
                       <ChipButton className="mt-auto w-full" disabled={desbloqueando !== null} onClick={() => void desbloquear(pieza)} tone="green">
                         {desbloqueando === pieza.id ? 'DESBLOQUEANDO...' : 'DESBLOQUEAR'}

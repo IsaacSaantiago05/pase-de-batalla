@@ -9,7 +9,7 @@ import { alpha, dual, shade } from './colors'
 
 export type NotificationItem = {
   id: string
-  // CANJE_NUEVO (al negocio) o CANJE_CONFIRMADO / CANJE_ENTREGADO / CANJE_CANCELADO (al cliente).
+  // CANJE_NUEVO (al negocio), o CANJE_CONFIRMADO / CANJE_ENTREGADO / CANJE_CANCELADO / PIEZA_REGALO (al cliente).
   tipo: string | null
   titulo: string
   mensaje: string

@@ -3,3 +3,8 @@ Licencia CC0 1.0 (dominio publico): https://creativecommons.org/publicdomain/zer
 Pagina del paquete: https://quaternius.com/packs/cubeworldkit.html
 
 Convertidos a .glb con design/island/convertir_modelos.py (solo las animaciones que usa la isla y algunos colores corregidos).
+
+Mascotas de regalo de los negocios (archivos Pet_*.glb): "Cube Pets" de Kenney (https://www.kenney.nl).
+Licencia CC0 1.0 (dominio publico): https://creativecommons.org/publicdomain/zero/1.0/
+
+Convertidas con design/island/convertir_modelos.py --mascotas (solo la animacion de reposo y la textura dentro del archivo).

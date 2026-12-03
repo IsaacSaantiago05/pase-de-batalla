@@ -5,6 +5,7 @@ import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode'
 import { dual } from '@shared/colors'
 import { Button, GlowButton, Icon, Notice, ScreenHeader, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
+import { MiniaturaPieza } from '../island/Miniatura'
 import { apiPost } from '../lib/api'
 
 type RedeemResult = {
@@ -19,6 +20,8 @@ type RedeemResult = {
   // Nivel del pase antes y despues de sumar estos puntos.
   nivel_anterior: number
   nivel: number
+  // Pieza para la isla que el negocio le regalo con esta compra (la primera que hace ahi), o null.
+  pieza_regalo?: { id: number; nombre: string; recurso: string | null; categoria: string; negocio_nombre: string } | null
 }
 
 // Esquinas del visor, metidas un poco hacia dentro para que sigan la curva del marco.
@@ -140,6 +143,8 @@ export function QrRedeemPage() {
   }
 
   if (result) {
+    const gift = result.pieza_regalo
+
     return (
       <Page background={`linear-gradient(180deg, ${dual('#021a0e', '#dcf5e8')} 0%, var(--pb-bg) 100%)`} className="items-center justify-center gap-8 px-6 py-10">
         <div className="flex w-full max-w-sm flex-col items-center gap-6 anim-scale-in">
@@ -177,6 +182,17 @@ export function QrRedeemPage() {
               </div>
             </div>
           )}
+
+          {/* Primera compra en un negocio que regala una pieza: ya esta en su inventario de la isla. */}
+          {gift && (
+            <div className="pb-card flex w-full items-center gap-3 rounded-2xl p-4" role="status">
+              <MiniaturaPieza categoria={gift.categoria} recurso={gift.recurso} tam={56} />
+              <div className="min-w-0">
+                <p className="font-display text-base font-bold tracking-wide text-gold-hi">Ganaste una pieza: {gift.nombre}</p>
+                <p className="break-words text-xs text-ink-60">Regalo de {gift.negocio_nombre} para tu isla.</p>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex w-full max-w-sm flex-col gap-3">
@@ -184,6 +200,11 @@ export function QrRedeemPage() {
             <GlowButton className="w-full tracking-widest" onClick={() => navigate('/battle-pass')}>
               IR AL PASE
             </GlowButton>
+          )}
+          {gift && (
+            <Button className="w-full tracking-widest" onClick={() => navigate('/island')} variant="ghost">
+              PONERLA EN MI ISLA
+            </Button>
           )}
           <Button className="w-full tracking-widest" onClick={() => navigate('/home')} size="lg" variant={result.nivel > result.nivel_anterior ? 'ghost' : 'gold'}>
             CONTINUAR

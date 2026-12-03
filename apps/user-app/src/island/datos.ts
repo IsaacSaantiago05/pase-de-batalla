@@ -11,8 +11,14 @@ export type PiezaCatalogo = {
   categoria: string
   descripcion: string | null
   recurso: string | null
-  nivel_requerido: number
+  // null en las piezas de regalo, que no se ganan por nivel.
+  nivel_requerido: number | null
+  // Las de regalo nunca estan DISPONIBLE: se reciben al comprar en el negocio, no se desbloquean a mano.
   estado_usuario: EstadoPieza
+  // Pieza que regala un negocio. `negocio_*` es el que se la dio al cliente o, si aun no la tiene, el que la regala.
+  es_regalo: boolean
+  negocio_id: number | null
+  negocio_nombre: string | null
 }
 
 export type PiezaColocadaApi = {

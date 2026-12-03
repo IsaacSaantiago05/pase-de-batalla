@@ -5,7 +5,8 @@ import type { NotificationItem, NotificationSummary } from '@shared/notification
 import { apiGet, apiPatch } from './api'
 import { getSession } from './auth'
 
-// Notificaciones de la app: el cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela.
+// Notificaciones de la app: el cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela, y
+// cuando un negocio le regala una pieza para su isla.
 // El timbre, la campana y el aviso emergente son los mismos del panel (packages/shared).
 
 export { BellIcon, notificationTone, playChime, timeAgo } from '@shared/notifications'
@@ -30,6 +31,9 @@ export const useNotifications = center.useNotifications
 // Pantallas de acceso: ahi no hay sesion (o esta por cambiar) y no se consultan avisos.
 const PUBLIC_PATHS = ['/welcome', '/login', '/register', '/forgot-password', '/reset-password']
 
+// A donde lleva un aviso al tocarlo: una pieza regalada esta en "Mi isla"; los demas son de canjes.
+export const notificationPath = (item: NotificationItem) => (item.tipo === 'PIEZA_REGALO' ? '/island' : '/redemptions')
+
 // Marca el aviso como leido. Si falla (sin conexion), no pasa nada: se puede abrir igual.
 export async function markNotificationRead(item: NotificationItem) {
   if (item.leida) return
@@ -47,10 +51,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   // Se vuelve a leer en cada cambio de pantalla: asi reacciona al iniciar o cerrar sesion.
   const enabled = getSession()?.role === 'CLIENTE' && !PUBLIC_PATHS.includes(pathname)
 
-  // Tocar el aviso emergente lo marca como leido y lleva a "Mis canjes", igual que en la lista.
+  // Tocar el aviso emergente lo marca como leido y lleva a donde esta lo que anuncia, igual que en la lista.
   async function open(item: NotificationItem) {
     await markNotificationRead(item)
-    navigate('/redemptions')
+    navigate(notificationPath(item))
   }
 
   return (

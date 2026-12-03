@@ -33,6 +33,7 @@ pase-de-batalla/
 - Modulo de recompensas y canjes con descuento inmediato de stock/puntos y reposicion por cancelacion.
 - Modulo de battle pass con 150 niveles, insignias (Bronce, Plata, Oro, Diamante) y bonos de puntos que el cliente reclama.
 - Modulo de isla 3D: catalogo de 59 piezas por nivel del pase (estructuras, decoracion, mascotas, personajes y bloques), desbloqueo y piezas colocadas en casillas, con giro. La isla crece con cada insignia.
+- Piezas de regalo de los negocios: cada negocio elige una mascota (hay 24), una sola vez, y sus clientes la reciben con su primera compra ahi. Cada mascota es de un solo negocio. Ver "Piezas de regalo de los negocios".
 - Validaciones con Form Requests.
 - Respuestas API consistentes con formato success/message/data.
 
@@ -45,8 +46,8 @@ pase-de-batalla/
 - codigos_qr
 - recompensas
 - canjes
-- elementos_isla
-- usuario_elementos
+- elementos_isla (`es_regalo` marca las mascotas que regalan los negocios; esas no se desbloquean por nivel)
+- usuario_elementos (`negocio_id`: el negocio que regalo la pieza; vacio en las que se desbloquearon por nivel)
 - configuracion_isla
 - pase_batalla_tiers (los niveles 2 a 150 del pase)
 - usuario_pase_batalla (niveles que cada cliente ya reclamo)
@@ -55,6 +56,8 @@ pase-de-batalla/
 - apelaciones (quien apelo, si es por su cuenta o por su negocio, su mensaje, el estado, la respuesta, quien la resolvio y cuando; `vigente` marca las de la suspension actual)
 - personal_access_tokens (Sanctum)
 
+`negocios` tiene ademas `elemento_regalo_id`: la pieza de la isla que el negocio regala hoy. Es unica en la tabla, asi que dos negocios no pueden regalar la misma ni aunque guarden al mismo tiempo.
+
 `usuarios` tiene ademas `correo_verificado_en` (cuando se verifico el correo; las cuentas que ya existian quedaron verificadas al migrar), `eliminada_en` (cuando el cliente elimino su cuenta) y, para la verificacion en dos pasos del administrador general, `dos_factores_secreto` (la clave de la app de autenticacion, cifrada con `APP_KEY`), `dos_factores_activado_en`, `dos_factores_codigos_respaldo` (huellas bcrypt de los codigos de respaldo que no se han usado) y `dos_factores_ultimo_paso` (el ultimo codigo aceptado no vuelve a servir).
 
 ### Seeders incluidos
@@ -62,7 +65,7 @@ pase-de-batalla/
 - RoleSeeder
 - BusinessSeeder
 - BattlePassTierSeeder (carga los 149 niveles del pase; sin el todos los clientes quedan en nivel 1)
-- IslandElementSeeder (las 59 piezas de la isla; se puede correr de nuevo: actualiza las piezas y conserva lo que cada cliente ya desbloqueo o coloco)
+- IslandElementSeeder (las 59 piezas por nivel y las 24 mascotas de regalo de la isla; se puede correr de nuevo: actualiza las piezas y conserva lo que cada cliente ya desbloqueo, recibio o coloco, y la pieza que eligio cada negocio)
 - AdminGeneralSeeder
 
 En una base que ya existe, despues de migrar hay que cargar los niveles y el catalogo de la isla:
@@ -215,6 +218,8 @@ Negocios:
 - PATCH /api/businesses/{business}/status (solo ADMINISTRADOR_GENERAL): `estado: false` **suspende** el negocio y `estado: true` lo **reactiva**. La respuesta trae el negocio y, al suspender, `resumen` con lo que se hizo.
 - GET /api/businesses/{business}/impacto (solo ADMINISTRADOR_GENERAL): lo que pasaria al suspender o dar de baja, sin cambiar nada: `recompensas_activas`, `productos_activos`, `canjes_por_cancelar`, `puntos_a_devolver`, `clientes_afectados`, `qr_vigentes`, `administradores` (id, nombre, correo) y `tiene_historial`.
 - POST /api/businesses/{business}/baja (solo ADMINISTRADOR_GENERAL): **baja definitiva**. Recibe `confirmacion` (el nombre del negocio; se compara sin espacios en los extremos y sin distinguir mayusculas) y `motivo` (opcional, maximo 255). Si la confirmacion no coincide responde 422 y no cambia nada.
+- GET /api/businesses/{business}/gift-piece (ADMINISTRADOR_NEGOCIO de ese negocio o ADMINISTRADOR_GENERAL): `pieza` (la que regala, o `null` si aun no elige), `opciones` (las mascotas libres que puede elegir, cada una con `id`, `nombre`, `descripcion` y `recurso`; llega vacia cuando ya eligio), `clientes_pendientes` (clientes que ya ganaron puntos ahi y aun no tienen regalo: la reciben al guardar) y `clientes_con_regalo`.
+- PUT /api/businesses/{business}/gift-piece (los mismos): `elemento_id`. Elige la pieza y se la da en ese momento a los clientes pendientes; la respuesta agrega `entregadas`. **Es definitivo:** si el negocio ya tiene pieza responde 422 "Este negocio ya eligió su pieza de regalo y no se puede cambiar.", tambien al administrador general. Responde 422 con el motivo si la pieza no es de regalo, si ya es de otro negocio ("Otro negocio ya regala esa pieza. Elige otra.") o si el negocio esta suspendido o dado de baja. Ver "Piezas de regalo de los negocios".
 
 Cada negocio trae `situacion`: `ACTIVO`, `SUSPENDIDO` o `BAJA` (ademas de `fecha_baja` y `motivo_baja`). `estado` sigue siendo `true` solo para los activos. GET /api/businesses acepta `per_page` (hasta 100) y lista al final los dados de baja.
 
@@ -224,13 +229,15 @@ Suspender (se puede revertir). El negocio deja de operar hasta que el administra
 - Los canjes que no habia entregado (PENDIENTE y CONFIRMADO) se cancelan y los puntos vuelven a cada cliente. La devolucion es un movimiento AJUSTE sin `otorgado_por` y con `motivo`, asi que repone el saldo sin contar como puntos ganados.
 - Sus QR vigentes se cancelan, no puede generar nuevos ni registrar ventas, y un QR suyo ya no se puede canjear.
 - Sus administradores pierden el acceso: se cierran sus sesiones y al iniciar sesion reciben "Tu negocio está suspendido. Comunícate con el administrador general." Desde esa misma pantalla pueden apelar (ver "Apelaciones"). El administrador general si puede seguir editando sus datos, recompensas y productos.
-- Al reactivarlo todo vuelve a funcionar; los canjes y QR cancelados se quedan cancelados.
+- Deja de regalar su pieza de la isla y, si aun no tenia, no puede elegirla; los clientes que ya la tienen la conservan.
+- Al reactivarlo todo vuelve a funcionar (tambien su pieza de regalo); los canjes y QR cancelados se quedan cancelados.
 
 Dar de baja (definitivo). Hace todo lo de suspender y ademas:
 
 - Desactiva para siempre sus recompensas y productos.
 - **Borra las cuentas de sus administradores de negocio**, con sus sesiones, notificaciones y apelaciones. Las ventas que registraron y los puntos que otorgaron se conservan sin autor (`ventas.creado_por` y `movimientos_puntos.otorgado_por` quedan en null).
 - El negocio queda marcado como `BAJA` y de solo lectura: no se puede reactivar ni editar, ni crearle recompensas, productos, administradores o QR (422 "Este negocio está dado de baja."). Su nombre queda libre para un negocio nuevo.
+- Deja de regalar su pieza de la isla para siempre. Los clientes que ya la tienen la conservan y esa mascota sigue apartada; si nadie la habia recibido, queda libre para otro negocio.
 - El historial (ventas, QR, movimientos y canjes) se conserva. Si el negocio no tenia ninguno, se borra por completo con sus imagenes y la respuesta lo indica con `eliminado_por_completo: true`.
 
 En ningun caso cambian los puntos ganados ni el nivel de los clientes: conservan todo lo que ganaron en ese negocio.
@@ -288,7 +295,7 @@ Al canjear el QR de una venta, el movimiento de puntos guarda `venta_id` y `otor
 Directorio y perfil (cualquier usuario autenticado):
 
 - GET /api/directory/businesses (negocios activos con datos publicos, `logo_url`, `portada_url`, `enlaces` y `productos_activos`)
-- GET /api/directory/businesses/{business} (perfil publico de un negocio activo: portada, foto de perfil, contacto y enlaces)
+- GET /api/directory/businesses/{business} (perfil publico de un negocio activo: portada, foto de perfil, contacto y enlaces). Trae tambien `pieza_regalo`: la mascota que el negocio regala (`nombre`, `recurso`, `categoria` y `recibida`, que es `true` si quien consulta ya tiene el regalo de ese negocio; en ese caso es la pieza que recibio), o `null` si no regala ninguna.
 - PUT /api/profile (nombre, correo, password). Cambiar el `correo` o la `password` exige `password_actual` y cierra las demas sesiones de la cuenta; cambiar solo el nombre no la pide (reenviar el mismo correo no cuenta como cambio). Un ADMINISTRADOR_NEGOCIO no puede cambiar su propio correo, ni con su contrasena: responde 422 en `correo` con "Tu correo solo lo puede cambiar el administrador general." Asi una sesion abierta no basta para quedarse con la cuenta cambiando el correo y usando "olvide mi contrasena".
 - POST /api/profile/photo: sube o cambia la foto de perfil propia. Se envia como `multipart/form-data` en el campo `imagen` (JPG, PNG o WebP, maximo 2 MB).
 - DELETE /api/profile/photo: quita la foto de perfil propia.
@@ -325,7 +332,7 @@ QR:
 - GET /api/qr/{qrCode}/image (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL)
 - POST /api/qr/generate (solo ADMINISTRADOR_GENERAL). Cuerpo: `{"negocio_id": 1, "puntos": 40}`; ambos obligatorios, puntos de 1 a 100000. El administrador de negocio genera sus QR desde sus productos con POST /api/sales.
 - PATCH /api/qr/{qrCode}/cancel (ADMINISTRADOR_NEGOCIO de su negocio o ADMINISTRADOR_GENERAL; solo QR en estado ACTIVO)
-- POST /api/qr/redeem (solo CLIENTE). La respuesta trae `nivel_anterior` y `nivel` para avisar al cliente cuando sube de nivel.
+- POST /api/qr/redeem (solo CLIENTE). La respuesta trae `nivel_anterior` y `nivel` para avisar al cliente cuando sube de nivel, y `pieza_regalo` (`id`, `nombre`, `recurso`, `categoria` y `negocio_nombre`) cuando esa compra le dio la pieza de regalo del negocio; si no, `null`.
 
 Los QR que nadie canjeo (expirados o cancelados) se eliminan solos a los 30 dias de generados, junto con la venta que los origino; los canjeados se conservan como historial. Lo hace `php artisan model:prune`, programado a diario (requiere `php artisan schedule:work` o cron). Son 30 dias para que las estadisticas del mes sigan contando todos los QR generados.
 
@@ -375,15 +382,30 @@ Bonos: cada nivel entrega 2 puntos y los niveles con insignia suman un bono (niv
 
 Isla:
 
-- GET /api/island/catalog (solo CLIENTE): las piezas con su estado para el cliente (BLOQUEADO, DISPONIBLE o DESBLOQUEADO).
+- GET /api/island/catalog (solo CLIENTE): las piezas con su estado para el cliente (BLOQUEADO, DISPONIBLE o DESBLOQUEADO). Cada una trae `es_regalo`, `negocio_id` y `negocio_nombre`; en las de regalo `nivel_requerido` es `null`. De las mascotas de regalo solo salen las que el cliente ya tiene y las que todavia puede ganar.
 - GET /api/island/layout (solo CLIENTE): las piezas colocadas (`posicion_x`, `posicion_y` y `rotacion`) y, en `isla`, su nivel, etapa, radio y numero de casillas.
-- POST /api/island/unlock (solo CLIENTE)
+- POST /api/island/unlock (solo CLIENTE). Una pieza de regalo no se desbloquea aqui: responde 422 "Esta pieza es un regalo: se gana comprando en el negocio que la regala."
 - POST /api/island/layout (solo CLIENTE): `elemento_id`, `posicion_x`, `posicion_y` y `rotacion` opcional (0 a 3, cuartos de vuelta). Pone o mueve la pieza.
 - DELETE /api/island/layout/{elemento} (solo CLIENTE): quita la pieza de la isla; sigue desbloqueada.
 
 La isla esta hecha de casillas con coordenadas enteras y (0, 0) al centro. Es redonda y crece con cada insignia (`App\Support\IslandGrid`): radio 3.2 (37 casillas) hasta el nivel 9, Bronce 3.7 (45), Plata 4.3 (61), Oro 4.8 (69) y Diamante 5.4 (97). Cada pieza ocupa una casilla y cada casilla tiene a lo mas una pieza; fuera de la isla o en una casilla ocupada la API responde 422 con el motivo ("Esa casilla está fuera de tu isla.", "Esa casilla ya tiene otra pieza."). Las posiciones guardadas con el editor anterior (coordenadas sueltas) no estorban: la app las muestra como piezas sin colocar.
 
 El `nivel_requerido` de cada pieza es un nivel del pase de batalla. Hay piezas nuevas cada pocos niveles hasta el 150 y cada insignia trae una especial: Aventurero (10), Explorador (50), Exploradora (100) y Bloque de diamante (150). La lista completa esta en `IslandElementSeeder`; su `recurso` es el modelo 3D que dibuja la app.
+
+#### Piezas de regalo de los negocios
+
+Ademas de las piezas por nivel hay 24 mascotas de regalo (`IslandElementSeeder::REGALOS`, con `es_regalo`). No dependen del nivel: las reparten los negocios (`App\Services\GiftPieceService`).
+
+- **Quien elige:** el negocio, en "Mi negocio" del panel (o el administrador general por el).
+- **Se elige una sola vez:** la eleccion es definitiva. Una vez guardada nadie la puede cambiar, tampoco el administrador general. El panel lo avisa antes de elegir, en el dialogo de confirmacion y despues.
+- **Una mascota, un negocio:** solo se pueden elegir las que no regala otro negocio y las que ningun cliente recibio ya de otro negocio. El indice unico de `negocios.elemento_regalo_id` lo garantiza aunque dos negocios guarden a la vez.
+- **Cuando se gana:** con la primera compra en ese negocio, es decir, la primera vez que el cliente canjea ahi un QR. Queda en su inventario de la isla y recibe un aviso (`PIEZA_REGALO`). Es un regalo por negocio: las siguientes compras no dan otro.
+- **Clientes de antes:** cuando el negocio elige su pieza, la reciben en ese momento (con aviso) todos los clientes que ya habian ganado puntos ahi y aun no tenian un regalo suyo.
+- Una pieza entregada no se le quita al cliente.
+- **Negocio suspendido:** si aun no tenia pieza no puede elegirla, y nadie nuevo gana la suya; quien ya la tiene la conserva. Al reactivarlo vuelve a regalarla.
+- **Negocio dado de baja:** deja de regalar. Quien ya tiene su pieza la conserva y esa mascota sigue apartada; si nadie la habia recibido, queda libre para otro negocio.
+- **Si la entrega falla:** los puntos del QR no se pierden. La entrega va despues de guardar los puntos y se reintenta sola en la siguiente compra del cliente en ese negocio.
+- Si un cliente elimina su cuenta se borra su isla, incluidos los regalos; si vuelve a registrarse y compra, recibe el regalo como cualquier cliente nuevo.
 
 ## Frontend usuario
 
@@ -405,7 +427,7 @@ Rutas funcionales iniciales:
 - /notifications (avisos de sus canjes; la campana esta en el encabezado del inicio)
 - /history
 - /businesses
-- /businesses/:id (perfil del negocio: portada, foto de perfil y enlaces)
+- /businesses/:id (perfil del negocio: portada, foto de perfil, la mascota que regala para la isla y enlaces)
 - /profile
 - /terms y /privacy (Terminos y Condiciones y Aviso de Privacidad; publicas, se leen sin iniciar sesion)
 
@@ -429,7 +451,7 @@ La ruta /battle-pass muestra el nivel actual y su insignia, lo que hay por recla
 
 Al canjear un QR, si el cliente sube de nivel se le avisa y se le lleva al pase. El inicio avisa cuando hay bonos sin reclamar, el perfil muestra la insignia junto al nivel y el historial distingue los «Bonos de nivel». La devolucion de un canje cancelado aparece como «Devolución de puntos», con su motivo si lo tiene (por ejemplo, que el negocio se suspendio).
 
-El cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela. Con la app abierta sube el numero de la campana del inicio, aparece un aviso emergente y suena el timbre (con vibracion en Android); el sonido se puede apagar en /notifications. Tocar un aviso, en la lista o en el emergente, lo marca como leido y lleva a /redemptions, donde un canje cancelado muestra su motivo. Con la app cerrada no llega nada: los avisos push quedan para despues del despliegue.
+El cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela. Con la app abierta sube el numero de la campana del inicio, aparece un aviso emergente y suena el timbre (con vibracion en Android); el sonido se puede apagar en /notifications. Tocar un aviso, en la lista o en el emergente, lo marca como leido y lleva a /redemptions, donde un canje cancelado muestra su motivo. Tambien le avisa cuando un negocio le regala una pieza para su isla; ese aviso lleva a /island. Con la app cerrada no llega nada: los avisos push quedan para despues del despliegue.
 
 ### Isla 3D
 
@@ -439,7 +461,10 @@ El inicio y /island dibujan la isla de cada cliente en 3D con three.js: bloques 
 - Se toca una pieza para girarla, moverla o guardarla en el inventario.
 - Se arrastra para ver la isla desde otro lado y se pellizca (o rueda del mouse) para acercarla.
 - Cada cambio se guarda solo, en el momento; si el servidor lo rechaza, la pieza vuelve a donde estaba y se explica por que.
-- El catalogo muestra las 59 piezas con su imagen, filtradas por categoria, para desbloquear las que ya alcanzo el nivel.
+- El catalogo muestra las 59 piezas por nivel con su imagen, filtradas por categoria, para desbloquear las que ya alcanzo el nivel.
+- La pestaña "Regalos" del catalogo (aparece cuando hay alguno) junta las mascotas que regalan los negocios: las que el cliente ya tiene dicen de que negocio son, y las que aun puede ganar dicen en cual comprar, con un boton "Ver negocio".
+
+Las mascotas de regalo se ven tambien fuera de la isla: al canjear un QR, si esa compra le dio una, la pantalla de puntos agregados la muestra con el boton "Ponerla en mi isla"; y el perfil de cada negocio (/businesses/:id) muestra la que regala y si el cliente ya la tiene.
 
 Detalles:
 
@@ -448,6 +473,8 @@ Detalles:
 - En un equipo sin WebGL 2 (o si el 3D falla) se muestra la imagen de la isla de siempre (`IslaNv1`), que tambien sigue en el arranque y en "Acerca de".
 - Los modelos son del paquete "Cube World Kit" de Quaternius, con licencia CC0 (https://quaternius.com/packs/cubeworldkit.html). Estan en `apps/user-app/public/island/modelos` (.glb) y sus imagenes en `public/island/miniaturas`. Una pieza nueva necesita su modelo, su entrada en `apps/user-app/src/island/piezas.ts` (tamaño y animaciones) y su fila en `IslandElementSeeder`.
 - `design/island/convertir_modelos.py` vuelve a generar los .glb a partir del paquete descargado: los pasa a binario, deja solo la animacion de reposo y corrige colores que el paquete trae mal (materiales que se veian negros y el sombrero del hongo).
+- Las 24 mascotas de regalo (`Pet_*.glb`) son del paquete "Cube Pets" de Kenney, tambien con licencia CC0 (https://www.kenney.nl). `python design/island/convertir_modelos.py --mascotas "ruta/al/paquete"` las vuelve a generar: deja solo la animacion de reposo y mete la textura dentro de cada archivo. Todas van a la misma escala (`MASCOTA_DE_REGALO` en `piezas.ts`). Los creditos de los dos paquetes estan en `apps/user-app/public/island/modelos/LICENCIA.txt`.
+- Las miniaturas de las mascotas de regalo estan tambien en `apps/admin-app/public/island/miniaturas`, porque el panel las muestra en "Mi negocio". Si se cambia una, hay que copiarla en las dos carpetas.
 - La app instalada guarda los modelos y las miniaturas la primera vez que se usan, para que la isla cargue sin conexion.
 - Se midio con una pagina de prueba en tres telefonos Android (gama alta, media y uno economico de 4 GB): la isla de nivel 150 con 112 piezas se movio a 60 cuadros por segundo o mas en los tres. Falta medir un iPhone.
 
@@ -459,7 +486,7 @@ Rutas funcionales iniciales:
 
 - /login
 - /dashboard
-- /business ("Mi negocio": portada, foto de perfil, descripcion, direccion, telefono y enlaces; el administrador general elige el negocio)
+- /business ("Mi negocio": portada, foto de perfil, descripcion, direccion, telefono, enlaces y la pieza de regalo; el administrador general elige el negocio)
 - /qr (generar QR de una compra y listado de codigos)
 - /points
 - /rewards
@@ -478,6 +505,8 @@ Incluye proteccion de rutas por sesion y rol administrativo, mas consulta del hi
 Las pantallas con sesion se descargan al abrirlas, como en la app del cliente (`apps/admin-app/src/App.tsx`): el archivo inicial solo lleva /login, /terms, /privacy y lo comun. Mientras llega una pantalla se ve "Cargando...". El service worker guarda todas al instalar, asi que el panel sigue abriendo sin conexion.
 
 En /points ("Movimientos de puntos") el negocio ve sus movimientos y el administrador general elige entre "Toda la plataforma" y un negocio. Cada movimiento muestra el nombre del cliente, el tipo en español (puntos ganados, canje, devolucion, ajuste, bono de nivel), su motivo si lo tiene, los puntos y la fecha. En el telefono se ve como una lista de tarjetas y en pantallas anchas como tabla.
+
+En /business, la seccion "Pieza de regalo" tiene dos estados. Mientras el negocio no elige, muestra las mascotas que siguen libres, con su imagen, y un aviso de que la pieza se escoge una sola vez; al guardar, un dialogo repite que la eleccion es definitiva y dice cuantos clientes que ya compraron la reciben en ese momento (el boton para confirmar es "Sí, es definitiva"). Cuando ya eligio, solo muestra la mascota, cuantos clientes la recibieron y el texto "La pieza de regalo es definitiva: ya no se puede cambiar."; no hay lista ni boton. Con el negocio suspendido no se puede elegir. Las reglas estan en "Piezas de regalo de los negocios".
 
 El modulo QR de admin genera y visualiza imagen QR real (SVG) para cada codigo.
 
@@ -808,6 +837,7 @@ Cobertura actual minima:
 - Piezas solo en casillas libres dentro de la isla, con giro en cuartos de vuelta; mover y girar en su propia casilla
 - Quitar una pieza de la isla sin perderla, sin tocar las piezas de otros clientes
 - El catalogo de la isla cubre los 150 niveles, se puede volver a cargar sin duplicar y conserva lo que ya se desbloqueo
+- Piezas de regalo de los negocios (`tests/Feature/Island/GiftPieceTest.php`): el catalogo carga las 24 mascotas sin tocar las piezas por nivel; el negocio ve las que puede elegir y elige una; cada pieza es de un solo negocio; solo se eligen piezas de regalo y solo para el negocio propio; un cliente no entra a esa configuracion; el cliente la recibe con su primera compra, con aviso, y la puede poner en su isla; sin pieza elegida no hay regalo; al elegirla la reciben los clientes que ya habian comprado (no las cuentas eliminadas ni quien solo tuvo un ajuste); una vez elegida no se puede cambiar (ni por otra ni por la misma, ni el administrador general, ni estando suspendido) y ya no se ofrecen opciones; el catalogo del cliente muestra las que tiene y las que puede ganar, y no deja desbloquearlas a mano; un negocio suspendido no regala ni elige; uno dado de baja libera su pieza solo si nadie la recibio; el administrador general elige por cualquier negocio; el perfil del negocio le dice al cliente que pieza regala
 - El registro guarda la version de los terminos aceptada y la fecha, y no crea la cuenta sin la aceptacion
 - Aceptacion de los terminos por cuentas existentes y del panel; repetirla conserva la primera fecha y una version nueva agrega otra fila
 - Al borrar una cuenta (por ejemplo, al dar de baja un negocio) se borran sus aceptaciones
@@ -832,6 +862,6 @@ Cobertura actual minima:
 ## Pendiente para la siguiente fase
 
 - Mejoras UX en rewards/redemptions y panel admin.
-- Isla: piezas que den los negocios donde el cliente gana puntos, y medir la isla 3D en un iPhone.
+- Isla: medir la isla 3D en un iPhone.
 - Legal: revision de los Terminos y el Aviso de Privacidad por un abogado antes del lanzamiento.
 - Seguridad: lo que falta esta en "Seguridad" > "Pendiente".

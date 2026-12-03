@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Business extends Model
@@ -32,6 +33,8 @@ class Business extends Model
         'logo',
         'portada',
         'enlaces',
+        // Pieza de la isla que regala a sus clientes (ver GiftPieceService).
+        'elemento_regalo_id',
         'estado',
         'fecha_baja',
         'motivo_baja',
@@ -69,6 +72,11 @@ class Business extends Model
     public function products(): HasMany
     {
         return $this->hasMany(Product::class, 'negocio_id');
+    }
+
+    public function giftPiece(): BelongsTo
+    {
+        return $this->belongsTo(IslandElement::class, 'elemento_regalo_id');
     }
 
     public function scopeActive(Builder $query): Builder

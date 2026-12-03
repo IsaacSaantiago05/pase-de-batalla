@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Business;
 use App\Models\IslandConfiguration;
 use App\Models\IslandElement;
 use App\Models\User;
@@ -18,28 +19,57 @@ class IslandService
     {
     }
 
+    /**
+     * Piezas del catalogo con su estado para el cliente. Primero las que se ganan por nivel y al final las de
+     * regalo: las que ya tiene (con el negocio que se la dio) y las que aun puede ganar comprando en un negocio
+     * activo. Una pieza de regalo que nadie regala, o de un negocio que ya le dio otra, no se muestra.
+     */
     public function getCatalog(User $user): array
     {
         $userLevel = $this->battlePassService->currentLevel($user);
 
         $elements = IslandElement::query()
             ->where('estado', true)
+            ->orderBy('es_regalo')
             ->orderBy('nivel_requerido')
             ->orderBy('id')
             ->get();
 
-        $unlockedIds = UserIslandElement::query()
+        // elemento_id => negocio que la regalo (null en las que se ganan por nivel).
+        $unlocked = UserIslandElement::query()
             ->where('usuario_id', $user->id)
-            ->pluck('elemento_id')
-            ->all();
+            ->pluck('negocio_id', 'elemento_id');
 
-        return $elements->map(function (IslandElement $element) use ($userLevel, $unlockedIds): array {
-            $status = 'BLOQUEADO';
+        // Negocios activos que regalan una pieza, por pieza.
+        $givers = Business::query()
+            ->whereNotNull('elemento_regalo_id')
+            ->where('estado', true)
+            ->get(['id', 'nombre', 'elemento_regalo_id'])
+            ->keyBy('elemento_regalo_id');
 
-            if (in_array($element->id, $unlockedIds, true)) {
+        $giftedBy = $unlocked->filter()->unique()->values();
+        $origins = Business::query()->whereIn('id', $giftedBy)->pluck('nombre', 'id');
+
+        return $elements->map(function (IslandElement $element) use ($userLevel, $unlocked, $givers, $giftedBy, $origins): ?array {
+            $owned = $unlocked->has($element->id);
+            $business = null;
+
+            if (! $element->es_regalo) {
+                $status = $owned ? 'DESBLOQUEADO' : ($userLevel >= (int) $element->nivel_requerido ? 'DISPONIBLE' : 'BLOQUEADO');
+            } elseif ($owned) {
                 $status = 'DESBLOQUEADO';
-            } elseif ($userLevel >= (int) $element->nivel_requerido) {
-                $status = 'DISPONIBLE';
+                $originId = $unlocked->get($element->id);
+                $business = $originId !== null ? ['id' => (int) $originId, 'nombre' => $origins->get($originId)] : null;
+            } else {
+                $giver = $givers->get($element->id);
+
+                // Nadie la regala, o ese negocio ya le dio su regalo (una pieza anterior): no la puede ganar.
+                if ($giver === null || $giftedBy->contains($giver->id)) {
+                    return null;
+                }
+
+                $status = 'BLOQUEADO';
+                $business = ['id' => $giver->id, 'nombre' => $giver->nombre];
             }
 
             return [
@@ -48,10 +78,15 @@ class IslandService
                 'categoria' => $element->categoria,
                 'descripcion' => $element->descripcion,
                 'recurso' => $element->recurso,
-                'nivel_requerido' => $element->nivel_requerido,
+                // Las piezas de regalo no se ganan por nivel.
+                'nivel_requerido' => $element->es_regalo ? null : $element->nivel_requerido,
                 'estado_usuario' => $status,
+                'es_regalo' => (bool) $element->es_regalo,
+                // En las de regalo: el negocio que se la dio, o el que la regala si aun no la tiene.
+                'negocio_id' => $business['id'] ?? null,
+                'negocio_nombre' => $business['nombre'] ?? null,
             ];
-        })->values()->all();
+        })->filter()->values()->all();
     }
 
     public function getLayout(User $user): array
@@ -108,6 +143,10 @@ class IslandService
 
             if ($element === null || ! $element->estado) {
                 throw new ModelNotFoundException('El elemento de isla no existe o está inactivo.');
+            }
+
+            if ($element->es_regalo) {
+                throw new RuntimeException('Esta pieza es un regalo: se gana comprando en el negocio que la regala.');
             }
 
             $userLevel = $this->battlePassService->currentLevel($lockedUser);

@@ -116,6 +116,9 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
         Route::post('/{business}/logo', [BusinessProfileController::class, 'updateLogo']);
         Route::delete('/{business}/logo', [BusinessProfileController::class, 'deleteLogo']);
         Route::put('/{business}/links', [BusinessProfileController::class, 'updateLinks']);
+        // Pieza de la isla que el negocio regala a sus clientes.
+        Route::get('/{business}/gift-piece', [BusinessProfileController::class, 'giftPiece']);
+        Route::put('/{business}/gift-piece', [BusinessProfileController::class, 'updateGiftPiece']);
     });
 
     Route::prefix('points')->middleware('role:CLIENTE,ADMINISTRADOR_NEGOCIO,ADMINISTRADOR_GENERAL')->group(function (): void {

@@ -18,11 +18,14 @@ class IslandElement extends Model
         'descripcion',
         'recurso',
         'nivel_requerido',
+        'es_regalo',
         'estado',
     ];
 
     protected $casts = [
         'estado' => 'boolean',
+        // Pieza que regala un negocio (no se desbloquea por nivel).
+        'es_regalo' => 'boolean',
     ];
 
     public function userElements(): HasMany

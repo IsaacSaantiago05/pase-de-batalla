@@ -3,7 +3,7 @@
 // public/island/modelos (modelos "Cube World Kit" de Quaternius, CC0; ver design/island/convertir_modelos.py).
 //
 // Las medidas estan en unidades de la escena: una casilla (un bloque de pasto) mide 2 x 2. Cada modelo se escala
-// para no pasar de `ancho` (lo mas largo en el suelo) ni de `alto`.
+// para no pasar de `ancho` (lo mas largo en el suelo) ni de `alto`, o lleva una `escala` fija.
 
 export const TAM_CASILLA = 2
 
@@ -11,11 +11,45 @@ export type DefinicionPieza = {
   modelo?: string
   ancho?: number
   alto?: number
+  // Escala fija, en vez de ajustar el modelo a un ancho o un alto.
+  escala?: number
   // Cuanto se entierra en el pasto (espadas clavadas).
   hundir?: number
   // Animacion de reposo de mascotas y personajes (sin ella quedan con los brazos en cruz).
   reposo?: string
 }
+
+// Mascotas que regalan los negocios: modelos "Cube Pets" de Kenney (CC0), convertidos con
+// design/island/convertir_modelos.py --mascotas. Todas son un cubo del mismo tamaño con orejas, cola o alas
+// distintas: van a la misma escala para que el cuerpo de todas mida lo mismo (la mitad de una casilla).
+const MASCOTA_DE_REGALO: DefinicionPieza = { escala: 0.8, reposo: 'idle' }
+
+const MASCOTAS_DE_REGALO = [
+  'Pet_Beaver',
+  'Pet_Bee',
+  'Pet_Bunny',
+  'Pet_Cat',
+  'Pet_Caterpillar',
+  'Pet_Chick',
+  'Pet_Cow',
+  'Pet_Crab',
+  'Pet_Deer',
+  'Pet_Dog',
+  'Pet_Elephant',
+  'Pet_Fish',
+  'Pet_Fox',
+  'Pet_Giraffe',
+  'Pet_Hog',
+  'Pet_Koala',
+  'Pet_Lion',
+  'Pet_Monkey',
+  'Pet_Panda',
+  'Pet_Parrot',
+  'Pet_Penguin',
+  'Pet_Pig',
+  'Pet_Polar',
+  'Pet_Tiger',
+]
 
 export const PIEZAS: Record<string, DefinicionPieza> = {
   // Estructuras ("casa" se arma con bloques en modelos.ts).
@@ -86,6 +120,9 @@ export const PIEZAS: Record<string, DefinicionPieza> = {
   Wizard: { alto: 2.5, reposo: 'Idle' },
   Yeti: { alto: 2.4, reposo: 'Idle' },
   Giant: { alto: 2.9, reposo: 'Idle' },
+
+  // Mascotas que regalan los negocios (IslandElementSeeder::REGALOS).
+  ...Object.fromEntries(MASCOTAS_DE_REGALO.map((recurso) => [recurso, MASCOTA_DE_REGALO])),
 }
 
 export const tieneModelo = (recurso: string | null | undefined): recurso is string => !!recurso && recurso in PIEZAS

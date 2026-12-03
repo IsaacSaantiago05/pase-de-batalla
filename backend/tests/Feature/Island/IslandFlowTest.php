@@ -227,7 +227,7 @@ class IslandFlowTest extends TestCase
         $this->seed(IslandElementSeeder::class);
 
         // Una fila por pieza aunque se corra dos veces, y el arbol original es el mismo (con su modelo).
-        $this->assertSame(count(IslandElementSeeder::PIEZAS), IslandElement::query()->count());
+        $this->assertSame(count(IslandElementSeeder::PIEZAS) + count(IslandElementSeeder::REGALOS), IslandElement::query()->count());
         $this->assertSame('Árbol', $tree->fresh()->nombre);
         $this->assertSame('Tree_1', $tree->fresh()->recurso);
         $this->assertDatabaseHas('usuario_elementos', ['usuario_id' => $client->id, 'elemento_id' => $tree->id]);
@@ -236,17 +236,18 @@ class IslandFlowTest extends TestCase
         $this->assertSame($resources, array_values(array_unique($resources)));
         $this->assertSame(5, IslandElement::query()->distinct()->count('categoria'));
 
-        // Hay piezas nuevas en cada tramo del pase y cada insignia trae una.
+        // Hay piezas nuevas en cada tramo del pase y cada insignia trae una (las de regalo no van por nivel).
+        $byLevel = fn () => IslandElement::query()->where('es_regalo', false);
         foreach ([[1, 9], [10, 49], [50, 99], [100, 149]] as [$from, $to]) {
-            $this->assertGreaterThanOrEqual(5, IslandElement::query()->whereBetween('nivel_requerido', [$from, $to])->count());
+            $this->assertGreaterThanOrEqual(5, $byLevel()->whereBetween('nivel_requerido', [$from, $to])->count());
         }
         foreach ([10, 50, 100, 150] as $badgeLevel) {
-            $this->assertTrue(IslandElement::query()->where('nivel_requerido', $badgeLevel)->exists());
+            $this->assertTrue($byLevel()->where('nivel_requerido', $badgeLevel)->exists());
         }
 
         // Siempre caben todas las piezas desbloqueadas en la isla de ese nivel.
         foreach ([9, 49, 99, 149, 150] as $level) {
-            $this->assertLessThan(IslandGrid::cellCount($level), IslandElement::query()->where('nivel_requerido', '<=', $level)->count());
+            $this->assertLessThan(IslandGrid::cellCount($level), $byLevel()->where('nivel_requerido', '<=', $level)->count());
         }
     }
 

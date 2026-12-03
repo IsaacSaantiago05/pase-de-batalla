@@ -5,19 +5,21 @@ import { ChipButton, Icon, LoadingState, Notice, ScreenHeader, SectionTitle } fr
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, apiPost, listData } from '../lib/api'
-import { BellIcon, isSoundEnabled, markNotificationRead, notificationTone, playChime, setSoundEnabled, timeAgo, useNotifications } from '../lib/notifications'
+import { BellIcon, isSoundEnabled, markNotificationRead, notificationPath, notificationTone, playChime, setSoundEnabled, timeAgo, useNotifications } from '../lib/notifications'
 import type { NotificationItem } from '../lib/notifications'
 
 type ListPayload = { data: NotificationItem[] }
 
-// Icono de cada aviso de canje; cualquier otro tipo usa la campana.
+// Icono de cada tipo de aviso; cualquier otro usa la campana.
 const TYPE_ICON: Record<string, IconName> = {
   CANJE_CONFIRMADO: 'check',
   CANJE_ENTREGADO: 'reward',
   CANJE_CANCELADO: 'close',
+  PIEZA_REGALO: 'island',
 }
 
-// Avisos del cliente: su canje fue confirmado, entregado o cancelado. Los mas recientes primero.
+// Avisos del cliente: su canje fue confirmado, entregado o cancelado, o un negocio le regalo una pieza para su isla.
+// Los mas recientes primero.
 export function NotificationsPage() {
   const navigate = useNavigate()
   const goBack = useGoBack()
@@ -35,11 +37,11 @@ export function NotificationsPage() {
 
   const unread = rows?.filter((row) => !row.leida).length ?? 0
 
-  // Abrir un aviso lo marca como leido y lleva a "Mis canjes", donde esta el canje.
+  // Abrir un aviso lo marca como leido y lleva a donde esta lo que anuncia: "Mis canjes" o "Mi isla".
   async function open(row: NotificationItem) {
     await markNotificationRead(row)
     refresh()
-    navigate('/redemptions')
+    navigate(notificationPath(row))
   }
 
   async function markAllRead() {
@@ -124,7 +126,7 @@ export function NotificationsPage() {
                   <BellIcon size={36} />
                 </span>
                 <p className="font-display font-bold">Sin notificaciones</p>
-                <p className="mt-1 text-xs">Aquí verás cuando un negocio confirme, entregue o cancele uno de tus canjes.</p>
+                <p className="mt-1 text-xs">Aquí verás cuando un negocio confirme, entregue o cancele uno de tus canjes, o te regale una pieza para tu isla.</p>
               </div>
             )}
 

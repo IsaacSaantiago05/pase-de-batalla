@@ -6,8 +6,9 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Catalogo de piezas de la isla 3D. `recurso` es el modelo que dibuja la app del cliente: el nombre del archivo
- * en apps/user-app/public/island/modelos (sin .glb), o "casa", que la app arma con bloques.
+ * Catalogo de piezas de la isla 3D: las que se ganan por nivel (PIEZAS) y las mascotas que regalan los negocios
+ * (REGALOS). `recurso` es el modelo que dibuja la app del cliente: el nombre del archivo en
+ * apps/user-app/public/island/modelos (sin .glb), o "casa", que la app arma con bloques.
  *
  * Se puede correr las veces que haga falta: actualiza las piezas que ya existen (por recurso, o por nombre en
  * las tres piezas originales) y agrega las nuevas, sin tocar lo que cada cliente ya desbloqueo o coloco.
@@ -81,6 +82,39 @@ class IslandElementSeeder extends Seeder
         [150, 'Bloque de diamante', 'TERRENO', 'Block_Diamond', 'Llega con la insignia de diamante.'],
     ];
 
+    /**
+     * Mascotas que regalan los negocios (modelos "Cube Pets" de Kenney): [nombre, recurso, descripcion]. No se ganan
+     * por nivel: cada negocio elige una en "Mi negocio" y sus clientes la reciben al ganar puntos ahi por primera vez.
+     *
+     * @var list<array{0: string, 1: string, 2: string}>
+     */
+    public const REGALOS = [
+        ['Castor', 'Pet_Beaver', 'Un castor de dientes grandes.'],
+        ['Abeja', 'Pet_Bee', 'Una abeja que no pica.'],
+        ['Conejo', 'Pet_Bunny', 'Un conejo de orejas largas.'],
+        ['Gatito', 'Pet_Cat', 'Un gatito de ojos grandes.'],
+        ['Oruga', 'Pet_Caterpillar', 'Una oruga verde.'],
+        ['Pollita', 'Pet_Chick', 'Una pollita amarilla.'],
+        ['Vaca', 'Pet_Cow', 'Una vaca con manchas.'],
+        ['Cangrejo', 'Pet_Crab', 'Un cangrejo rojo.'],
+        ['Venado', 'Pet_Deer', 'Un venado con astas.'],
+        ['Perrito', 'Pet_Dog', 'Un perrito café.'],
+        ['Elefante', 'Pet_Elephant', 'Un elefante de trompa corta.'],
+        ['Pez', 'Pet_Fish', 'Un pez naranja.'],
+        ['Zorro', 'Pet_Fox', 'Un zorro de cola larga.'],
+        ['Jirafa', 'Pet_Giraffe', 'Una jirafa chaparrita.'],
+        ['Jabalí', 'Pet_Hog', 'Un jabalí con colmillos.'],
+        ['Koala', 'Pet_Koala', 'Un koala gris.'],
+        ['León', 'Pet_Lion', 'Un león de melena grande.'],
+        ['Mono', 'Pet_Monkey', 'Un mono travieso.'],
+        ['Panda', 'Pet_Panda', 'Un panda blanco y negro.'],
+        ['Perico', 'Pet_Parrot', 'Un perico rojo.'],
+        ['Pingüino', 'Pet_Penguin', 'Un pingüino de traje.'],
+        ['Cerdito', 'Pet_Pig', 'Un cerdito rosa.'],
+        ['Oso polar', 'Pet_Polar', 'Un oso polar blanco.'],
+        ['Tigre', 'Pet_Tiger', 'Un tigre rayado.'],
+    ];
+
     /** Nombres que tenian las tres piezas originales, antes de tener modelo. */
     private const NOMBRES_ANTERIORES = [
         'casa' => ['Casa'],
@@ -90,13 +124,20 @@ class IslandElementSeeder extends Seeder
 
     public function run(): void
     {
-        foreach (self::PIEZAS as [$nivel, $nombre, $categoria, $recurso, $descripcion]) {
+        $piezas = [
+            ...array_map(fn (array $pieza): array => [...$pieza, false], self::PIEZAS),
+            // Las de regalo no usan el nivel; todas son mascotas.
+            ...array_map(fn (array $regalo): array => [1, $regalo[0], 'MASCOTA', $regalo[1], $regalo[2], true], self::REGALOS),
+        ];
+
+        foreach ($piezas as [$nivel, $nombre, $categoria, $recurso, $descripcion, $esRegalo]) {
             $datos = [
                 'nombre' => $nombre,
                 'categoria' => $categoria,
                 'descripcion' => $descripcion,
                 'recurso' => $recurso,
                 'nivel_requerido' => $nivel,
+                'es_regalo' => $esRegalo,
                 'estado' => true,
                 'updated_at' => now(),
             ];

@@ -42,7 +42,7 @@ function ajustar(objeto: THREE.Object3D, definicion: DefinicionPieza): number {
     definicion.alto ? definicion.alto / Math.max(tam.y, 0.01) : Infinity,
   ]
   const menor = Math.min(...escalas)
-  const escala = Number.isFinite(menor) ? menor : 1
+  const escala = definicion.escala ?? (Number.isFinite(menor) ? menor : 1)
   objeto.scale.multiplyScalar(escala)
 
   const ajustada = new THREE.Box3().setFromObject(objeto)

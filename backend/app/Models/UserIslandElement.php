@@ -15,6 +15,8 @@ class UserIslandElement extends Model
     protected $fillable = [
         'usuario_id',
         'elemento_id',
+        // Negocio que regalo la pieza; null en las que se ganan por nivel.
+        'negocio_id',
         'fecha_desbloqueo',
     ];
 
@@ -30,5 +32,10 @@ class UserIslandElement extends Model
     public function element(): BelongsTo
     {
         return $this->belongsTo(IslandElement::class, 'elemento_id');
+    }
+
+    public function business(): BelongsTo
+    {
+        return $this->belongsTo(Business::class, 'negocio_id');
     }
 }
