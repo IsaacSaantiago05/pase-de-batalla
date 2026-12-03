@@ -41,9 +41,11 @@ return new class extends Migration
             $table->dropConstrainedForeignId('negocio_id');
         });
 
+        // Primero la llave foranea y despues el indice unico: en MySQL la llave usa ese indice y no deja borrarlo antes.
         Schema::table('negocios', function (Blueprint $table) {
+            $table->dropForeign(['elemento_regalo_id']);
             $table->dropUnique(['elemento_regalo_id']);
-            $table->dropConstrainedForeignId('elemento_regalo_id');
+            $table->dropColumn('elemento_regalo_id');
         });
 
         DB::table('elementos_isla')->whereIn('id', $gifts)->delete();

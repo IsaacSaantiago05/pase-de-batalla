@@ -801,6 +801,11 @@ cd backend
 php artisan test
 ```
 
+Sin MySQL a la mano tambien corren en SQLite en memoria: `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan test`. Antes de publicar conviene correrlas en MySQL, que es lo que usa produccion: el 2026-12-03 pasaron las 352 en MySQL 8.4.9 (modo estricto), y en una base vacia las migraciones y los dos seeders (`BattlePassTierSeeder` e `IslandElementSeeder`) suben, bajan por completo con `migrate:reset` y vuelven a subir. Dos diferencias con SQLite que hay que cuidar:
+
+- En MySQL un indice que sirve a una llave foranea no se puede borrar mientras la llave exista: en un `down()` primero va `dropForeign` y despues `dropUnique`/`dropIndex`. Ademas, si se crea un indice compuesto que empieza con la columna de una llave foranea, MySQL descarta el indice propio de la llave y usa el compuesto, asi que al quitarlo hay que dejarle otro indice antes.
+- MySQL guarda las columnas JSON con las claves reordenadas (por ejemplo `url` antes que `nombre` en `negocios.enlaces`) y compara texto sin distinguir mayusculas ni acentos ("José" y "jose" son iguales al buscar o al comprobar un correo repetido).
+
 Cobertura actual minima:
 
 - Registro correcto
