@@ -25,10 +25,7 @@ class RewardController extends Controller
         $query = Reward::query()->with('business')->orderByDesc('id');
 
         if ($actor->hasRole('CLIENTE')) {
-            // El cliente no ve las recompensas de un negocio suspendido o dado de baja.
-            $query->where('estado', true)
-                ->where('cantidad_disponible', '>', 0)
-                ->whereHas('business', fn ($business) => $business->where('estado', true));
+            $this->visibleToClients($query);
             if ($request->filled('negocio_id')) {
                 $query->where('negocio_id', $request->integer('negocio_id'));
             }
@@ -38,7 +35,43 @@ class RewardController extends Controller
             $query->where('negocio_id', $request->integer('negocio_id'));
         }
 
-        return $this->success('Recompensas obtenidas correctamente.', RewardResource::collection($query->paginate(20)));
+        // ?per_page entre 1 y 100 (20 si no se indica) y ?page para "Ver mas".
+        $perPage = min(max($request->integer('per_page', 20), 1), 100);
+
+        return $this->success('Recompensas obtenidas correctamente.', RewardResource::collection($query->paginate($perPage)));
+    }
+
+    /**
+     * Una recompensa por id, para abrirla por enlace sin depender de la pagina de la lista en que aparece. El
+     * cliente solo ve las que puede canjear; el administrador de negocio, solo las de su negocio.
+     */
+    public function show(Request $request, int $reward): JsonResponse
+    {
+        $actor = $request->user();
+        $query = Reward::query()->with('business')->whereKey($reward);
+
+        if ($actor->hasRole('CLIENTE')) {
+            $this->visibleToClients($query);
+        }
+
+        $found = $query->first();
+        if ($found === null) {
+            return $this->error('La recompensa no existe o ya no está disponible.', null, 404);
+        }
+
+        if ($actor->hasRole('ADMINISTRADOR_NEGOCIO') && $actor->negocio_id !== $found->negocio_id) {
+            return $this->error('No puedes consultar recompensas de otro negocio.', null, 403);
+        }
+
+        return $this->success('Recompensa obtenida correctamente.', new RewardResource($found));
+    }
+
+    // Lo que el cliente puede ver: activas, con existencias y de un negocio que no este suspendido ni dado de baja.
+    private function visibleToClients($query): void
+    {
+        $query->where('estado', true)
+            ->where('cantidad_disponible', '>', 0)
+            ->whereHas('business', fn ($business) => $business->where('estado', true));
     }
 
     public function store(StoreRewardRequest $request): JsonResponse

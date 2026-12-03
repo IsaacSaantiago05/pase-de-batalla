@@ -33,18 +33,44 @@ class RedemptionController extends Controller
             ->with(['reward.business:id,nombre'])
             ->where('usuario_id', $request->user()->id)
             ->orderByDesc('id')
-            ->paginate(20);
+            ->paginate($this->perPage($request));
 
         return $this->success('Historial de canjes obtenido correctamente.', RedemptionResource::collection($rows));
     }
 
+    /**
+     * Canjes del negocio. ?vista=por_atender trae los que faltan por entregar (pendientes y confirmados), del mas
+     * viejo al mas nuevo, para que ninguno se quede olvidado; ?vista=historial, los entregados y cancelados, del
+     * mas nuevo al mas viejo. Sin vista, todos del mas nuevo al mas viejo. Se pagina con ?per_page y ?page, o con
+     * ?despues_de / ?antes_de (id del ultimo que ya se tiene).
+     */
     public function businessHistory(Request $request): JsonResponse
     {
         $actor = $request->user();
+        $view = (string) $request->query('vista', '');
 
-        $query = Redemption::query()
-            ->with(['reward.business:id,nombre', 'user'])
-            ->orderByDesc('id');
+        if (! in_array($view, ['', 'por_atender', 'historial'], true)) {
+            return $this->error('La vista indicada no es válida. Usa por_atender o historial.', null, 422);
+        }
+
+        $query = Redemption::query()->with(['reward.business:id,nombre', 'user']);
+
+        if ($view === 'por_atender') {
+            $query->whereIn('estado', RedemptionService::UNDELIVERED)->orderBy('id');
+        } elseif ($view === 'historial') {
+            $query->whereNotIn('estado', RedemptionService::UNDELIVERED)->orderByDesc('id');
+        } else {
+            $query->orderByDesc('id');
+        }
+
+        // "Ver mas" pide lo que sigue despues del ultimo que ya tiene en pantalla, en lugar de un numero de
+        // pagina: asi no se salta ninguno cuando los ya mostrados cambian de pestaña al confirmarlos o cancelarlos.
+        if ($request->filled('despues_de')) {
+            $query->where('id', '>', $request->integer('despues_de'));
+        }
+        if ($request->filled('antes_de')) {
+            $query->where('id', '<', $request->integer('antes_de'));
+        }
 
         if ($actor->hasRole('ADMINISTRADOR_NEGOCIO')) {
             $query->whereHas('reward', fn ($subQuery) => $subQuery->where('negocio_id', $actor->negocio_id));
@@ -53,7 +79,13 @@ class RedemptionController extends Controller
             $query->whereHas('reward', fn ($subQuery) => $subQuery->where('negocio_id', $businessId));
         }
 
-        return $this->success('Canjes del negocio obtenidos correctamente.', RedemptionResource::collection($query->paginate(20)));
+        return $this->success('Canjes del negocio obtenidos correctamente.', RedemptionResource::collection($query->paginate($this->perPage($request))));
+    }
+
+    // Tamaño de pagina pedido (?per_page), entre 1 y 100; 20 si no se indica.
+    private function perPage(Request $request): int
+    {
+        return min(max($request->integer('per_page', 20), 1), 100);
     }
 
     public function store(StoreRedemptionRequest $request): JsonResponse

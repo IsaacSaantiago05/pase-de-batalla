@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Dialog } from '@shared/Dialog'
-import { Button, ChipButton, EmptyState, InputField, Notice, StatusChip, formatDate, formatPoints } from '@shared/ui'
+import { Button, ChipButton, EmptyState, FilterTabs, InputField, LoadingState, Notice, StatusChip, formatDate, formatPoints } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { apiGet, apiPatch, listData } from '../lib/api'
 
@@ -16,8 +16,24 @@ type Redemption = {
   fecha: string
 }
 
-type RedemptionListPayload = {
-  data: Redemption[]
+type View = 'por_atender' | 'historial'
+
+// "Por atender": pendientes y confirmados, del mas viejo al mas nuevo, para que ninguno se quede olvidado.
+// "Historial": entregados y cancelados, del mas nuevo al mas viejo.
+const VIEWS: { key: View; label: string; emptyTitle: string; emptyText?: string }[] = [
+  { key: 'por_atender', label: 'Por atender', emptyTitle: 'Nada por atender', emptyText: 'Los canjes nuevos de tus clientes aparecerán aquí.' },
+  { key: 'historial', label: 'Historial', emptyTitle: 'Sin canjes entregados ni cancelados' },
+]
+
+const PER_PAGE = 20
+
+// "Ver mas" pide lo que sigue despues del ultimo canje que ya esta en pantalla (no un numero de pagina), asi no se
+// salta ninguno cuando los de "Por atender" se van al historial al entregarlos o cancelarlos.
+function redemptionsUrl(view: View, last?: Redemption) {
+  const params = new URLSearchParams({ vista: view, per_page: String(PER_PAGE) })
+  if (last) params.set(view === 'por_atender' ? 'despues_de' : 'antes_de', String(last.id))
+
+  return `/redemptions/business?${params.toString()}`
 }
 
 const clientName = (row: Redemption) => row.usuario_nombre ?? `Cliente #${row.usuario_id}`
@@ -26,7 +42,11 @@ const points = (value: number) => (value === 1 ? '1 punto' : `${formatPoints(val
 
 // Orden fijo: primero se confirma y despues se entrega. Se puede cancelar mientras no se haya entregado.
 export function RedemptionsAdminPage() {
-  const [rows, setRows] = useState<Redemption[]>([])
+  const [view, setView] = useState<View>('por_atender')
+  // null mientras llega la primera respuesta: asi no se muestra "Nada por atender" mientras carga.
+  const [rows, setRows] = useState<Redemption[] | null>(null)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [updatingId, setUpdatingId] = useState<number | null>(null)
@@ -34,19 +54,68 @@ export function RedemptionsAdminPage() {
   const [cancelling, setCancelling] = useState<Redemption | null>(null)
   const [reason, setReason] = useState('')
   const [dialogError, setDialogError] = useState('')
+  // Cada carga tiene un numero; si llega la respuesta de una vieja (por ejemplo, de la otra pestaña) se ignora.
+  const requestRef = useRef(0)
+  const currentView = VIEWS.find((option) => option.key === view) ?? VIEWS[0]
 
-  const loadRows = async () => {
+  const loadFirstPage = async (target: View) => {
+    const requestId = ++requestRef.current
+    setRows(null)
+    setHasMore(false)
+
     try {
-      const response = await apiGet<RedemptionListPayload>('/redemptions/business')
-      setRows(listData(response.data))
+      const response = await apiGet<Redemption[]>(redemptionsUrl(target))
+      if (requestId !== requestRef.current) return
+      const list = listData(response.data)
+      setError('')
+      setRows(list)
+      setHasMore(list.length === PER_PAGE)
     } catch (err) {
+      if (requestId !== requestRef.current) return
+      setRows([])
       setError(err instanceof Error ? err.message : 'No fue posible cargar canjes')
     }
   }
 
   useEffect(() => {
-    void loadRows()
-  }, [])
+    void loadFirstPage(view)
+  }, [view])
+
+  async function loadMore() {
+    if (!rows || rows.length === 0) return
+    const requestId = ++requestRef.current
+    setLoadingMore(true)
+
+    try {
+      const response = await apiGet<Redemption[]>(redemptionsUrl(view, rows[rows.length - 1]))
+      if (requestId !== requestRef.current) return
+      const list = listData(response.data)
+      setRows((current) => {
+        const seen = new Set((current ?? []).map((row) => row.id))
+        return [...(current ?? []), ...list.filter((row) => !seen.has(row.id))]
+      })
+      setHasMore(list.length === PER_PAGE)
+    } catch (err) {
+      if (requestId === requestRef.current) setError(err instanceof Error ? err.message : 'No fue posible cargar más canjes')
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  // Tras confirmar se queda en la lista con su nuevo estado; al entregarlo o cancelarlo se va al historial. Se
+  // cambia aqui mismo en lugar de recargar, para no perder lo que ya se cargo con "Ver mas".
+  function applyStatus(row: Redemption, estado: Redemption['estado'], motivo: string | null = null) {
+    const stillOpen = estado === 'PENDIENTE' || estado === 'CONFIRMADO'
+    const remaining = (rows ?? []).flatMap((item) => {
+      if (item.id !== row.id) return [item]
+      if (view === 'por_atender' && !stillOpen) return []
+      return [{ ...item, estado, motivo_cancelacion: motivo }]
+    })
+
+    // Si se atendieron todos los que habia en pantalla pero quedan mas, se traen.
+    if (remaining.length === 0 && hasMore) void loadFirstPage(view)
+    else setRows(remaining)
+  }
 
   async function advance(row: Redemption, estado: 'CONFIRMADO' | 'COMPLETADO') {
     setError('')
@@ -56,7 +125,7 @@ export function RedemptionsAdminPage() {
     try {
       await apiPatch(`/redemptions/${row.id}/status`, { estado })
       setMessage(`${estado === 'CONFIRMADO' ? 'Canje confirmado' : 'Canje entregado'}. Le avisamos a ${clientName(row)}.`)
-      await loadRows()
+      applyStatus(row, estado)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible actualizar el canje')
     } finally {
@@ -79,14 +148,15 @@ export function RedemptionsAdminPage() {
   async function confirmCancel() {
     if (!cancelling) return
     const row = cancelling
+    const motivo = reason.trim() === '' ? null : reason.trim()
     setDialogError('')
     setUpdatingId(row.id)
 
     try {
-      await apiPatch(`/redemptions/${row.id}/status`, { estado: 'CANCELADO', motivo: reason.trim() === '' ? null : reason.trim() })
+      await apiPatch(`/redemptions/${row.id}/status`, { estado: 'CANCELADO', motivo })
       setCancelling(null)
       setMessage(`Canje cancelado. Le devolvimos ${points(row.puntos_utilizados)} a ${clientName(row)} y le avisamos.`)
-      await loadRows()
+      applyStatus(row, 'CANCELADO', motivo)
     } catch (err) {
       setDialogError(err instanceof Error ? err.message : 'No fue posible cancelar el canje')
     } finally {
@@ -94,16 +164,29 @@ export function RedemptionsAdminPage() {
     }
   }
 
+  function changeView(next: View) {
+    if (next === view) return
+    setMessage('')
+    setError('')
+    setView(next)
+  }
+
   const working = updatingId !== null
 
   return (
     <AdminPage title="CANJES">
-      <p className="text-sm leading-relaxed text-ink-50">Primero confirma el canje; cuando el cliente recoja su recompensa, márcalo como entregado. Cancelar repone el stock y devuelve los puntos al cliente.</p>
+      <p className="text-sm leading-relaxed text-ink-50">
+        Primero confirma el canje; cuando el cliente recoja su recompensa, márcalo como entregado. Cancelar repone el stock y devuelve los puntos al cliente. En
+        «Por atender» los más antiguos van primero.
+      </p>
+      <FilterTabs onChange={changeView} options={VIEWS} value={view} />
       {message && <Notice tone="success">{message}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
 
+      {rows === null && <LoadingState />}
+
       <div className="grid gap-3 md:grid-cols-2">
-        {rows.map((row) => {
+        {(rows ?? []).map((row) => {
           const open = row.estado === 'PENDIENTE' || row.estado === 'CONFIRMADO'
           const busy = updatingId === row.id
 
@@ -143,7 +226,13 @@ export function RedemptionsAdminPage() {
           )
         })}
       </div>
-      {rows.length === 0 && !error && <EmptyState icon="clipboard" title="Sin canjes todavía" />}
+      {rows !== null && rows.length === 0 && !error && <EmptyState icon="clipboard" text={currentView.emptyText} title={currentView.emptyTitle} />}
+
+      {rows !== null && rows.length > 0 && hasMore && (
+        <Button className="w-full tracking-widest" disabled={loadingMore} onClick={() => void loadMore()} size="sm" variant="ghost">
+          {loadingMore ? 'CARGANDO...' : 'VER MÁS'}
+        </Button>
+      )}
 
       <Dialog
         busy={working}

@@ -22,6 +22,8 @@ type QrCode = {
   fecha_expiracion: string | null
   fecha_uso: string | null
   usuario_id: number | null
+  // Solo viene al consultar un QR por su id (GET /qr/{id}).
+  usuario_nombre?: string | null
 }
 
 type QrListPayload = {
@@ -47,7 +49,14 @@ type QrPreview = {
   concept: string
   // Momento en que vence, para la cuenta regresiva (null si el QR no tiene vigencia).
   expiresAt: number | null
+  // Quien lo canjeo, cuando ya esta canjeado.
+  usedBy: string | null
 }
+
+// Cada cuanto se revisa si el cliente ya escaneo el QR que esta en pantalla, y cuanto se sigue revisando despues de
+// que vence (por si lo escaneo en el ultimo segundo).
+const POLL_MS = 3000
+const POLL_GRACE_MS = 5000
 
 const FREE_POINTS = 'Puntos libres'
 
@@ -108,7 +117,11 @@ export function QrManagementPage() {
   // Tope por venta (la API tambien lo aplica). Una sola unidad de un producto siempre se puede vender.
   const overLimit = cartPoints > SALE_MAX && cartUnits > 1
 
-  const loadQrCodes = async (query = currentView.query) => {
+  // Vista actual del listado, para recargarlo desde la revision periodica del QR sin usar una vista vieja.
+  const viewQueryRef = useRef(currentView.query)
+  viewQueryRef.current = currentView.query
+
+  const loadQrCodes = async (query = viewQueryRef.current) => {
     try {
       const response = await apiGet<QrListPayload>(`/qr${query}`)
       setRows(listData(response.data))
@@ -147,6 +160,43 @@ export function QrManagementPage() {
     return () => window.clearInterval(timer)
   }, [preview])
 
+  // Mientras el QR vigente esta en pantalla se revisa cada 3 segundos si el cliente ya lo canjeo, para mostrarlo al
+  // momento (y que el cajero no genere otro QR por la misma compra).
+  const pollQrId = preview?.image.estado === 'ACTIVO' && preview.expiresAt !== null ? preview.image.qr_id : null
+  const pollUntil = preview?.expiresAt != null ? preview.expiresAt + POLL_GRACE_MS : 0
+
+  useEffect(() => {
+    if (pollQrId === null) return
+    let stopped = false
+
+    const check = async () => {
+      try {
+        const response = await apiGet<QrCode>(`/qr/${pollQrId}`)
+        const qr = response.data
+        if (stopped || qr.estado === 'ACTIVO') return
+        setPreview((current) =>
+          current && current.image.qr_id === pollQrId ? { ...current, image: { ...current.image, estado: qr.estado }, usedBy: qr.usuario_nombre ?? null } : current,
+        )
+        void loadQrCodes()
+      } catch {
+        // Si una revision falla (por ejemplo, sin red un momento) se intenta en la siguiente.
+      }
+    }
+
+    const timer = window.setInterval(() => {
+      if (Date.now() > pollUntil) {
+        window.clearInterval(timer)
+        return
+      }
+      void check()
+    }, POLL_MS)
+
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+    }
+  }, [pollQrId, pollUntil])
+
   // El QR dura 30 segundos: al mostrarlo se lleva a la vista para que el cliente lo escanee sin buscarlo.
   useEffect(() => {
     if (!preview) return
@@ -158,8 +208,9 @@ export function QrManagementPage() {
     setLoadingPreviewId(qr.id)
 
     try {
-      const response = await apiGet<QrImagePayload>(`/qr/${qr.id}/image`)
-      setPreview({ image: response.data, concept, expiresAt: expirationOf(qr.fecha_expiracion) })
+      // La imagen y, aparte, el QR con el nombre de quien lo canjeo (si ya se canjeo).
+      const [image, detail] = await Promise.all([apiGet<QrImagePayload>(`/qr/${qr.id}/image`), apiGet<QrCode>(`/qr/${qr.id}`)])
+      setPreview({ image: { ...image.data, estado: detail.data.estado }, concept, expiresAt: expirationOf(qr.fecha_expiracion), usedBy: detail.data.usuario_nombre ?? null })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible generar la imagen QR')
     } finally {
@@ -258,6 +309,7 @@ export function QrManagementPage() {
 
   const previewActive = preview?.image.estado === 'ACTIVO' && preview.expiresAt !== null
   const previewExpired = previewActive && secondsLeft === 0
+  const previewRedeemed = preview?.image.estado === 'UTILIZADO'
 
   return (
     <AdminPage title="CÓDIGOS QR">
@@ -425,10 +477,16 @@ export function QrManagementPage() {
             {/* El QR conserva fondo blanco para que la camara lo lea bien. */}
             <img
               alt={`QR ${preview.image.qr_id}`}
-              className={`mx-auto aspect-square w-full max-w-[280px] rounded-xl bg-white p-2 ${previewExpired ? 'opacity-30' : ''}`}
+              className={`mx-auto aspect-square w-full max-w-[280px] rounded-xl bg-white p-2 ${previewExpired || previewRedeemed ? 'opacity-30' : ''}`}
               src={preview.image.data_url}
             />
             <div className="flex flex-col gap-2 text-sm text-ink-60">
+              {/* Aparece solo, en cuanto el cliente escanea el QR (se revisa cada 3 segundos). */}
+              {previewRedeemed && (
+                <Notice tone="success">
+                  Canjeado por {preview.usedBy ?? 'un cliente'}, +{formatPoints(preview.image.puntos)} {preview.image.puntos === 1 ? 'punto' : 'puntos'}
+                </Notice>
+              )}
               {previewActive && (
                 <p className={`font-display text-base font-bold ${previewExpired ? 'text-red-hi' : 'text-ink'}`}>
                   {previewExpired ? 'QR expirado: genera uno nuevo' : `Expira en ${secondsLeft} s`}
@@ -438,7 +496,8 @@ export function QrManagementPage() {
                 Puntos: <span className="font-mono-game font-bold text-yellow">{preview.image.puntos}</span>
               </p>
               <p className="flex items-center gap-2">
-                Estado: <StatusChip status={previewExpired ? 'EXPIRADO' : preview.image.estado} />
+                Estado:{' '}
+                {previewRedeemed ? <StatusChip label="Canjeado" status="USADO" /> : <StatusChip status={previewExpired ? 'EXPIRADO' : preview.image.estado} />}
               </p>
               <p>
                 Token: <span className="break-all font-mono-game text-xs text-ink">{preview.image.token}</span>

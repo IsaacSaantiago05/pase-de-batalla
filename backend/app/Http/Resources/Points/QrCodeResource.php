@@ -29,6 +29,7 @@ class QrCodeResource extends JsonResource
             'fecha_expiracion' => $this->fecha_expiracion,
             'fecha_uso' => $this->fecha_uso,
             'usuario_id' => $this->usuario_id,
+            'usuario_nombre' => $this->whenLoaded('usedBy', fn () => $this->usedBy?->nombre),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
