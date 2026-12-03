@@ -29,7 +29,8 @@ class QrService
      */
     public function listForActor(User $actor, ?int $businessId, array $statuses = [], int $perPage = 20): LengthAwarePaginator
     {
-        $query = QrCode::query()->with(['business:id,nombre', 'sale.items'])->orderByDesc('id');
+        // Con el nombre de quien canjeo cada QR, para la columna "Usuario" del panel.
+        $query = QrCode::query()->with(['business:id,nombre', 'sale.items', 'usedBy:id,nombre'])->orderByDesc('id');
 
         if ($statuses !== []) {
             $query->withRealStatus($statuses);

@@ -22,7 +22,7 @@ type QrCode = {
   fecha_expiracion: string | null
   fecha_uso: string | null
   usuario_id: number | null
-  // Solo viene al consultar un QR por su id (GET /qr/{id}).
+  // Nombre de quien lo canjeo (null si nadie).
   usuario_nombre?: string | null
 }
 
@@ -499,9 +499,6 @@ export function QrManagementPage() {
                 Estado:{' '}
                 {previewRedeemed ? <StatusChip label="Canjeado" status="USADO" /> : <StatusChip status={previewExpired ? 'EXPIRADO' : preview.image.estado} />}
               </p>
-              <p>
-                Token: <span className="break-all font-mono-game text-xs text-ink">{preview.image.token}</span>
-              </p>
               {/* Mientras siga vigente se puede anular, por ejemplo si la compra se armo mal. */}
               {previewActive && !previewExpired && (
                 <ChipButton className="mt-1 self-start" disabled={busy !== null} onClick={() => void cancelQr()} tone="red">
@@ -537,7 +534,8 @@ export function QrManagementPage() {
                 <td>
                   {statusOf(row) === 'UTILIZADO' ? <StatusChip label="Canjeado" status="USADO" /> : <StatusChip status={statusOf(row)} />}
                 </td>
-                <td>{row.usuario_id ?? '-'}</td>
+                {/* Quien lo canjeo; una cuenta ya eliminada queda como "Cliente #id". */}
+                <td>{row.usuario_nombre ?? (row.usuario_id ? `Cliente #${row.usuario_id}` : '-')}</td>
                 <td>{formatDate(row.fecha_expiracion, true)}</td>
                 <td>
                   <button

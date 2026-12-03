@@ -23,6 +23,7 @@ type BalancePayload = {
 }
 
 type CreateRedemptionPayload = {
+  canje: { id: number }
   saldo_global: number
 }
 
@@ -41,6 +42,8 @@ export function RewardDetailPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [emailVerified, setEmailVerified] = useState(true)
+  // Numero del canje recien hecho, para decirlo en el negocio.
+  const [redemptionId, setRedemptionId] = useState<number | null>(null)
 
   useEffect(() => {
     // Desde la lista la recompensa llega ya cargada; si se entra directo por enlace se pide por su id (asi se
@@ -73,6 +76,7 @@ export function RewardDetailPage() {
     try {
       const response = await apiPost<CreateRedemptionPayload>('/redemptions', { recompensa_id: reward.id })
       setBalance(response.data.saldo_global)
+      setRedemptionId(response.data.canje?.id ?? null)
       setReward({ ...reward, cantidad_disponible: reward.cantidad_disponible - 1 })
       setStep('done')
     } catch (err) {
@@ -96,6 +100,12 @@ export function RewardDetailPage() {
             <p className="mt-1 text-sm text-ink-40">{reward.negocio_nombre ?? `Negocio #${reward.negocio_id}`}</p>
           </div>
           <div className="flex w-full flex-col gap-2 rounded-2xl p-4" style={{ background: '#10b98110', border: '1px solid #10b98130' }}>
+            {redemptionId !== null && (
+              <div className="flex justify-between">
+                <span className="text-sm text-ink-60">Número de canje</span>
+                <span className="font-mono-game font-bold text-ink">#{redemptionId}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-sm text-ink-60">Puntos descontados</span>
               <span className="font-mono-game font-bold text-red-hi">-{formatPoints(reward.puntos_requeridos)}</span>
@@ -105,7 +115,11 @@ export function RewardDetailPage() {
               <span className="font-mono-game font-bold text-yellow">{balance === null ? '-' : formatPoints(balance)}</span>
             </div>
           </div>
-          <p className="text-xs text-ink-40">Muestra tu canje en el negocio para recibir la recompensa.</p>
+          <p className="text-xs text-ink-40">
+            {redemptionId !== null
+              ? `Cuando el negocio lo confirme, pasa a recogerlo y di tu número de canje (#${redemptionId}). Lo ves también en "Mis canjes".`
+              : 'Muestra tu canje en el negocio para recibir la recompensa.'}
+          </p>
         </div>
         <div className="flex w-full max-w-sm flex-col gap-3">
           <Button className="w-full tracking-widest" onClick={() => navigate('/redemptions')}>
@@ -137,6 +151,13 @@ export function RewardDetailPage() {
             <p className="text-sm text-ink-50">
               Se descontarán <span className="font-mono-game font-bold text-yellow">{formatPoints(reward.puntos_requeridos)}</span> puntos.
             </p>
+            {balance !== null && (
+              <p className="mt-1 text-sm text-ink-50">
+                Te {balance - reward.puntos_requeridos === 1 ? 'quedará' : 'quedarán'}{' '}
+                <span className="font-mono-game font-bold text-ink">{formatPoints(Math.max(0, balance - reward.puntos_requeridos))}</span>{' '}
+                {balance - reward.puntos_requeridos === 1 ? 'punto' : 'puntos'}.
+              </p>
+            )}
           </div>
         </div>
         <div className="flex w-full max-w-sm flex-col gap-3">
