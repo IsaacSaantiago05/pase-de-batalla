@@ -26,7 +26,7 @@ const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((m
 const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage').then((module) => ({ default: module.VerifyEmailPage })))
 
 function Lazy({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<LoadingState text="Cargando modulo..." />}>{children}</Suspense>
+  return <Suspense fallback={<LoadingState text="Cargando módulo..." />}>{children}</Suspense>
 }
 
 const PROTECTED = [

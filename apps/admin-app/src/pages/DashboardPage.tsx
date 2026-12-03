@@ -62,6 +62,8 @@ export function DashboardPage() {
   const isGeneral = role === 'ADMINISTRADOR_GENERAL'
   const [me, setMe] = useState<Me | null>(null)
   const [business, setBusiness] = useState<Business | null>(null)
+  // Hasta que responde /businesses el nombre queda vacio, para no mostrar "-" ni el nombre de la cuenta un instante.
+  const [businessLoaded, setBusinessLoaded] = useState(false)
   const [summary, setSummary] = useState<Summary | null>(null)
   const [closing, setClosing] = useState(false)
   // Apelaciones que esperan respuesta (solo el administrador general).
@@ -85,6 +87,7 @@ export function DashboardPage() {
       apiGet<Business[]>('/businesses')
         .then((response) => setBusiness(listData(response.data)[0] ?? null))
         .catch(() => setBusiness(null))
+        .finally(() => setBusinessLoaded(true))
     }
   }, [isGeneral])
 
@@ -144,7 +147,7 @@ export function DashboardPage() {
               )}
               <div className="min-w-0">
                 <p className="font-display text-xs uppercase tracking-widest text-ink-40">Negocio</p>
-                <p className="truncate font-display text-lg font-bold tracking-wide text-ink">{business?.nombre ?? me?.nombre ?? '-'}</p>
+                <p className="truncate font-display text-lg font-bold tracking-wide text-ink">{business?.nombre ?? (businessLoaded ? (me?.nombre ?? '-') : ' ')}</p>
               </div>
               <Link
                 aria-label={unread > 0 ? `Notificaciones: ${unread} sin leer` : 'Notificaciones'}
