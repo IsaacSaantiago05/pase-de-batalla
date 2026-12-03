@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { dual } from '@shared/colors'
+import { alpha, dual, glow } from '@shared/colors'
 import { Button, Icon, LoadingState, Notice, ScreenHeader, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, apiPost } from '../lib/api'
@@ -91,7 +91,7 @@ export function RewardDetailPage() {
     return (
       <Page background={`linear-gradient(180deg, ${dual('#021a0e', '#dcf5e8')} 0%, var(--pb-bg) 100%)`} className="items-center justify-center gap-8 px-6 py-10">
         <div className="flex w-full max-w-sm flex-col items-center gap-6 text-center anim-scale-in">
-          <div className="flex h-28 w-28 items-center justify-center rounded-full text-5xl" style={{ background: '#10b98120', border: '3px solid #10b981', boxShadow: '0 0 48px rgba(16,185,129,0.4)' }}>
+          <div className="flex h-28 w-28 items-center justify-center rounded-full text-5xl" style={{ background: alpha('var(--pb-green)', 12.5), border: '3px solid var(--pb-green)', boxShadow: `0 0 48px ${glow('var(--pb-green)', 40)}` }}>
             <Icon color="var(--pb-icon-green-hi)" name="reward" />
           </div>
           <div>
@@ -99,7 +99,7 @@ export function RewardDetailPage() {
             <p className="mt-1 text-lg font-semibold text-ink">{reward.nombre}</p>
             <p className="mt-1 text-sm text-ink-40">{reward.negocio_nombre ?? `Negocio #${reward.negocio_id}`}</p>
           </div>
-          <div className="flex w-full flex-col gap-2 rounded-2xl p-4" style={{ background: '#10b98110', border: '1px solid #10b98130' }}>
+          <div className="flex w-full flex-col gap-2 rounded-2xl p-4" style={{ background: alpha('var(--pb-green)', 6.25), border: `1px solid ${alpha('var(--pb-green)', 19)}` }}>
             {redemptionId !== null && (
               <div className="flex justify-between">
                 <span className="text-sm text-ink-60">Número de canje</span>
