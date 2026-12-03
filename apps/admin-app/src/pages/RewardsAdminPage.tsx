@@ -27,7 +27,11 @@ const MAX_STOCK = 100000
 
 const PER_PAGE = 20
 
-type Business = { id: number; nombre: string; estado: boolean }
+type Business = { id: number; nombre: string; estado: boolean; situacion?: 'ACTIVO' | 'SUSPENDIDO' | 'BAJA' }
+
+// En el filtro tambien estan los negocios suspendidos y dados de baja (sus recompensas siguen guardadas).
+const filterLabel = (business: Business) =>
+  business.situacion === 'BAJA' ? `${business.nombre} (dado de baja)` : business.situacion === 'SUSPENDIDO' ? `${business.nombre} (suspendido)` : business.nombre
 
 // Edicion de nombre, descripcion y puntos de una recompensa ya creada.
 type RewardEdit = { id: number; nombre: string; descripcion: string; puntos: string }
@@ -87,8 +91,12 @@ export function RewardsAdminPage() {
   const [edit, setEdit] = useState<RewardEdit | null>(null)
   const [editError, setEditError] = useState('')
   const [savingEdit, setSavingEdit] = useState(false)
-  // Negocios activos para el selector del administrador general al crear una recompensa.
+  // Negocios para el administrador general: todos para el filtro de la lista y solo los activos para crear una
+  // recompensa. `filterBusinessId` es el negocio elegido en el filtro ('' = todos).
   const [businesses, setBusinesses] = useState<Business[]>([])
+  const activeBusinesses = businesses.filter((business) => business.estado)
+  const [filterBusinessId, setFilterBusinessId] = useState('')
+  const filterQuery = isGeneral && filterBusinessId ? `&negocio_id=${filterBusinessId}` : ''
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -102,7 +110,7 @@ export function RewardsAdminPage() {
   const requestRef = useRef(0)
 
   const loadSummary = () => {
-    apiGet<{ total: number; agotadas: number }>('/rewards/summary')
+    apiGet<{ total: number; agotadas: number }>(`/rewards/summary${filterQuery ? `?${filterQuery.slice(1)}` : ''}`)
       .then((response) => setSummary(response.data))
       .catch(() => setSummary(null))
   }
@@ -112,7 +120,7 @@ export function RewardsAdminPage() {
     loadSummary()
 
     try {
-      const response = await apiGet<RewardListPayload>(`/rewards?per_page=${PER_PAGE}&page=1`)
+      const response = await apiGet<RewardListPayload>(`/rewards?per_page=${PER_PAGE}&page=1${filterQuery}`)
       if (requestId !== requestRef.current) return
       const list = listData(response.data)
       setRows(list)
@@ -130,7 +138,7 @@ export function RewardsAdminPage() {
     setLoadingMore(true)
 
     try {
-      const response = await apiGet<RewardListPayload>(`/rewards?per_page=${PER_PAGE}&page=${page + 1}`)
+      const response = await apiGet<RewardListPayload>(`/rewards?per_page=${PER_PAGE}&page=${page + 1}${filterQuery}`)
       if (requestId !== requestRef.current) return
       const list = listData(response.data)
       // Sin repetir las que ya estan en pantalla (si se creo una mientras tanto, la lista se recorre una).
@@ -147,16 +155,22 @@ export function RewardsAdminPage() {
     }
   }
 
+  // Al cambiar el filtro se vuelve a la primera pagina de ese negocio.
   useEffect(() => {
+    setLoaded(false)
+    setRows([])
+    setHasMore(false)
+    setSummary(null)
+    setError('')
+    setEdit(null)
+    setStockEdit(null)
     void loadRewards()
-  }, [])
+  }, [filterQuery])
 
   useEffect(() => {
     if (!isGeneral) return
     apiGet<Business[]>('/businesses?per_page=100')
-      .then((response) =>
-        setBusinesses([...listData(response.data)].filter((business) => business.estado).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))),
-      )
+      .then((response) => setBusinesses([...listData(response.data)].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))))
       .catch(() => setBusinesses([]))
   }, [isGeneral])
 
@@ -394,7 +408,7 @@ export function RewardsAdminPage() {
               <FieldLabel htmlFor="reward-business">Negocio</FieldLabel>
               <select className="pb-input" id="reward-business" onChange={(e) => setNegocioId(e.target.value)} value={negocioId}>
                 <option value="">Elige un negocio</option>
-                {businesses.map((business) => (
+                {activeBusinesses.map((business) => (
                   <option key={business.id} value={business.id}>
                     {business.nombre}
                   </option>
@@ -414,6 +428,20 @@ export function RewardsAdminPage() {
         <Notice tone="info">
           {soldOut === 1 ? 'Hay 1 recompensa agotada: los clientes no la ven' : `Hay ${soldOut} recompensas agotadas: los clientes no las ven`} hasta que repongas existencias con "Editar cantidad".
         </Notice>
+      )}
+
+      {isGeneral && businesses.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel htmlFor="rewards-filter-business">Ver recompensas de</FieldLabel>
+          <select className="pb-input" id="rewards-filter-business" onChange={(e) => setFilterBusinessId(e.target.value)} value={filterBusinessId}>
+            <option value="">Todos los negocios</option>
+            {businesses.map((business) => (
+              <option key={business.id} value={business.id}>
+                {filterLabel(business)}
+              </option>
+            ))}
+          </select>
+        </div>
       )}
 
       <SectionTitle className="text-ink-40">Recompensas{loaded ? ` (${summary?.total ?? rows.length})` : ''}</SectionTitle>
@@ -550,7 +578,13 @@ export function RewardsAdminPage() {
           {loadingMore ? 'CARGANDO...' : 'VER MÁS'}
         </Button>
       )}
-      {loaded && rows.length === 0 && !error && <EmptyState icon="reward" text="Crea la primera con el botón de arriba." title="Sin recompensas" />}
+      {loaded && rows.length === 0 && !error && (
+        <EmptyState
+          icon="reward"
+          text={filterQuery ? 'Este negocio aún no tiene recompensas.' : 'Crea la primera con el botón de arriba.'}
+          title="Sin recompensas"
+        />
+      )}
     </AdminPage>
   )
 }

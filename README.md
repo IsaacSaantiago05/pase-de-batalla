@@ -492,7 +492,7 @@ Rutas funcionales iniciales:
 - /business ("Mi negocio": portada, foto de perfil, descripcion, direccion, telefono, enlaces y la pieza de regalo; el administrador general elige el negocio)
 - /qr (generar QR de una compra y listado de codigos; la columna "Usuario" muestra el nombre de quien lo canjeo y la vista del QR ya no enseña el token)
 - /points
-- /rewards (de 20 en 20 con "Ver más"; el total del encabezado y el aviso de agotadas cuentan todas, no solo las cargadas. "Editar" corrige nombre, descripcion y puntos; "Editar cantidad", las existencias; activar, desactivar y editar cambian la tarjeta sin recargar la lista. El administrador general elige el negocio por nombre al crear una)
+- /rewards (de 20 en 20 con "Ver más"; el total del encabezado y el aviso de agotadas cuentan todas, no solo las cargadas. "Editar" corrige nombre, descripcion y puntos; "Editar cantidad", las existencias; activar, desactivar y editar cambian la tarjeta sin recargar la lista. El administrador general elige el negocio por nombre al crear una y puede filtrar la lista con "Ver recompensas de": todos los negocios o uno, incluidos los suspendidos y dados de baja, marcados así; el total y el aviso de agotadas siguen el filtro)
 - /redemptions (cada tarjeta muestra el numero de canje, el mismo que ve el cliente)
 - /clients (clientes del negocio; uno que elimino su cuenta aparece como "Cuenta eliminada", sin correo)
 - /users (todas las cuentas: buscar, corregir el correo de un cliente, restablecer su contraseña, desactivar y reactivar; solo administrador general)
