@@ -86,6 +86,35 @@ class RewardUsabilityTest extends TestCase
         $this->getJson('/api/redemptions/business/summary')->assertForbidden();
     }
 
+    public function test_panel_reward_list_is_paged_and_summary_counts_everything(): void
+    {
+        for ($i = 0; $i < 23; $i++) {
+            $this->createReward($this->businessA->id);
+        }
+        Reward::query()->create([
+            'negocio_id' => $this->businessA->id, 'nombre' => 'Agotada', 'puntos_requeridos' => 10, 'cantidad_disponible' => 0, 'estado' => true,
+        ]);
+        Reward::query()->create([
+            'negocio_id' => $this->businessA->id, 'nombre' => 'Inactiva sin existencias', 'puntos_requeridos' => 10, 'cantidad_disponible' => 0, 'estado' => false,
+        ]);
+        $this->createReward($this->businessB->id);
+
+        Sanctum::actingAs($this->createUser('admin.paginas@example.test', $this->adminNegocioRole, $this->businessA->id));
+        $first = $this->getJson('/api/rewards?per_page=20&page=1')->assertOk()->json('data');
+        $second = $this->getJson('/api/rewards?per_page=20&page=2')->assertOk()->json('data');
+        $this->assertCount(20, $first);
+        $this->assertCount(5, $second);
+        $this->assertSame([], array_intersect(array_column($first, 'id'), array_column($second, 'id')));
+        $this->getJson('/api/rewards/summary')->assertOk()->assertJsonPath('data.total', 25)->assertJsonPath('data.agotadas', 1);
+
+        Sanctum::actingAs($this->createUser('general.paginas@example.test', $this->adminGeneralRole));
+        $this->getJson('/api/rewards/summary')->assertOk()->assertJsonPath('data.total', 26);
+        $this->getJson('/api/rewards/summary?negocio_id='.$this->businessB->id)->assertOk()->assertJsonPath('data.total', 1);
+
+        Sanctum::actingAs($this->createUser('cliente.paginas@example.test', $this->clienteRole));
+        $this->getJson('/api/rewards/summary')->assertForbidden();
+    }
+
     public function test_qr_list_shows_who_redeemed_each_code(): void
     {
         $client = $this->createUser('cliente.listaqr@example.test', $this->clienteRole);
