@@ -42,6 +42,29 @@ class RewardController extends Controller
     }
 
     /**
+     * Totales de las recompensas que gestiona quien pregunta, para el panel: como la lista llega de 20 en 20 ("Ver
+     * mas"), el encabezado y el aviso de agotadas no se pueden contar con lo que ya esta en pantalla. `total`: todas;
+     * `agotadas`: activas sin existencias (los clientes no las ven). El administrador de negocio cuenta las suyas; el
+     * general, todas o las de `negocio_id`.
+     */
+    public function summary(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        $query = Reward::query();
+
+        if ($actor->hasRole('ADMINISTRADOR_NEGOCIO')) {
+            $query->where('negocio_id', $actor->negocio_id);
+        } elseif ($request->filled('negocio_id')) {
+            $query->where('negocio_id', $request->integer('negocio_id'));
+        }
+
+        return $this->success('Resumen de recompensas obtenido correctamente.', [
+            'total' => (clone $query)->count(),
+            'agotadas' => (clone $query)->where('estado', true)->where('cantidad_disponible', '<=', 0)->count(),
+        ]);
+    }
+
+    /**
      * Una recompensa por id, para abrirla por enlace sin depender de la pagina de la lista en que aparece. El
      * cliente solo ve las que puede canjear; el administrador de negocio, solo las de su negocio.
      */

@@ -25,6 +25,8 @@ type RewardListPayload = {
 
 const MAX_STOCK = 100000
 
+const PER_PAGE = 20
+
 type Business = { id: number; nombre: string; estado: boolean }
 
 // Edicion de nombre, descripcion y puntos de una recompensa ya creada.
@@ -90,14 +92,58 @@ export function RewardsAdminPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
+  // La lista llega de 20 en 20 ("Ver mas"). El total y las agotadas vienen aparte, porque no se pueden contar
+  // con lo que ya esta en pantalla.
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [summary, setSummary] = useState<{ total: number; agotadas: number } | null>(null)
+  // Cada carga tiene un numero: si llega la respuesta de una vieja se ignora.
+  const requestRef = useRef(0)
+
+  const loadSummary = () => {
+    apiGet<{ total: number; agotadas: number }>('/rewards/summary')
+      .then((response) => setSummary(response.data))
+      .catch(() => setSummary(null))
+  }
+
   const loadRewards = async () => {
+    const requestId = ++requestRef.current
+    loadSummary()
+
     try {
-      const response = await apiGet<RewardListPayload>('/rewards')
-      setRows(listData(response.data))
+      const response = await apiGet<RewardListPayload>(`/rewards?per_page=${PER_PAGE}&page=1`)
+      if (requestId !== requestRef.current) return
+      const list = listData(response.data)
+      setRows(list)
+      setPage(1)
+      setHasMore(list.length === PER_PAGE)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No fue posible cargar recompensas')
+      if (requestId === requestRef.current) setError(err instanceof Error ? err.message : 'No fue posible cargar recompensas')
     } finally {
       setLoaded(true)
+    }
+  }
+
+  async function loadMore() {
+    const requestId = ++requestRef.current
+    setLoadingMore(true)
+
+    try {
+      const response = await apiGet<RewardListPayload>(`/rewards?per_page=${PER_PAGE}&page=${page + 1}`)
+      if (requestId !== requestRef.current) return
+      const list = listData(response.data)
+      // Sin repetir las que ya estan en pantalla (si se creo una mientras tanto, la lista se recorre una).
+      setRows((current) => {
+        const seen = new Set(current.map((row) => row.id))
+        return [...current, ...list.filter((row) => !seen.has(row.id))]
+      })
+      setPage(page + 1)
+      setHasMore(list.length === PER_PAGE)
+    } catch (err) {
+      if (requestId === requestRef.current) setError(err instanceof Error ? err.message : 'No fue posible cargar más recompensas')
+    } finally {
+      setLoadingMore(false)
     }
   }
 
@@ -195,10 +241,12 @@ export function RewardsAdminPage() {
     setError('')
 
     try {
-      await apiPatch(`/rewards/${row.id}/status`, {
+      // Se cambia solo esa tarjeta (sin recargar la lista, para no perder lo que ya se cargo con "Ver mas").
+      const response = await apiPatch<Reward>(`/rewards/${row.id}/status`, {
         estado: !row.estado,
       })
-      await loadRewards()
+      replaceRow(response.data)
+      loadSummary()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible actualizar estado')
     }
@@ -251,6 +299,7 @@ export function RewardsAdminPage() {
     try {
       const response = await apiPut<Reward>(`/rewards/${row.id}`, { cantidad_disponible: Number(text) })
       replaceRow(response.data)
+      loadSummary()
       setStockEdit(null)
     } catch (err) {
       if (err instanceof ApiError && err.fields.cantidad_disponible) setStockError(err.fields.cantidad_disponible)
@@ -303,7 +352,7 @@ export function RewardsAdminPage() {
   }
 
   // Activas pero sin existencias: los clientes no las ven hasta que se repongan.
-  const soldOut = rows.filter((row) => row.estado && row.cantidad_disponible <= 0).length
+  const soldOut = summary?.agotadas ?? rows.filter((row) => row.estado && row.cantidad_disponible <= 0).length
 
   return (
     <AdminPage title="RECOMPENSAS">
@@ -367,7 +416,7 @@ export function RewardsAdminPage() {
         </Notice>
       )}
 
-      <SectionTitle className="text-ink-40">Recompensas ({rows.length})</SectionTitle>
+      <SectionTitle className="text-ink-40">Recompensas{loaded ? ` (${summary?.total ?? rows.length})` : ''}</SectionTitle>
 
       <div className="grid gap-3 md:grid-cols-2">
         {rows.map((row) => {
@@ -496,6 +545,11 @@ export function RewardsAdminPage() {
         })}
       </div>
       {!loaded && <LoadingState />}
+      {loaded && rows.length > 0 && hasMore && (
+        <Button className="w-full tracking-widest" disabled={loadingMore} onClick={() => void loadMore()} size="sm" variant="ghost">
+          {loadingMore ? 'CARGANDO...' : 'VER MÁS'}
+        </Button>
+      )}
       {loaded && rows.length === 0 && !error && <EmptyState icon="reward" text="Crea la primera con el botón de arriba." title="Sin recompensas" />}
     </AdminPage>
   )
