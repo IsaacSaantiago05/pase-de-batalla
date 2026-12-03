@@ -439,6 +439,36 @@ select optgroup {
   }
 }
 
+/* Esqueletos de carga (Skeleton en ui.tsx): bloques con el velo del tema que laten mientras llega la respuesta. El
+   grupo aparece pasados 200 ms, para que no parpadee si la respuesta llega enseguida. */
+/* En la capa de componentes para que las clases de Tailwind (rounded-full, rounded-2xl...) cambien la forma. */
+@layer components {
+  .pb-skeleton {
+    background: var(--pb-veil-10);
+    border-radius: 0.375rem;
+  }
+}
+
+.pb-skeleton-group {
+  animation: pb-skeleton-wait 0.2s step-end both;
+}
+
+@keyframes pb-skeleton-wait {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pb-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pb-skeleton {
+    animation: pb-skeleton-pulse 1.6s ease-in-out infinite;
+  }
+}
+
 /* Superficies repetidas del diseño. */
 .pb-card {
   background: linear-gradient(135deg, var(--pb-card-1) 0%, var(--pb-card-2) 100%);

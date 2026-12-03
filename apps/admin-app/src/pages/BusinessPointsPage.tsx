@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FieldLabel, Notice, SectionTitle, formatDate } from '@shared/ui'
+import { FieldLabel, Notice, SectionTitle, Skeleton, SkeletonList, formatDate } from '@shared/ui'
 import { AdminPage, TableCard } from '../components/AdminLayout'
 import { apiGet, listData } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
@@ -147,7 +147,7 @@ export function BusinessPointsPage() {
             </span>
           </div>
         ))}
-        {history === null && <p className="pb-soft rounded-xl px-4 py-3 text-sm text-ink-40">Cargando movimientos...</p>}
+        {history === null && !error && <SkeletonList chip label="Cargando movimientos..." lead="none" lines={2} />}
         {history?.length === 0 && !error && <p className="pb-soft rounded-xl px-4 py-3 text-sm text-ink-40">Sin movimientos todavía.</p>}
       </div>
 
@@ -180,13 +180,19 @@ export function BusinessPointsPage() {
                   <td className="whitespace-nowrap">{formatDate(row.fecha, true)}</td>
                 </tr>
               ))}
-              {history === null && (
-                <tr>
-                  <td className="text-ink-40" colSpan={columns}>
-                    Cargando movimientos...
-                  </td>
-                </tr>
-              )}
+              {/* Filas fantasma mientras cargan: una celda gris por columna. */}
+              {history === null &&
+                !error &&
+                Array.from({ length: 5 }, (_, index) => (
+                  <tr aria-busy="true" className="pb-skeleton-group" key={`cargando-${index}`}>
+                    {Array.from({ length: columns }, (_, column) => (
+                      <td key={column}>
+                        {index === 0 && column === 0 && <span className="sr-only">Cargando movimientos...</span>}
+                        <Skeleton className={`h-3.5 ${column === 0 ? 'w-28' : 'w-20'}`} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
               {history?.length === 0 && !error && (
                 <tr>
                   <td className="text-ink-40" colSpan={columns}>

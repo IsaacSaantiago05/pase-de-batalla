@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Button, InputField, Notice } from '@shared/ui'
+import { Button, InputField, Notice, Skeleton } from '@shared/ui'
 import { AdminPage, TableCard } from '../components/AdminLayout'
 import { apiGet, apiPost, listData } from '../lib/api'
 
@@ -20,6 +20,8 @@ type AdjustResponse = {
 
 export function PointAdjustmentsPage() {
   const [rows, setRows] = useState<Adjustment[]>([])
+  // Falso hasta la primera respuesta, para no decir "sin ajustes" antes de tiempo.
+  const [loaded, setLoaded] = useState(false)
   const [correo, setCorreo] = useState('')
   const [cantidad, setCantidad] = useState('')
   const [motivo, setMotivo] = useState('')
@@ -32,6 +34,8 @@ export function PointAdjustmentsPage() {
       setRows(listData(response.data))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible cargar ajustes')
+    } finally {
+      setLoaded(true)
     }
   }
 
@@ -102,7 +106,19 @@ export function PointAdjustmentsPage() {
                 <td>#{row.otorgado_por ?? '-'}</td>
               </tr>
             ))}
-            {rows.length === 0 && (
+            {/* Filas fantasma mientras cargan: una celda gris por columna. */}
+            {!loaded &&
+              Array.from({ length: 5 }, (_, index) => (
+                <tr aria-busy="true" className="pb-skeleton-group" key={`cargando-${index}`}>
+                  {Array.from({ length: 5 }, (_, column) => (
+                    <td key={column}>
+                      {index === 0 && column === 0 && <span className="sr-only">Cargando ajustes...</span>}
+                      <Skeleton className={`h-3.5 ${column === 3 ? 'w-28' : 'w-16'}`} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            {loaded && rows.length === 0 && !error && (
               <tr>
                 <td className="text-ink-40" colSpan={5}>
                   Sin ajustes todavía.

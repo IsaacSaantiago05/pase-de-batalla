@@ -5,7 +5,7 @@
 import { useEffect, useId, useState } from 'react'
 import { alpha } from '@shared/colors'
 import { Dialog } from '@shared/Dialog'
-import { Button, LoadingState, Notice, SectionTitle } from '@shared/ui'
+import { Button, Notice, SectionTitle, Skeleton, SkeletonGroup } from '@shared/ui'
 import { apiGet, apiPut } from '../lib/api'
 
 type Piece = { id: number; nombre: string; descripcion: string | null; recurso: string }
@@ -84,7 +84,15 @@ export function GiftPieceSection({ businessId, own, suspended }: { businessId: n
         </p>
 
         {error && <Notice tone="error">{error}</Notice>}
-        {!data && !error && <LoadingState text="Cargando piezas..." />}
+        {!data && !error && (
+          <SkeletonGroup className="pb-soft flex items-center gap-3 rounded-xl p-3" label="Cargando piezas...">
+            <Skeleton className="h-14 w-14 shrink-0 rounded-xl" />
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-4 w-2/5" />
+              <Skeleton className="h-3 w-3/5" />
+            </div>
+          </SkeletonGroup>
+        )}
 
         {/* Ya eligio: solo se muestra. No hay forma de cambiarla. */}
         {data?.pieza && (

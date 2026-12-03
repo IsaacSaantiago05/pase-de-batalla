@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { alpha, dual, tone } from '@shared/colors'
-import { Card, ISLAND_SKY, Icon, IslandView, LevelBadge, ProgressBar, SectionTitle, formatDate, formatPoints } from '@shared/ui'
+import { Card, ISLAND_SKY, Icon, IslandView, LevelBadge, ProgressBar, SectionTitle, Skeleton, SkeletonGroup, formatDate, formatPoints } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { Page } from '../components/AppLayout'
 import { BadgeIcon, badgeName } from '../components/Badge'
@@ -34,7 +34,8 @@ export function HomePage() {
   const [me, setMe] = useState<Me | null>(null)
   const [balance, setBalance] = useState<number | null>(null)
   const [progress, setProgress] = useState<BattlePassProgress | null>(null)
-  const [recent, setRecent] = useState<Movement[]>([])
+  // null mientras carga, para no decir "aún no tienes movimientos" antes de tiempo.
+  const [recent, setRecent] = useState<Movement[] | null>(null)
   const [island, setIsland] = useState<{ radio: number; piezas: PiezaEnIsla[] } | 'sin-datos' | null>(null)
   // Avisos sin leer (cambios en sus canjes).
   const { unread } = useNotifications()
@@ -219,8 +220,22 @@ export function HomePage() {
             Ver todo
           </Link>
         </div>
+        {recent === null && (
+          <SkeletonGroup className="flex flex-col gap-2" label="Cargando actividad...">
+            {[0, 1, 2].map((index) => (
+              <div className="pb-soft flex items-center gap-3 rounded-xl px-4 py-3" key={index}>
+                <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <Skeleton className="h-3.5 w-2/5" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+                <Skeleton className="h-3.5 w-12 shrink-0" />
+              </div>
+            ))}
+          </SkeletonGroup>
+        )}
         <div className="flex flex-col gap-2">
-          {recent.map((item) => {
+          {recent?.map((item) => {
             const positive = item.cantidad >= 0
             const color = tone(positive ? 'green' : 'red')
 
@@ -242,7 +257,7 @@ export function HomePage() {
               </div>
             )
           })}
-          {recent.length === 0 && <p className="pb-soft rounded-xl px-4 py-3 text-sm text-ink-40">Aún no tienes movimientos. Escanea un QR para ganar tus primeros puntos.</p>}
+          {recent?.length === 0 && <p className="pb-soft rounded-xl px-4 py-3 text-sm text-ink-40">Aún no tienes movimientos. Escanea un QR para ganar tus primeros puntos.</p>}
         </div>
       </div>
     </Page>

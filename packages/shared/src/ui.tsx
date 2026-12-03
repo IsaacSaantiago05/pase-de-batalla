@@ -375,6 +375,79 @@ export function LoadingState({ text = 'Cargando...' }: { text?: string }) {
   return <p className="py-8 text-center text-sm font-display font-semibold tracking-widest uppercase text-ink-40">{text}</p>
 }
 
+// Esqueletos de carga: bloques con la forma del contenido que late mientras llega la respuesta (quietos si el sistema
+// pide reducir el movimiento). Los estilos estan en theme.css (.pb-skeleton y .pb-skeleton-group).
+
+// Un bloque. El tamaño y la forma van en `className` (por ejemplo "h-3 w-1/2" o "h-10 w-10 rounded-full").
+export function Skeleton({ className = '', style }: { className?: string; style?: CSSProperties }) {
+  return <span aria-hidden="true" className={`pb-skeleton block ${className}`} style={style} />
+}
+
+// Envuelve un esqueleto: lo anuncia como "Cargando..." a los lectores de pantalla y lo muestra pasados 200 ms, para
+// que no parpadee cuando la respuesta llega enseguida.
+export function SkeletonGroup({ label = 'Cargando...', className = '', children }: { label?: string; className?: string; children: ReactNode }) {
+  return (
+    <div aria-busy="true" className={`pb-skeleton-group ${className}`} role="status">
+      <span className="sr-only">{label}</span>
+      {children}
+    </div>
+  )
+}
+
+// Tarjeta de lista: imagen (`square`), icono (`tile`), circulo chico o foto de perfil (`avatar`) a la izquierda, lineas de texto, una etiqueta a la derecha y, si se pide, una
+// fila de botones abajo (como las tarjetas del panel). `lines` cuenta las lineas debajo del titulo.
+export function SkeletonCard({
+  lead = 'square',
+  lines = 2,
+  chip = false,
+  actions = false,
+}: {
+  lead?: 'square' | 'tile' | 'circle' | 'avatar' | 'none'
+  lines?: number
+  chip?: boolean
+  actions?: boolean
+}) {
+  return (
+    <div className="pb-card flex flex-col gap-3 rounded-2xl p-4">
+      <div className="flex items-center gap-4">
+        {lead === 'square' && <Skeleton className="h-14 w-14 shrink-0 rounded-2xl" />}
+        {lead === 'tile' && <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />}
+        {lead === 'circle' && <Skeleton className="h-10 w-10 shrink-0 rounded-full" />}
+        {lead === 'avatar' && <Skeleton className="h-14 w-14 shrink-0 rounded-full" />}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <Skeleton className="h-4 w-3/5" />
+          {Array.from({ length: lines }, (_, index) => (
+            <Skeleton className={`h-3 ${index % 2 === 0 ? 'w-2/5' : 'w-1/3'}`} key={index} />
+          ))}
+        </div>
+        {chip && <Skeleton className="h-5 w-16 shrink-0 rounded-full" />}
+      </div>
+      {actions && (
+        <div className="flex gap-2">
+          <Skeleton className="h-7 w-16 rounded-lg" />
+          <Skeleton className="h-7 w-24 rounded-lg" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Varias tarjetas de lista, en una columna (o en dos desde tablet con `grid`).
+export function SkeletonList({
+  count = 4,
+  grid = false,
+  label,
+  ...card
+}: { count?: number; grid?: boolean; label?: string } & Parameters<typeof SkeletonCard>[0]) {
+  return (
+    <SkeletonGroup className={`grid gap-3 ${grid ? 'md:grid-cols-2' : ''}`} label={label}>
+      {Array.from({ length: count }, (_, index) => (
+        <SkeletonCard key={index} {...card} />
+      ))}
+    </SkeletonGroup>
+  )
+}
+
 // Imagen de la isla (apps/user-app/public/island). Recortada y en WebP a partir de IslaNv1.PNG. La app del cliente
 // dibuja la isla de cada persona en 3D; esta imagen queda para el arranque, "Acerca de" y los equipos sin 3D.
 const ISLAND_IMAGE = '/island/isla-nv1.webp'

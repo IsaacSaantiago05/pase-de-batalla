@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { ApiError } from '@shared/api'
 import { PasswordRequirements } from '@shared/PasswordRequirements'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
-import { Button, ChipButton, EmptyState, FieldLabel, Icon, InputField, Notice, SectionTitle, StatusChip } from '@shared/ui'
+import { Button, ChipButton, EmptyState, FieldLabel, Icon, InputField, Notice, SectionTitle, SkeletonList, StatusChip } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { apiDelete, apiGet, apiPost, apiPut, listData } from '../lib/api'
 
@@ -39,6 +39,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function AdministratorsPage() {
   const [items, setItems] = useState<AdminItem[]>([])
+  // Falso hasta la primera respuesta, para no decir "sin administradores" antes de tiempo.
+  const [loaded, setLoaded] = useState(false)
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [nombre, setNombre] = useState('')
   const [correo, setCorreo] = useState('')
@@ -76,6 +78,8 @@ export function AdministratorsPage() {
       setBusinesses(listData(businessesRes.data))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible cargar datos')
+    } finally {
+      setLoaded(true)
     }
   }
 
@@ -228,7 +232,8 @@ export function AdministratorsPage() {
       {error && <Notice tone="error">{error}</Notice>}
       {message && <Notice tone="success">{message}</Notice>}
 
-      <SectionTitle className="text-ink-40">Administradores registrados ({items.length})</SectionTitle>
+      <SectionTitle className="text-ink-40">{loaded ? `Administradores registrados (${items.length})` : 'Administradores registrados'}</SectionTitle>
+      {!loaded && <SkeletonList actions chip grid label="Cargando administradores..." lead="circle" lines={2} />}
       <div className="grid gap-3 md:grid-cols-2">
         {items.map((item) => (
           <div className="pb-card flex flex-col gap-3 rounded-2xl p-4" key={item.id} style={{ opacity: item.estado ? 1 : 0.6 }}>
@@ -379,7 +384,7 @@ export function AdministratorsPage() {
           </div>
         ))}
       </div>
-      {items.length === 0 && !error && <EmptyState icon="shield" title="Sin administradores" />}
+      {loaded && items.length === 0 && !error && <EmptyState icon="shield" title="Sin administradores" />}
     </AdminPage>
   )
 }

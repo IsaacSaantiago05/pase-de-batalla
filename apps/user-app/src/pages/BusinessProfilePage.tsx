@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { BusinessContact, BusinessCover, BusinessLinks, businessAccent } from '@shared/business-profile'
+import { BusinessContact, BusinessCover, BusinessCoverSkeleton, BusinessLinks, businessAccent } from '@shared/business-profile'
 import type { BusinessProfile } from '@shared/business-profile'
-import { BackButton, LoadingState, Notice, ScreenHeader, SectionTitle } from '@shared/ui'
+import { BackButton, Notice, ScreenHeader, SectionTitle, SkeletonCard, SkeletonGroup, SkeletonList } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { MiniaturaPieza } from '../island/Miniatura'
 import { apiGet, listData } from '../lib/api'
@@ -40,12 +40,35 @@ export function BusinessProfilePage() {
     apiGet<{ saldo_global: number }>('/points/balance').then((response) => setBalance(response.data.saldo_global)).catch(() => setBalance(null))
   }, [])
 
-  // Sin datos todavia (o con error) se muestra el encabezado normal para poder volver.
-  if (!business) {
+  // Con error se muestra el encabezado normal para poder volver.
+  if (!business && error) {
     return (
       <Page>
         <ScreenHeader onBack={goBack} title="NEGOCIO" />
-        <div className="px-5 pb-6">{error ? <Notice tone="error">{error}</Notice> : <LoadingState text="Cargando negocio..." />}</div>
+        <div className="px-5 pb-6">
+          <Notice tone="error">{error}</Notice>
+        </div>
+      </Page>
+    )
+  }
+
+  // Mientras carga: esqueleto con la forma del perfil y el boton de volver en su lugar.
+  if (!business) {
+    return (
+      <Page>
+        <SkeletonGroup label="Cargando negocio...">
+          <BusinessCoverSkeleton
+            topLeft={
+              <div className="rounded-xl" data-theme="dark" style={{ background: 'rgba(8,12,24,0.7)', backdropFilter: 'blur(6px)' }}>
+                <BackButton onBack={goBack} />
+              </div>
+            }
+          />
+          <div className="flex flex-col gap-3 px-5 pb-8 pt-5">
+            <SkeletonCard lines={1} />
+            <SkeletonCard lines={1} />
+          </div>
+        </SkeletonGroup>
       </Page>
     )
   }
@@ -83,7 +106,7 @@ export function BusinessProfilePage() {
             )}
           </div>
           {rewards === null ? (
-            <LoadingState text="Cargando recompensas..." />
+            <SkeletonList count={2} label="Cargando recompensas..." lines={1} />
           ) : rewards.length === 0 ? (
             <p className="pb-soft rounded-xl px-4 py-3 text-sm text-ink-40">Este negocio aún no tiene recompensas disponibles.</p>
           ) : (

@@ -4,7 +4,7 @@ import { ApiError } from '@shared/api'
 import { Dialog } from '@shared/Dialog'
 import { PasswordRequirements } from '@shared/PasswordRequirements'
 import { PASSWORD_REQUIREMENTS_ERROR, meetsAllRequirements } from '@shared/password'
-import { Button, ChipButton, EmptyState, FieldLabel, FilterTabs, Icon, InputField, LoadingState, Notice, StatusChip, formatDate } from '@shared/ui'
+import { Button, ChipButton, EmptyState, FieldLabel, FilterTabs, Icon, InputField, Notice, SkeletonList, StatusChip, formatDate } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { apiGet, apiPatch, apiPut, listData } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
@@ -263,7 +263,7 @@ export function UsersPage() {
 
       {error && <Notice tone="error">{error}</Notice>}
 
-      {items === null && !error && <LoadingState />}
+      {items === null && !error && <SkeletonList actions chip grid label="Cargando cuentas..." lead="circle" lines={3} />}
 
       {items !== null && (
         <div className="grid gap-3 md:grid-cols-2">

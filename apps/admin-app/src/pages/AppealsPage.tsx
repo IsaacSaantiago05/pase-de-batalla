@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Dialog } from '@shared/Dialog'
-import { Button, ChipButton, EmptyState, FieldLabel, Icon, LoadingState, Notice, SectionTitle, StatusChip, formatDate } from '@shared/ui'
+import { Button, ChipButton, EmptyState, FieldLabel, Icon, Notice, SectionTitle, SkeletonList, StatusChip, formatDate } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { apiGet, apiPatch, listData } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
@@ -181,7 +181,7 @@ export function AppealsPage() {
       {error && <Notice tone="error">{error}</Notice>}
       {message && <Notice tone="success">{message}</Notice>}
 
-      {pending === null && !error && <LoadingState />}
+      {pending === null && !error && <SkeletonList actions chip grid label="Cargando apelaciones..." lead="circle" lines={2} />}
 
       {pending !== null && (
         <>

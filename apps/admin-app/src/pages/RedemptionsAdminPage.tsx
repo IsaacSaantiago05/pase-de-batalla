@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Dialog } from '@shared/Dialog'
-import { Button, ChipButton, EmptyState, FilterTabs, InputField, LoadingState, Notice, StatusChip, formatDate, formatPoints } from '@shared/ui'
+import { Button, ChipButton, EmptyState, FilterTabs, InputField, Notice, SkeletonList, StatusChip, formatDate, formatPoints } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { apiGet, apiPatch, listData } from '../lib/api'
 
@@ -183,7 +183,7 @@ export function RedemptionsAdminPage() {
       {message && <Notice tone="success">{message}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
 
-      {rows === null && <LoadingState />}
+      {rows === null && !error && <SkeletonList actions chip grid label="Cargando canjes..." lead="none" lines={1} />}
 
       <div className="grid gap-3 md:grid-cols-2">
         {(rows ?? []).map((row) => {
