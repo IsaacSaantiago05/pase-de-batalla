@@ -327,7 +327,7 @@ Estadisticas (ADMINISTRADOR_NEGOCIO: su negocio; ADMINISTRADOR_GENERAL: toda la 
 
 QR:
 
-- GET /api/qr (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL). Cada codigo incluye `negocio_nombre` y `productos` (los productos de la venta que lo origino; lista vacia si se genero por cantidad de puntos). Acepta `estado` con uno o varios estados separados por coma (`ACTIVO`, `UTILIZADO`, `EXPIRADO`, `CANCELADO`); se filtra por el estado real, asi que un ACTIVO ya vencido cuenta como EXPIRADO. El panel pide por defecto `estado=ACTIVO,UTILIZADO`.
+- GET /api/qr (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL). Cada codigo incluye `negocio_nombre`, `usuario_nombre` (quien lo canjeo, o `null`) y `productos` (los productos de la venta que lo origino; lista vacia si se genero por cantidad de puntos). Acepta `estado` con uno o varios estados separados por coma (`ACTIVO`, `UTILIZADO`, `EXPIRADO`, `CANCELADO`); se filtra por el estado real, asi que un ACTIVO ya vencido cuenta como EXPIRADO. El panel pide por defecto `estado=ACTIVO,UTILIZADO`.
 - GET /api/qr/{qrCode} (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL). Trae ademas `usuario_nombre`, el nombre de quien lo canjeo (`null` si nadie). Mientras el QR vigente esta en pantalla, el panel lo consulta cada 3 segundos (hasta 5 segundos despues de que vence) para mostrar "Canjeado por *cliente*, +N puntos" en cuanto el cliente lo escanea, en lugar de "QR expirado".
 - GET /api/qr/{qrCode}/image (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL)
 - POST /api/qr/generate (solo ADMINISTRADOR_GENERAL). Cuerpo: `{"negocio_id": 1, "puntos": 40}`; ambos obligatorios, puntos de 1 a 100000. El administrador de negocio genera sus QR desde sus productos con POST /api/sales.
@@ -341,7 +341,7 @@ Recompensas:
 - GET /api/rewards (CLIENTE: solo activas, con stock y de negocios activos / ADMIN: gestion por negocio). Cada recompensa incluye `negocio_nombre`. 20 por pagina (`per_page` hasta 100, `page` para las siguientes); el cliente y el administrador general filtran con `negocio_id`. En la app del cliente, "Recompensas" trae "Ver más" y un selector de negocio.
 - GET /api/rewards/{reward}: una recompensa por id, para abrirla por enlace aunque en la lista quede detras de "Ver más". Al cliente le responde 404 ("La recompensa no existe o ya no está disponible.") si esta desactivada, agotada o es de un negocio suspendido o dado de baja; al administrador de negocio, 403 si es de otro negocio.
 - POST /api/rewards (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL)
-- PUT /api/rewards/{reward} (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL). Con `cantidad_disponible` (entero de 0 a 100000) el negocio repone o corrige las existencias de sus recompensas.
+- PUT /api/rewards/{reward} (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL). Con `cantidad_disponible` (entero de 0 a 100000) el negocio repone o corrige las existencias de sus recompensas. Tambien corrige `nombre`, `descripcion` y `puntos_requeridos`; si se mandan, nombre y puntos no pueden quedar vacios ("Escribe el nombre de la recompensa.", "Indica los puntos requeridos."). Cambiar los puntos no afecta a los canjes ya hechos: cada canje guarda los puntos que costo.
 - PATCH /api/rewards/{reward}/status (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL)
 - POST /api/rewards/{reward}/photo: sube o cambia la foto del articulo. Se envia como `multipart/form-data` en el campo `imagen` (JPG, PNG o WebP, maximo 2 MB). El negocio solo en sus recompensas; el administrador general en cualquiera.
 - DELETE /api/rewards/{reward}/photo: quita la foto del articulo.
@@ -353,6 +353,7 @@ Canjes:
 - GET /api/redemptions/my (solo CLIENTE). 20 por pagina (`per_page` hasta 100, `page`); "Mis canjes" trae "Ver más".
 - POST /api/redemptions (solo CLIENTE). Pide el correo verificado: sin verificar responde 403 "Verifica tu correo para poder canjear recompensas."
 - GET /api/redemptions/business (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL). `vista=por_atender` trae los PENDIENTE y CONFIRMADO del mas viejo al mas nuevo; `vista=historial`, los COMPLETADO y CANCELADO del mas nuevo al mas viejo; sin `vista`, todos del mas nuevo al mas viejo (otro valor responde 422). 20 por pagina (`per_page` hasta 100). Para las siguientes se usa `despues_de` (en "Por atender") o `antes_de` (en el historial) con el id del ultimo canje que ya se tiene, asi no se salta ninguno cuando los que estan en pantalla pasan al historial; `page` tambien funciona. El panel muestra las dos vistas como pestañas "Por atender" e "Historial" con "Ver más", y al confirmar, entregar o cancelar cambia la tarjeta ahi mismo sin recargar la lista.
+- GET /api/redemptions/business/summary (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL): `por_atender`, cuantos canjes PENDIENTE y CONFIRMADO hay (los del negocio para su administrador; todos para el general).
 - PATCH /api/redemptions/{redemption}/status (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL). Recibe `estado` (CONFIRMADO, COMPLETADO o CANCELADO) y, solo al cancelar, `motivo` (opcional, maximo 255).
 
 El canje sigue un orden fijo: PENDIENTE → CONFIRMADO → COMPLETADO (entregado). Marcar como entregado un canje sin confirmar responde 422 ("Primero confirma el canje antes de marcarlo como entregado."). Se puede cancelar mientras este PENDIENTE o CONFIRMADO; COMPLETADO y CANCELADO ya no cambian. Al cancelar se repone la existencia y los puntos vuelven al cliente en ese momento (movimiento AJUSTE sin `otorgado_por`, con el motivo "Devolución: canje de «...» cancelado por {negocio}"). El motivo que escriba el administrador se guarda en `canjes.motivo_cancelacion`; si el canje se cancela porque el negocio se suspende o se da de baja, queda "El negocio se suspendió." o "El negocio se dio de baja."; si el cliente elimina su cuenta, "El cliente eliminó su cuenta.". Cada canje trae `motivo_cancelacion` y `negocio_nombre`.
@@ -423,12 +424,12 @@ Rutas funcionales iniciales:
 - /points
 - /scan-qr
 - /rewards
-- /rewards/:id
-- /redemptions
+- /rewards/:id (al confirmar dice cuantos puntos le quedaran; al terminar muestra el numero de canje)
+- /redemptions (numero de canje, negocio donde se recoge y que sigue segun el estado)
 - /notifications (avisos de sus canjes; la campana esta en el encabezado del inicio)
 - /history
 - /businesses
-- /businesses/:id (perfil del negocio: portada, foto de perfil, la mascota que regala para la isla y enlaces)
+- /businesses/:id (perfil del negocio: portada, foto de perfil, hasta 4 de sus recompensas con "Ver todas" (abre /rewards?negocio=id ya filtrada), la mascota que regala para la isla y enlaces)
 - /profile
 - /terms y /privacy (Terminos y Condiciones y Aviso de Privacidad; publicas, se leen sin iniciar sesion)
 
@@ -486,12 +487,12 @@ En /profile esta el selector de tema (Automatico, Claro u Oscuro). Ver "Tema cla
 Rutas funcionales iniciales:
 
 - /login
-- /dashboard
+- /dashboard ("Gestionar canjes" muestra cuantos hay por atender, igual que Apelaciones)
 - /business ("Mi negocio": portada, foto de perfil, descripcion, direccion, telefono, enlaces y la pieza de regalo; el administrador general elige el negocio)
-- /qr (generar QR de una compra y listado de codigos)
+- /qr (generar QR de una compra y listado de codigos; la columna "Usuario" muestra el nombre de quien lo canjeo y la vista del QR ya no enseña el token)
 - /points
-- /rewards
-- /redemptions
+- /rewards ("Editar" corrige nombre, descripcion y puntos; "Editar cantidad", las existencias; el administrador general elige el negocio por nombre al crear una)
+- /redemptions (cada tarjeta muestra el numero de canje, el mismo que ve el cliente)
 - /clients (clientes del negocio; uno que elimino su cuenta aparece como "Cuenta eliminada", sin correo)
 - /users (todas las cuentas: buscar, corregir el correo de un cliente, restablecer su contraseña, desactivar y reactivar; solo administrador general)
 - /businesses (alta de negocios; suspender, reactivar y dar de baja; solo administrador general)
@@ -859,6 +860,7 @@ Cobertura actual minima:
 - Verificacion en dos pasos desde la propia cuenta (`tests/Feature/Auth/TwoFactorSelfServiceTest.php`): el estado y los codigos que quedan; solo con una sesion completa de administrador general (la que solo sirve para configurarla, la de un administrador de negocio y la de un cliente reciben 403); codigos de respaldo nuevos con contraseña y codigo (una contraseña equivocada no gasta el codigo de respaldo, los anteriores dejan de servir y no se cierran sesiones); un codigo de respaldo tambien sirve y se gasta; al cambiar de telefono el anterior sigue sirviendo hasta confirmar, y al confirmar se cierran las otras sesiones pero no la actual, dejan de servir la clave y los codigos anteriores y la confirmacion sirve una sola vez; cambio con un codigo de respaldo (telefono perdido); la clave nueva vence a los 15 minutos; las contraseñas equivocadas cuentan para el mismo bloqueo que el inicio de sesion; quitar la verificacion descarta un cambio pendiente
 - Verificacion en dos pasos (`tests/Feature/Auth/TwoFactorTest.php` y `tests/Unit/TotpTest.php`): los codigos coinciden con los vectores de prueba del RFC 6238; un administrador de negocio entra con la contraseña y no tiene nada que configurar, aunque le hayan quedado datos de cuando era obligatoria (un desafio suyo ya no abre sesion); la migracion se la quita solo a los administradores de negocio; la primera sesion del administrador general solo sirve para configurarla; activarla entrega una sesion completa y 8 codigos de respaldo (guardados como huellas) y la clave se guarda cifrada; despues la contraseña sola no abre sesion; codigo equivocado, codigo repetido, desafio vencido, alterado o ya usado; cada codigo de respaldo sirve una vez; 10 codigos equivocados bloquean la cuenta una hora; una cuenta desactivada entre la contraseña y el codigo no entra; un administrador general se la quita a otro (no a si mismo ni a un administrador de negocio, y un administrador de negocio no puede quitarla); el comando `dos-factores:quitar` (solo con administradores generales); los clientes no cambian. Las pruebas que entran al panel por la API usan `panelToken()` de `tests/TestCase.php`, que hace los dos pasos con el administrador general y solo la contraseña con los de negocio.
 - Listas de canjes y recompensas (`tests/Feature/Rewards/RedemptionListsTest.php`): los pendientes viejos siguen en "Por atender" aunque haya mas de 20 canjes nuevos; el historial no los incluye; `despues_de` y `antes_de` traen lo que sigue sin repetir; una vista desconocida responde 422; el administrador de negocio solo ve los suyos aunque mande otro `negocio_id`; "Mis canjes" y las recompensas del cliente se paginan y se filtran por negocio; una recompensa por id solo la abre el cliente si la puede canjear y el administrador de negocio si es suya; GET /api/qr/{id} dice quien lo canjeo
+- Mejoras de uso de recompensas (`tests/Feature/Rewards/RewardUsabilityTest.php`): el negocio corrige nombre, descripcion y puntos de su recompensa sin tocar las existencias; nombre vacio o 0 puntos responden 422 con el mensaje en español; no edita recompensas de otro negocio; el contador de canjes por atender cuenta solo pendientes y confirmados (los del negocio o todos para el general) y un cliente no lo consulta; el listado de QR trae el nombre de quien canjeo cada uno
 - Recodificacion de fotos (`tests/Feature/Security/ImageReencodingTest.php`): una foto con EXIF y un programa pegado al final se guarda limpia; un PNG pierde sus textos y conserva la transparencia; el formato se decide por el contenido; WebP se conserva; datos que no son imagen responden 422; si la nueva falla, la foto anterior se queda.
 
 ## Pendiente para la siguiente fase

@@ -66,12 +66,17 @@ export function DashboardPage() {
   const [closing, setClosing] = useState(false)
   // Apelaciones que esperan respuesta (solo el administrador general).
   const [pendingAppeals, setPendingAppeals] = useState(0)
+  // Canjes que faltan por entregar (pendientes y confirmados), para "Gestionar canjes".
+  const [pendingRedemptions, setPendingRedemptions] = useState(0)
   // Notificaciones sin leer del negocio (canjes de sus recompensas).
   const { unread } = useNotifications()
 
   useEffect(() => {
     apiGet<Me>('/auth/me').then((response) => setMe(response.data)).catch(() => setMe(null))
     apiGet<Summary>('/statistics').then((response) => setSummary(response.data)).catch(() => setSummary(null))
+    apiGet<{ por_atender: number }>('/redemptions/business/summary')
+      .then((response) => setPendingRedemptions(response.data.por_atender))
+      .catch(() => setPendingRedemptions(0))
     if (isGeneral) {
       apiGet<{ pendientes: number }>('/admin/appeals/summary')
         .then((response) => setPendingAppeals(response.data.pendientes))
@@ -205,11 +210,15 @@ export function DashboardPage() {
             {isGeneral ? 'RECOMPENSAS' : 'MIS RECOMPENSAS'}
           </Link>
           <Link
-            className="pb-soft w-full rounded-xl py-3 text-center font-display text-sm font-bold tracking-widest text-ink-60 transition-all active:scale-95"
+            className="pb-soft flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl py-3 text-center font-display text-sm font-bold tracking-widest text-ink-60 transition-all active:scale-95"
             to="/redemptions"
           >
-            <Icon className="mr-1.5" color="currentColor" name="clipboard" />
-            GESTIONAR CANJES
+            <span>
+              <Icon className="mr-1.5" color="currentColor" name="clipboard" />
+              GESTIONAR CANJES
+            </span>
+            {/* Igual que Apelaciones: cuantos esperan que se confirmen o se entreguen. */}
+            {pendingRedemptions > 0 && <StatusChip label={`${pendingRedemptions} por atender`} status="PENDIENTE" />}
           </Link>
         </div>
 

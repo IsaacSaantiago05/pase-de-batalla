@@ -198,6 +198,9 @@ export function RedemptionsAdminPage() {
                 <StatusChip label={row.estado === 'COMPLETADO' ? 'Entregado' : undefined} status={row.estado} />
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-40">
+                {/* El mismo numero que ve el cliente en "Mis canjes", para encontrar su canje. */}
+                <span className="font-mono-game font-bold text-ink-60">Canje #{row.id}</span>
+                <span>·</span>
                 <span>{row.recompensa_nombre ?? '-'}</span>
                 <span>·</span>
                 <span className="font-mono-game text-yellow">-{formatPoints(row.puntos_utilizados)} pts</span>
@@ -254,7 +257,7 @@ export function RedemptionsAdminPage() {
         {cancelling && (
           <>
             <p>
-              Vas a cancelar el canje de <strong className="text-ink">{cancelling.recompensa_nombre ?? 'la recompensa'}</strong> de <strong className="text-ink">{clientName(cancelling)}</strong>.
+              Vas a cancelar el canje #{cancelling.id} de <strong className="text-ink">{cancelling.recompensa_nombre ?? 'la recompensa'}</strong> de <strong className="text-ink">{clientName(cancelling)}</strong>.
             </p>
             <p>
               Se le {cancelling.puntos_utilizados === 1 ? 'devolverá' : 'devolverán'} <strong className="text-yellow">{points(cancelling.puntos_utilizados)}</strong>, la recompensa vuelve a tus existencias y el cliente recibe un aviso. No se puede deshacer.

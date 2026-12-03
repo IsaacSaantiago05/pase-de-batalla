@@ -82,6 +82,22 @@ class RedemptionController extends Controller
         return $this->success('Canjes del negocio obtenidos correctamente.', RedemptionResource::collection($query->paginate($this->perPage($request))));
     }
 
+    /**
+     * Cuantos canjes faltan por entregar (pendientes y confirmados): el inicio del panel lo muestra en
+     * "Gestionar canjes". El administrador de negocio cuenta solo los de su negocio; el general, todos.
+     */
+    public function businessSummary(Request $request): JsonResponse
+    {
+        $actor = $request->user();
+        $query = Redemption::query()->whereIn('estado', RedemptionService::UNDELIVERED);
+
+        if ($actor->hasRole('ADMINISTRADOR_NEGOCIO')) {
+            $query->whereHas('reward', fn ($subQuery) => $subQuery->where('negocio_id', $actor->negocio_id));
+        }
+
+        return $this->success('Resumen de canjes obtenido correctamente.', ['por_atender' => $query->count()]);
+    }
+
     // Tamaño de pagina pedido (?per_page), entre 1 y 100; 20 si no se indica.
     private function perPage(Request $request): int
     {
