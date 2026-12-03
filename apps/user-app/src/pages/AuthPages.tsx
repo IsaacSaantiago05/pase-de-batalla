@@ -7,6 +7,7 @@ import { useCaptcha } from '@shared/captcha'
 import type { CaptchaChallenge } from '@shared/captcha'
 import { AVISO_SIMPLIFICADO, LEGAL } from '@shared/legal'
 import { CasillaTerminos, TERMINOS_SIN_ACEPTAR } from '@shared/LegalAcceptance'
+import { ThemeChoice } from '@shared/ThemeSelector'
 import { BackButton, Button, GLOW_SCREEN_BACKGROUND, GlowButton, Icon, InputField, Notice } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { useGoBack } from '../components/AppLayout'
@@ -304,6 +305,9 @@ export function RegisterPage() {
   return (
     <AuthShell icon="sword" subtitle="Comienza tu aventura hoy" title="Crear Cuenta">
       <form className="flex flex-col gap-6" noValidate onSubmit={onSubmit}>
+        {/* Quien llega por primera vez elige como ver la app; se guarda en este telefono y se cambia despues en Perfil. */}
+        <ThemeChoice hint="Puedes cambiarlo cuando quieras en tu perfil." />
+
         <div className="flex flex-col gap-4">
           <InputField
             autoCapitalize="none"

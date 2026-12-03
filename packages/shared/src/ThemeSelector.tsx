@@ -1,5 +1,6 @@
 // Selector de tema (Automatico, Claro, Oscuro). Comun a user-app y admin-app.
 // La preferencia se guarda en el navegador y se aplica al momento (ver theme.ts).
+// ThemeChoice, al final, es la eleccion corta entre Oscuro y Claro de la pantalla para crear cuenta.
 import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { alpha } from './colors'
@@ -73,6 +74,50 @@ export function ThemeSelector({ className = '' }: { className?: string }) {
           )
         })}
       </div>
+    </fieldset>
+  )
+}
+
+// Al crear la cuenta: Oscuro o Claro, con el mismo aspecto que los campos del formulario. Se aplica al momento, asi
+// la pantalla misma muestra como se vera la app. Si la preferencia guardada es Automatico, ninguna aparece marcada.
+// Primero Oscuro, el tema original.
+const CHOICES = OPTIONS.filter((option) => option.key !== 'auto').reverse()
+
+export function ThemeChoice({ hint }: { hint?: string }) {
+  const [preference, setPreference] = useThemePreference()
+  const name = useId()
+  const hintId = `${name}-hint`
+
+  return (
+    <fieldset aria-describedby={hint ? hintId : undefined} className="flex flex-col gap-1.5">
+      <legend className="mb-1.5 font-display text-xs font-semibold uppercase tracking-widest text-ink-60">Tema de la app</legend>
+      {/* Botones de opcion nativos (ocultos a la vista): se manejan con las flechas del teclado. */}
+      <div className="grid grid-cols-2 gap-3">
+        {CHOICES.map((option) => {
+          const active = option.key === preference
+
+          return (
+            <label
+              className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl px-3 font-display text-sm font-bold tracking-wider transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-gold ${active ? 'text-gold-hi' : 'text-ink-60'}`}
+              key={option.key}
+              style={
+                active
+                  ? { background: alpha('var(--pb-gold)', 16), border: `1px solid ${alpha('var(--pb-gold)', 55)}` }
+                  : { background: 'var(--pb-field-bg)', border: '1px solid var(--pb-field-line)' }
+              }
+            >
+              <input checked={active} className="sr-only" name={name} onChange={() => setPreference(option.key)} type="radio" value={option.key} />
+              {option.icon}
+              {option.label}
+            </label>
+          )
+        })}
+      </div>
+      {hint && (
+        <p className="text-xs text-ink-50" id={hintId}>
+          {hint}
+        </p>
+      )}
     </fieldset>
   )
 }

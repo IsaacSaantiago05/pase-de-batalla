@@ -390,7 +390,7 @@ El `nivel_requerido` de cada pieza es un nivel del pase de batalla. Hay piezas n
 Rutas funcionales iniciales:
 
 - /login
-- /register
+- /register (arriba del formulario se elige el tema, Oscuro o Claro; ver "Tema claro y oscuro")
 - /forgot-password
 - /reset-password (se abre desde el enlace del correo: toma el token y el correo del enlace y solo pide la contraseña nueva; con un enlace incompleto ofrece pedir uno nuevo)
 - /verify-email (escribir el codigo de 6 digitos que llega por correo)
@@ -547,11 +547,13 @@ Son textos redactados para el proyecto a partir de como funciona la plataforma; 
 
 Las dos apps tienen tema oscuro (el original, y el que se ve mientras no se elija otro) y tema claro. El selector esta en /profile (app del cliente) y en /account (panel), con tres opciones: Automatico (sigue al dispositivo), Claro y Oscuro. La preferencia se guarda en el navegador (`localStorage`, clave `pb_theme`), no en la cuenta: cada dispositivo recuerda la suya.
 
+Al crear la cuenta (/register de la app del cliente) tambien se elige, arriba del formulario: "Tema de la app" con Oscuro y Claro, con el mismo aspecto que los campos. Se aplica al momento, asi la pantalla muestra como se vera la app, y avisa que se puede cambiar despues en el perfil. Es la misma preferencia del navegador; si estaba en Automatico, ninguna de las dos aparece marcada. Es `ThemeChoice`, en `packages/shared/src/ThemeSelector.tsx`.
+
 Como funciona:
 
 - `packages/shared/src/theme.ts` lee la preferencia y escribe `data-theme="light"` o `data-theme="dark"` en `<html>`. Cada `index.html` repite esa lectura en un script corto para que la pantalla no parpadee al abrir la app.
 - `packages/shared/src/theme.css` define los colores de cada tema como variables `--pb-*` (seccion "Temas") y los expone como clases de Tailwind. Para ajustar el tema claro basta cambiar los valores del bloque `[data-theme='light']`.
-- `packages/shared/src/ThemeSelector.tsx` es el selector, comun a las dos apps.
+- `packages/shared/src/ThemeSelector.tsx` es el selector, comun a las dos apps, y la eleccion corta del registro (`ThemeChoice`).
 - La pantalla de la isla (/island) sigue el tema elegido, como las demas. Solo la escena 3D (el cielo, la rejilla y las casillas marcadas) se ve igual en los dos temas: su contenedor lleva `data-theme="dark"`. Tambien lo llevan los botones que van encima de una foto de portada.
 
 Reglas para que una pantalla nueva se lea en los dos temas:
