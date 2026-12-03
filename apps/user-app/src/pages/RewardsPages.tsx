@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { alpha, tone } from '@shared/colors'
-import { Button, ChevronRight, EmptyState, Icon, LoadingState, Notice, ScreenHeader, StatusChip, formatDate, formatPoints, statusTone } from '@shared/ui'
+import { Button, ChevronRight, EmptyState, Icon, Notice, ScreenHeader, SkeletonList, StatusChip, formatDate, formatPoints, statusTone } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, listData } from '../lib/api'
@@ -32,7 +32,7 @@ type Redemption = {
 
 const PER_PAGE = 20
 
-// Lista que llega por paginas con "Ver mas". `rows` es null mientras llega la primera, para mostrar "Cargando..."
+// Lista que llega por paginas con "Ver mas". `rows` es null mientras llega la primera, para mostrar el esqueleto
 // en lugar de la lista vacia. Cada carga tiene un numero: si llega la respuesta de una vieja (por ejemplo, de otro
 // filtro) se ignora.
 function usePagedList<T extends { id: number }>(url: (page: number) => string, errorText: string) {
@@ -212,7 +212,7 @@ export function RewardsPage() {
 
       <div className="px-5 pb-6">
         {error && <Notice tone="error">{error}</Notice>}
-        {rows === null && <LoadingState />}
+        {rows === null && !error && <SkeletonList grid label="Cargando recompensas..." lines={2} />}
         <div className="grid gap-3 md:grid-cols-2">
           {rewards.map((reward) => (
             <RewardCard balance={balance} key={reward.id} reward={reward} />
@@ -254,7 +254,7 @@ export function RedemptionsPage() {
       <ScreenHeader onBack={goBack} title="MIS CANJES" />
       <div className="px-5 pb-6">
         {error && <Notice tone="error">{error}</Notice>}
-        {list.rows === null && <LoadingState />}
+        {list.rows === null && !error && <SkeletonList chip grid label="Cargando canjes..." lead="circle" lines={3} />}
         <div className="grid gap-3 md:grid-cols-2">
           {rows.map((row) => {
             const color = tone(statusTone(row.estado))

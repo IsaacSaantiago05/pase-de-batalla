@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { EmptyState, FieldLabel, Icon, Notice, formatDate, formatPoints } from '@shared/ui'
+import { EmptyState, FieldLabel, Icon, Notice, SkeletonList, formatDate, formatPoints } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { apiGet, listData } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
@@ -28,7 +28,8 @@ export function BusinessClientsPage() {
   const isGeneral = getAdminSession()?.role === 'ADMINISTRADOR_GENERAL'
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [businessId, setBusinessId] = useState('')
-  const [clients, setClients] = useState<Client[]>([])
+  // null mientras carga, para no decir "sin clientes" antes de tiempo.
+  const [clients, setClients] = useState<Client[] | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -45,13 +46,26 @@ export function BusinessClientsPage() {
       return
     }
 
+    // Si se cambia de negocio antes de que llegue la respuesta anterior, esa respuesta ya no se usa.
+    let current = true
     const query = isGeneral ? `?negocio_id=${businessId}` : ''
+
+    setClients(null)
     apiGet<Client[]>(`/business-clients${query}`)
       .then((response) => {
+        if (!current) return
         setError('')
         setClients(listData(response.data))
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'No fue posible cargar clientes'))
+      .catch((err) => {
+        if (!current) return
+        setClients([])
+        setError(err instanceof Error ? err.message : 'No fue posible cargar clientes')
+      })
+
+    return () => {
+      current = false
+    }
   }, [isGeneral, businessId])
 
   return (
@@ -73,8 +87,9 @@ export function BusinessClientsPage() {
       )}
       {error && <Notice tone="error">{error}</Notice>}
 
+      {clients === null && !error && <SkeletonList grid label="Cargando clientes..." lead="circle" lines={2} />}
       <div className="grid gap-3 md:grid-cols-2">
-        {clients.map((client) => (
+        {clients?.map((client) => (
           <div className="pb-card flex items-start gap-3 rounded-2xl p-4" key={client.usuario_id}>
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg" style={{ background: 'var(--pb-veil-5)', border: '1px solid var(--pb-veil-8)' }}>
               <Icon name="avatar" />
@@ -94,7 +109,7 @@ export function BusinessClientsPage() {
           </div>
         ))}
       </div>
-      {clients.length === 0 && !error && <EmptyState icon="clients" title={isGeneral && !businessId ? 'Elige un negocio para ver sus clientes' : 'Sin clientes todavía'} />}
+      {clients?.length === 0 && !error && <EmptyState icon="clients" title={isGeneral && !businessId ? 'Elige un negocio para ver sus clientes' : 'Sin clientes todavía'} />}
     </AdminPage>
   )
 }

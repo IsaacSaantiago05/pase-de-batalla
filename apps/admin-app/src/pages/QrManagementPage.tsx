@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Button, ChipButton, FieldLabel, FilterTabs, GlowButton, InputField, Notice, SectionTitle, StatusChip, formatDate, formatPoints } from '@shared/ui'
+import { Button, ChipButton, FieldLabel, FilterTabs, GlowButton, InputField, Notice, SectionTitle, Skeleton, StatusChip, formatDate, formatPoints } from '@shared/ui'
 import { AdminPage, TableCard } from '../components/AdminLayout'
 import { apiGet, apiPatch, apiPost, listData } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
@@ -94,6 +94,8 @@ function statusOf(row: QrCode): QrStatus {
 export function QrManagementPage() {
   const isGeneral = getAdminSession()?.role === 'ADMINISTRADOR_GENERAL'
   const [rows, setRows] = useState<QrCode[]>([])
+  // Vista cuyo listado ya llego: mientras no sea la actual se muestran filas fantasma (y no el aviso de "sin codigos").
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null)
   const [products, setProducts] = useState<Product[]>([])
   const [businesses, setBusinesses] = useState<Business[]>([])
   const [puntos, setPuntos] = useState('')
@@ -120,14 +122,20 @@ export function QrManagementPage() {
   // Vista actual del listado, para recargarlo desde la revision periodica del QR sin usar una vista vieja.
   const viewQueryRef = useRef(currentView.query)
   viewQueryRef.current = currentView.query
+  // Si la vista no se pudo cargar tambien cuenta como cargada: queda el aviso de error.
+  const loadingList = loadedQuery !== currentView.query
 
   const loadQrCodes = async (query = viewQueryRef.current) => {
     try {
       const response = await apiGet<QrListPayload>(`/qr${query}`)
+      // Si mientras tanto se cambio de vista, esta respuesta ya no aplica.
+      if (query !== viewQueryRef.current) return
       setRows(listData(response.data))
     } catch (err) {
+      if (query !== viewQueryRef.current) return
       setError(err instanceof Error ? err.message : 'No fue posible cargar codigos QR')
     }
+    setLoadedQuery(query)
   }
 
   useEffect(() => {
@@ -526,7 +534,19 @@ export function QrManagementPage() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {/* Filas fantasma mientras carga la vista: una celda gris por columna. */}
+            {loadingList &&
+              Array.from({ length: 5 }, (_, index) => (
+                <tr aria-busy="true" className="pb-skeleton-group" key={`cargando-${index}`}>
+                  {Array.from({ length: isGeneral ? 7 : 6 }, (_, column) => (
+                    <td key={column}>
+                      {index === 0 && column === 0 && <span className="sr-only">Cargando códigos QR...</span>}
+                      <Skeleton className="h-3.5 w-16" />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            {!loadingList && rows.map((row) => (
               <tr key={row.id}>
                 {isGeneral && <td>{row.negocio_nombre ?? `#${row.negocio_id}`}</td>}
                 <td>{conceptOf(row)}</td>
@@ -554,7 +574,7 @@ export function QrManagementPage() {
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="py-4 text-center text-sm text-ink-30">{currentView.empty}</p>}
+        {!loadingList && rows.length === 0 && <p className="py-4 text-center text-sm text-ink-30">{currentView.empty}</p>}
       </TableCard>
       <p className="text-xs text-ink-30">
         Se muestran los 20 más recientes. Los códigos que nadie canjeó (expirados o cancelados) se eliminan solos a los 30 días; los canjeados se conservan.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { dual } from '@shared/colors'
-import { ChevronRight, ChipButton, EmptyState, GlowButton, Icon, LoadingState, Notice, ProgressBar, ScreenHeader, SectionTitle, formatPoints } from '@shared/ui'
+import { ChevronRight, ChipButton, EmptyState, GlowButton, Icon, Notice, ProgressBar, ScreenHeader, SectionTitle, Skeleton, SkeletonGroup, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { BADGES, BadgeIcon, badgeInk, badgeName } from '../components/Badge'
 import { apiGet, apiPost } from '../lib/api'
@@ -147,8 +147,18 @@ export function BattlePassPage() {
               <p className="mb-1 font-display text-xs font-bold uppercase tracking-widest text-purple-hi">
                 {info.badge ? badgeName(info.badge) : 'Tu progreso'}
               </p>
-              <p className="pb-text-gold font-display text-3xl font-bold">NIVEL {info.level}</p>
-              {!info.noTiers && <p className="font-display text-xs font-semibold tracking-wider text-ink-40">de {info.maxLevel}</p>}
+              {/* Mientras carga, bloques en lugar de "NIVEL 1 de 1", que no es el progreso real. */}
+              {loading ? (
+                <div aria-hidden="true" className="flex flex-col gap-2 py-1">
+                  <Skeleton className="h-7 w-32" />
+                  <Skeleton className="h-3 w-12" />
+                </div>
+              ) : (
+                <>
+                  <p className="pb-text-gold font-display text-3xl font-bold">NIVEL {info.level}</p>
+                  {!info.noTiers && <p className="font-display text-xs font-semibold tracking-wider text-ink-40">de {info.maxLevel}</p>}
+                </>
+              )}
             </div>
             <div
               className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl text-4xl"
@@ -159,10 +169,17 @@ export function BattlePassPage() {
           </div>
 
           <ProgressBar color="#7c3aed" current={info.barCurrent} height={12} max={info.barMax} />
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <span className="font-mono-game text-xs" style={{ color: dual('oklch(82.7% 0.119 306.383)', '#7e22ce') }}>{formatPoints(info.earned)} PTS ganados</span>
-            <span className="font-mono-game text-xs text-ink-40">{info.maxed ? 'NIVEL MÁXIMO' : `${formatPoints(info.goal)} PTS`}</span>
-          </div>
+          {loading ? (
+            <div aria-hidden="true" className="mt-2 flex items-center justify-between gap-3">
+              <Skeleton className="h-3 w-28" />
+              <Skeleton className="h-3 w-14" />
+            </div>
+          ) : (
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <span className="font-mono-game text-xs" style={{ color: dual('oklch(82.7% 0.119 306.383)', '#7e22ce') }}>{formatPoints(info.earned)} PTS ganados</span>
+              <span className="font-mono-game text-xs text-ink-40">{info.maxed ? 'NIVEL MÁXIMO' : `${formatPoints(info.goal)} PTS`}</span>
+            </div>
+          )}
           {!info.maxed && !info.noTiers && progress && (
             <p className="mt-2 text-xs text-ink-50">
               Te faltan {points(info.remaining)} para el nivel {info.nextLevel}.
@@ -171,7 +188,22 @@ export function BattlePassPage() {
         </div>
       </div>
 
-      {loading && <LoadingState text="Cargando progreso..." />}
+      {loading && (
+        // Filas de nivel fantasma, con la forma de LevelRow, mientras llega el progreso.
+        <SkeletonGroup className="flex flex-col gap-2 px-5 pb-6 pt-4" label="Cargando progreso...">
+          <Skeleton className="mb-1 h-3 w-24" />
+          {Array.from({ length: 5 }, (_, index) => (
+            <div className="pb-card flex items-center gap-3 rounded-2xl p-3" key={index}>
+              <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-3 w-2/5" />
+                <Skeleton className="h-3.5 w-1/4" />
+              </div>
+              <Skeleton className="h-7 w-16 shrink-0 rounded-lg" />
+            </div>
+          ))}
+        </SkeletonGroup>
+      )}
       <div className="flex flex-col gap-3 px-5">
         {error && <Notice tone="error">{error}</Notice>}
         {feedback && <Notice tone="success">{feedback}</Notice>}

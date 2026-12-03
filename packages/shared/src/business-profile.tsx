@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { readable } from './colors'
 import { Icon } from './icons'
+import { Skeleton } from './ui'
 
 export type BusinessLink = {
   nombre: string
@@ -141,6 +142,26 @@ export function BusinessCover({ nombre, descripcion, logoUrl, portadaUrl, accent
         </div>
         <h2 className="mt-3 font-display text-2xl font-bold tracking-wide text-ink">{nombre}</h2>
         <p className="mt-1 text-sm text-ink-60">{descripcion ?? 'Negocio participante'}</p>
+      </div>
+    </div>
+  )
+}
+
+// Esqueleto de la portada mientras carga el perfil: mismo alto, foto de perfil, nombre y descripcion. `topLeft` deja
+// el boton de volver a mano mientras tanto.
+export function BusinessCoverSkeleton({ topLeft }: { topLeft?: ReactNode }) {
+  return (
+    <div aria-hidden="true">
+      <div className="relative aspect-[16/9] max-h-64 w-full">
+        <Skeleton className="absolute inset-0 rounded-none" />
+        {topLeft && <div className="absolute left-4 top-4">{topLeft}</div>}
+      </div>
+      <div className="relative px-5">
+        <div className="-mt-12 h-24 w-24 rounded-full p-1" style={{ background: 'var(--pb-bg)' }}>
+          <Skeleton className="h-full w-full rounded-full" />
+        </div>
+        <Skeleton className="mt-3 h-6 w-1/2" />
+        <Skeleton className="mt-2 h-3.5 w-3/4" />
       </div>
     </div>
   )

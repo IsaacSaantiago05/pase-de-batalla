@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { alpha, dual, glow } from '@shared/colors'
-import { Button, Icon, LoadingState, Notice, ScreenHeader, formatPoints } from '@shared/ui'
+import { Button, Icon, Notice, ScreenHeader, Skeleton, SkeletonGroup, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, apiPost } from '../lib/api'
 import type { VerifyEmailState } from './VerifyEmailPage'
@@ -181,7 +181,29 @@ export function RewardDetailPage() {
 
       <div className="flex flex-1 flex-col gap-5 px-5 pb-8">
         {error && <Notice tone="error">{error}</Notice>}
-        {!reward && !error && <LoadingState />}
+        {!reward && !error && (
+          // Misma forma que el detalle: imagen, nombre y negocio, cuadro de puntos, descripcion y boton.
+          <SkeletonGroup className="flex flex-1 flex-col gap-5" label="Cargando recompensa...">
+            <Skeleton className="w-full rounded-3xl" style={{ height: 180 }} />
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-7 w-3/5" />
+              <Skeleton className="h-3.5 w-2/5" />
+            </div>
+            <div className="pb-card flex flex-col gap-4 rounded-2xl p-4">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div className="flex justify-between gap-4" key={index}>
+                  <Skeleton className="h-3.5 w-1/3" />
+                  <Skeleton className="h-3.5 w-12" />
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-4/5" />
+            </div>
+            <Skeleton className="mt-auto h-14 w-full rounded-xl" />
+          </SkeletonGroup>
+        )}
 
         {reward && (
           <>

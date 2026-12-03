@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { alpha } from '@shared/colors'
-import { ChipButton, Icon, LoadingState, Notice, ScreenHeader, SectionTitle } from '@shared/ui'
+import { ChipButton, Icon, Notice, ScreenHeader, SectionTitle, SkeletonList } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, apiPost, listData } from '../lib/api'
@@ -62,7 +62,7 @@ export function NotificationsPage() {
 
       <div className="flex flex-col gap-4 px-5 pb-8">
         {error && <Notice tone="error">{error}</Notice>}
-        {!rows && !error && <LoadingState text="Cargando notificaciones..." />}
+        {!rows && !error && <SkeletonList label="Cargando notificaciones..." lead="tile" lines={2} />}
 
         {rows && (
           <>

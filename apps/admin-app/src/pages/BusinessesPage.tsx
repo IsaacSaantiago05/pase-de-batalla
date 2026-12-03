@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Dialog } from '@shared/Dialog'
-import { Button, ChipButton, EmptyState, Icon, InputField, LoadingState, Notice, SectionTitle, StatusChip, formatDate, formatPoints } from '@shared/ui'
+import { Button, ChipButton, EmptyState, Icon, InputField, LoadingState, Notice, SectionTitle, SkeletonList, StatusChip, formatDate, formatPoints } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { apiGet, apiPatch, apiPost, listData } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
@@ -136,6 +136,8 @@ function AdminList({ admins }: { admins: Impact['administradores'] }) {
 export function BusinessesPage() {
   const isGeneral = getAdminSession()?.role === 'ADMINISTRADOR_GENERAL'
   const [items, setItems] = useState<Business[]>([])
+  // Falso hasta la primera respuesta, para no decir "sin negocios" antes de tiempo.
+  const [loaded, setLoaded] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [updatingId, setUpdatingId] = useState<number | null>(null)
@@ -156,6 +158,8 @@ export function BusinessesPage() {
       setItems(listData(response.data))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible cargar los negocios')
+    } finally {
+      setLoaded(true)
     }
   }
 
@@ -275,7 +279,8 @@ export function BusinessesPage() {
       {error && <Notice tone="error">{error}</Notice>}
       {message && <Notice tone="success">{message}</Notice>}
 
-      <SectionTitle className="text-ink-40">Negocios registrados ({current.length})</SectionTitle>
+      <SectionTitle className="text-ink-40">{loaded ? `Negocios registrados (${current.length})` : 'Negocios registrados'}</SectionTitle>
+      {!loaded && <SkeletonList actions chip grid label="Cargando negocios..." lead="circle" lines={2} />}
       <div className="grid gap-3 md:grid-cols-2">
         {current.map((business) => (
           <div className="pb-card flex min-w-0 flex-col gap-3 rounded-2xl p-4" key={business.id}>
@@ -310,7 +315,7 @@ export function BusinessesPage() {
           </div>
         ))}
       </div>
-      {current.length === 0 && !error && <EmptyState icon="business" title="Sin negocios" />}
+      {loaded && current.length === 0 && !error && <EmptyState icon="business" title="Sin negocios" />}
 
       {retired.length > 0 && (
         <section className="flex flex-col gap-3">

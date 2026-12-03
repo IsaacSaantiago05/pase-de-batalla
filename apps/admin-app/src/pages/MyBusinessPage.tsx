@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, ChangeEvent, FormEvent } from 'react'
 import { ApiError } from '@shared/api'
-import { BusinessContact, BusinessCover, BusinessLinks, MAX_BUSINESS_LINKS, businessAccent } from '@shared/business-profile'
+import { BusinessContact, BusinessCover, BusinessCoverSkeleton, BusinessLinks, MAX_BUSINESS_LINKS, businessAccent } from '@shared/business-profile'
 import type { BusinessProfile } from '@shared/business-profile'
-import { Button, ChipButton, EmptyState, FieldLabel, Icon, InputField, LoadingState, Notice, SectionTitle } from '@shared/ui'
+import { Button, ChipButton, EmptyState, FieldLabel, Icon, InputField, Notice, SectionTitle, Skeleton, SkeletonGroup } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { GiftPieceSection } from '../components/GiftPieceSection'
 import { apiDelete, apiGet, apiPut, apiUpload, listData } from '../lib/api'
@@ -322,7 +322,15 @@ export function MyBusinessPage() {
         </div>
       )}
 
-      {loading && <LoadingState text="Cargando negocio..." />}
+      {loading && (
+        // Forma de la vista previa del perfil mientras carga.
+        <SkeletonGroup className="flex flex-col gap-3" label="Cargando negocio...">
+          <Skeleton className="h-3 w-48" />
+          <div className="pb-card overflow-hidden rounded-2xl pb-5">
+            <BusinessCoverSkeleton />
+          </div>
+        </SkeletonGroup>
+      )}
       {error && <Notice tone="error">{error}</Notice>}
       {message && <Notice tone="success">{message}</Notice>}
 

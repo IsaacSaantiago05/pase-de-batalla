@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { dual } from '@shared/colors'
 import { ApiError } from '@shared/api'
-import { ChipButton, Icon, InputField, StatusChip, formatPoints } from '@shared/ui'
+import { ChipButton, Icon, InputField, SkeletonList, StatusChip, formatPoints } from '@shared/ui'
 import { apiGet, apiPatch, apiPost, apiPut } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
 import { BUSINESS_PRODUCT_MAX, POINTS_RULE, PRODUCT_MAX } from '../lib/limits'
@@ -45,6 +45,8 @@ export function ProductsAdminPage() {
   // El negocio tiene un tope de puntos por producto; el administrador general puede pasarlo.
   const maxPoints = isGeneral ? PRODUCT_MAX : BUSINESS_PRODUCT_MAX
   const [rows, setRows] = useState<Product[]>([])
+  // Falso hasta la primera respuesta, para no decir "sin productos" antes de tiempo.
+  const [loaded, setLoaded] = useState(false)
   const [nombre, setNombre] = useState('')
   const [descripcion, setDescripcion] = useState('')
   const [puntos, setPuntos] = useState('')
@@ -61,6 +63,8 @@ export function ProductsAdminPage() {
       setRows(Array.isArray(payload) ? payload : (payload.data ?? []))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible cargar productos')
+    } finally {
+      setLoaded(true)
     }
   }
 
@@ -201,7 +205,8 @@ export function ProductsAdminPage() {
       </div>
 
       <div>
-        <h2 className="mb-3 text-xl font-semibold font-display tracking-wider text-ink">Listado ({rows.length})</h2>
+        <h2 className="mb-3 text-xl font-semibold font-display tracking-wider text-ink">{loaded ? `Listado (${rows.length})` : 'Listado'}</h2>
+        {!loaded && <SkeletonList actions chip grid label="Cargando productos..." lead="none" lines={1} />}
 
         {/* Tarjetas en lugar de tabla: en un telefono los botones quedan debajo de cada producto, siempre a la vista. */}
         <div className="grid gap-3 md:grid-cols-2">
@@ -283,7 +288,7 @@ export function ProductsAdminPage() {
           })}
         </div>
 
-        {rows.length === 0 && <p className="pb-card rounded-2xl p-4 text-sm text-ink-40">Sin productos todavía.</p>}
+        {loaded && rows.length === 0 && <p className="pb-card rounded-2xl p-4 text-sm text-ink-40">Sin productos todavía.</p>}
       </div>
     </div>
   )

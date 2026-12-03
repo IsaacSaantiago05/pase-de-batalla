@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { ApiError } from '@shared/api'
 import { IMAGE_ACCEPT, REWARD_PRESET, prepareImage } from '@shared/image'
-import { Button, ChipButton, EmptyState, FieldLabel, Icon, InputField, LoadingState, Notice, SectionTitle, StatusChip, formatPoints } from '@shared/ui'
+import { Button, ChipButton, EmptyState, FieldLabel, Icon, InputField, Notice, SectionTitle, SkeletonList, StatusChip, formatPoints } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, apiUpload, listData } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
@@ -71,7 +71,7 @@ function PhotoPicker({ photoUrl, label, disabled, onPick }: { photoUrl: string |
 export function RewardsAdminPage() {
   const isGeneral = getAdminSession()?.role === 'ADMINISTRADOR_GENERAL'
   const [rows, setRows] = useState<Reward[]>([])
-  // Hasta que llega la primera respuesta se muestra "Cargando..." en lugar de "Sin recompensas".
+  // Hasta que llega la primera respuesta se muestra el esqueleto en lugar de "Sin recompensas".
   const [loaded, setLoaded] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [nombre, setNombre] = useState('')
@@ -572,7 +572,7 @@ export function RewardsAdminPage() {
           )
         })}
       </div>
-      {!loaded && <LoadingState />}
+      {!loaded && !error && <SkeletonList actions chip grid label="Cargando recompensas..." lines={3} />}
       {loaded && rows.length > 0 && hasMore && (
         <Button className="w-full tracking-widest" disabled={loadingMore} onClick={() => void loadMore()} size="sm" variant="ghost">
           {loadingMore ? 'CARGANDO...' : 'VER MÁS'}

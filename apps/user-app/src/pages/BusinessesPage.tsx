@@ -3,19 +3,23 @@ import { Link } from 'react-router-dom'
 import { readable } from '@shared/colors'
 import { BusinessAvatar, businessAccent } from '@shared/business-profile'
 import type { BusinessProfile } from '@shared/business-profile'
-import { ChevronRight, EmptyState, Icon, Notice, ScreenHeader, SectionTitle } from '@shared/ui'
+import { ChevronRight, EmptyState, Icon, Notice, ScreenHeader, SectionTitle, SkeletonList } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, listData } from '../lib/api'
 
 export function BusinessesPage() {
   const goBack = useGoBack()
-  const [businesses, setBusinesses] = useState<BusinessProfile[]>([])
+  // null mientras carga, para no decir "aún no hay negocios" antes de tiempo.
+  const [businesses, setBusinesses] = useState<BusinessProfile[] | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
     apiGet<BusinessProfile[]>('/directory/businesses')
       .then((response) => setBusinesses(listData(response.data)))
-      .catch((err) => setError(err instanceof Error ? err.message : 'No fue posible cargar negocios'))
+      .catch((err) => {
+        setBusinesses([])
+        setError(err instanceof Error ? err.message : 'No fue posible cargar negocios')
+      })
   }, [])
 
   return (
@@ -23,10 +27,11 @@ export function BusinessesPage() {
       <ScreenHeader onBack={goBack} title="NEGOCIOS" />
 
       <div className="px-5 pb-6">
-        <SectionTitle className="mb-3 text-ink-40">{businesses.length} negocios participantes</SectionTitle>
+        <SectionTitle className="mb-3 text-ink-40">{businesses ? `${businesses.length} negocios participantes` : 'Negocios participantes'}</SectionTitle>
         {error && <Notice tone="error">{error}</Notice>}
+        {businesses === null && <SkeletonList grid label="Cargando negocios..." lead="avatar" lines={2} />}
         <div className="grid gap-3 md:grid-cols-2">
-          {businesses.map((business) => {
+          {businesses?.map((business) => {
             const color = businessAccent(business.id)
 
             return (
@@ -55,7 +60,7 @@ export function BusinessesPage() {
             )
           })}
         </div>
-        {businesses.length === 0 && !error && <EmptyState icon="business" title="Aún no hay negocios participantes" />}
+        {businesses?.length === 0 && !error && <EmptyState icon="business" title="Aún no hay negocios participantes" />}
 
         {/* Invitacion para los dueños de negocios: abre la pantalla con los contactos de WhatsApp. */}
         <Link
