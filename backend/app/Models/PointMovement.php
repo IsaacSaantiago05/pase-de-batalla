@@ -38,6 +38,12 @@ class PointMovement extends Model
         return $this->belongsTo(Business::class, 'negocio_id');
     }
 
+    // Administrador que hizo el ajuste o genero el QR de la venta (null en devoluciones y bonos).
+    public function grantedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'otorgado_por');
+    }
+
     public function qrCode(): BelongsTo
     {
         return $this->belongsTo(QrCode::class, 'qr_id');

@@ -19,6 +19,8 @@ class PointMovementResource extends JsonResource
             'qr_id' => $this->qr_id,
             'venta_id' => $this->venta_id,
             'otorgado_por' => $this->otorgado_por,
+            // Nombre de quien hizo el ajuste: solo en la lista de ajustes del administrador general.
+            'otorgado_por_nombre' => $this->whenLoaded('grantedBy', fn () => $this->grantedBy?->nombre),
             'cantidad' => $this->cantidad,
             'tipo' => $this->tipo,
             'motivo' => $this->motivo,

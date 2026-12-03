@@ -173,7 +173,11 @@ class ClientAndManagementTest extends TestCase
         // El ajuste manual cuenta como puntos ganados: con 120 el cliente llega al nivel 5 (pide 103).
         $this->seed(BattlePassTierSeeder::class);
         $this->assertSame(5, app(BattlePassService::class)->currentLevel($client));
-        $this->assertCount(1, $this->getJson('/api/points/adjustments')->assertOk()->json('data'));
+        // La lista de ajustes trae los nombres del cliente y de quien lo hizo, para no mostrar solo los ids.
+        $list = $this->getJson('/api/points/adjustments')->assertOk()->json('data');
+        $this->assertCount(1, $list);
+        $this->assertSame('Usuario c@example.com', $list[0]['usuario_nombre']);
+        $this->assertSame('Usuario g@example.com', $list[0]['otorgado_por_nombre']);
     }
 
     public function test_adjustment_rules(): void
