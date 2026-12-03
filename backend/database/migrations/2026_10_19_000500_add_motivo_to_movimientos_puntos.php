@@ -17,6 +17,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('movimientos_puntos', function (Blueprint $table) {
+            // En MySQL la llave foranea de negocio_id usa el indice compuesto (MySQL descarta el suyo al crearlo):
+            // se le devuelve un indice propio antes de quitarlo.
+            $table->index('negocio_id');
             $table->dropIndex(['negocio_id', 'usuario_id']);
             $table->dropColumn('motivo');
         });

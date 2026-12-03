@@ -156,7 +156,9 @@ class BusinessProfileTest extends TestCase
             ->assertJsonPath('data.enlaces.0.nombre', 'Ubicación')
             ->assertJsonPath('data.enlaces.1.url', 'https://www.instagram.com/sweetart');
 
-        $this->assertSame([
+        // assertEquals y no assertSame: MySQL guarda el JSON con las claves en otro orden ("url" antes que "nombre").
+        // Igual falla si se guardara la clave "extra" o si cambiara el orden de los enlaces.
+        $this->assertEquals([
             ['nombre' => 'Ubicación', 'url' => 'https://maps.app.goo.gl/abc123'],
             ['nombre' => 'Instagram', 'url' => 'https://www.instagram.com/sweetart'],
         ], $this->business->fresh()->enlaces);
