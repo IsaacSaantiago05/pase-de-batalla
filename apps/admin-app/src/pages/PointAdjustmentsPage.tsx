@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Button, InputField, Notice, Skeleton } from '@shared/ui'
+import { Button, InputField, Notice, SectionTitle, Skeleton, SkeletonList, formatDate } from '@shared/ui'
 import { AdminPage, TableCard } from '../components/AdminLayout'
 import { apiGet, apiPost, listData } from '../lib/api'
 
 type Adjustment = {
   id: number
   usuario_id: number
+  usuario_nombre?: string | null
   negocio_id: number | null
   otorgado_por: number | null
+  otorgado_por_nombre?: string | null
   cantidad: number
   motivo: string | null
   fecha: string
@@ -17,6 +19,18 @@ type Adjustment = {
 type AdjustResponse = {
   saldo_global: number
 }
+
+// Cuantos ajustes trae la consulta (los mas recientes).
+const PAGE_SIZE = 20
+
+// Si la cuenta ya no existe queda su numero, como en los movimientos de puntos.
+const clientName = (row: Adjustment) => row.usuario_nombre ?? `Cliente #${row.usuario_id}`
+
+const adminName = (row: Adjustment) => row.otorgado_por_nombre ?? (row.otorgado_por ? `Administrador #${row.otorgado_por}` : 'Sin registro')
+
+const amount = (row: Adjustment) => (row.cantidad > 0 ? `+${row.cantidad}` : String(row.cantidad))
+
+const amountColor = (row: Adjustment) => (row.cantidad < 0 ? 'var(--pb-red-ink)' : 'var(--pb-green-ink)')
 
 export function PointAdjustmentsPage() {
   const [rows, setRows] = useState<Adjustment[]>([])
@@ -83,51 +97,80 @@ export function PointAdjustmentsPage() {
       {message && <Notice tone="success">{message}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
 
-      <TableCard title="Ajustes recientes">
-        <table className="pb-table">
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Cliente</th>
-              <th>Puntos</th>
-              <th>Motivo</th>
-              <th>Hecho por</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <td>{new Date(row.fecha).toLocaleString()}</td>
-                <td>#{row.usuario_id}</td>
-                <td className="font-mono-game font-bold" style={{ color: row.cantidad < 0 ? 'var(--pb-red-ink)' : 'var(--pb-green-ink)' }}>
-                  {row.cantidad > 0 ? `+${row.cantidad}` : row.cantidad}
-                </td>
-                <td>{row.motivo ?? '-'}</td>
-                <td>#{row.otorgado_por ?? '-'}</td>
+      <SectionTitle className="text-ink-40">Ajustes recientes</SectionTitle>
+
+      {/* En el telefono, una tarjeta por ajuste: la tabla no cabe sin desplazarla de lado. */}
+      <div className="flex flex-col gap-2 md:hidden">
+        {rows.map((row) => (
+          <div className="pb-card flex items-start justify-between gap-3 rounded-2xl px-4 py-3" key={row.id}>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-ink">{clientName(row)}</p>
+              {row.motivo && <p className="mt-0.5 line-clamp-2 break-words text-xs text-ink-60">{row.motivo}</p>}
+              <p className="mt-0.5 text-xs text-ink-40">
+                Por {adminName(row)} · {formatDate(row.fecha, true)}
+              </p>
+            </div>
+            <span className="shrink-0 font-mono-game text-sm font-bold" style={{ color: amountColor(row) }}>
+              {amount(row)} pts
+            </span>
+          </div>
+        ))}
+        {!loaded && <SkeletonList chip label="Cargando ajustes..." lead="none" lines={2} />}
+        {loaded && rows.length === 0 && !error && <p className="pb-soft rounded-xl px-4 py-3 text-sm text-ink-40">Sin ajustes todavía.</p>}
+      </div>
+
+      {/* En pantallas anchas, la tabla. */}
+      <div className="hidden md:block">
+        <TableCard>
+          <table className="pb-table">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Motivo</th>
+                <th>Puntos</th>
+                <th>Hecho por</th>
+                <th>Fecha</th>
               </tr>
-            ))}
-            {/* Filas fantasma mientras cargan: una celda gris por columna. */}
-            {!loaded &&
-              Array.from({ length: 5 }, (_, index) => (
-                <tr aria-busy="true" className="pb-skeleton-group" key={`cargando-${index}`}>
-                  {Array.from({ length: 5 }, (_, column) => (
-                    <td key={column}>
-                      {index === 0 && column === 0 && <span className="sr-only">Cargando ajustes...</span>}
-                      <Skeleton className={`h-3.5 ${column === 3 ? 'w-28' : 'w-16'}`} />
-                    </td>
-                  ))}
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{clientName(row)}</td>
+                  <td>
+                    <span className="block max-w-80 break-words">{row.motivo ?? <span className="text-ink-40">Sin motivo</span>}</span>
+                  </td>
+                  <td className="whitespace-nowrap font-mono-game font-bold" style={{ color: amountColor(row) }}>
+                    {amount(row)}
+                  </td>
+                  <td>{adminName(row)}</td>
+                  <td className="whitespace-nowrap">{formatDate(row.fecha, true)}</td>
                 </tr>
               ))}
-            {loaded && rows.length === 0 && !error && (
-              <tr>
-                <td className="text-ink-40" colSpan={5}>
-                  Sin ajustes todavía.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </TableCard>
+              {/* Filas fantasma mientras cargan: una celda gris por columna. */}
+              {!loaded &&
+                Array.from({ length: 5 }, (_, index) => (
+                  <tr aria-busy="true" className="pb-skeleton-group" key={`cargando-${index}`}>
+                    {Array.from({ length: 5 }, (_, column) => (
+                      <td key={column}>
+                        {index === 0 && column === 0 && <span className="sr-only">Cargando ajustes...</span>}
+                        <Skeleton className={`h-3.5 ${column === 1 ? 'w-36' : column === 0 ? 'w-28' : 'w-16'}`} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              {loaded && rows.length === 0 && !error && (
+                <tr>
+                  <td className="text-ink-40" colSpan={5}>
+                    Sin ajustes todavía.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </TableCard>
+      </div>
+      {/* La consulta trae los 20 mas recientes: si llegaron 20, puede haber mas antiguos que no se muestran. */}
+      {rows.length >= PAGE_SIZE && <p className="text-xs text-ink-40">Se muestran los {PAGE_SIZE} ajustes más recientes.</p>}
     </AdminPage>
   )
 }

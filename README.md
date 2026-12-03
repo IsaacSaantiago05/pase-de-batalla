@@ -318,7 +318,7 @@ Clientes del negocio:
 
 Ajustes manuales (solo ADMINISTRADOR_GENERAL):
 
-- GET /api/points/adjustments
+- GET /api/points/adjustments: los 20 ajustes manuales mas recientes, cada uno con `usuario_nombre` (el cliente) y `otorgado_por_nombre` (quien lo hizo). En /adjustments el panel los muestra en tarjetas en el telefono y en una tabla (cliente, motivo, puntos, hecho por y fecha) en pantallas anchas; si la cuenta ya no existe queda "Cliente #id".
 - POST /api/points/adjustments. Cuerpo: `{"correo": "...", "cantidad": -10, "motivo": "...", "negocio_id": null}`. Motivo obligatorio (min. 5), solo clientes, nunca deja el saldo en negativo; guarda `otorgado_por` y `motivo`.
 
 Estadisticas (ADMINISTRADOR_NEGOCIO: su negocio; ADMINISTRADOR_GENERAL: toda la plataforma o `negocio_id`):

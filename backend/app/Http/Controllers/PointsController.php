@@ -96,6 +96,7 @@ class PointsController extends Controller
     public function adjustments(Request $request): JsonResponse
     {
         $adjustments = PointMovement::query()
+            ->with(['user:id,nombre', 'grantedBy:id,nombre'])
             ->where('tipo', 'AJUSTE')
             ->whereNotNull('otorgado_por')
             ->orderByDesc('id')
