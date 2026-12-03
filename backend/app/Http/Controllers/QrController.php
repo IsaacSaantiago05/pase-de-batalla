@@ -62,7 +62,8 @@ class QrController extends Controller
             return $this->error($exception->getMessage(), null, 404);
         }
 
-        return $this->success('Código QR obtenido correctamente.', new QrCodeResource($code));
+        // Con el nombre de quien lo canjeo: la pantalla del cajero lo consulta mientras muestra el QR.
+        return $this->success('Código QR obtenido correctamente.', new QrCodeResource($code->load('usedBy:id,nombre')));
     }
 
     public function image(Request $request, int $qrCode): JsonResponse

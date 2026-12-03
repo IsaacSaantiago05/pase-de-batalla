@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { ApiError } from '@shared/api'
 import { IMAGE_ACCEPT, REWARD_PRESET, prepareImage } from '@shared/image'
-import { Button, ChipButton, EmptyState, FieldLabel, Icon, InputField, Notice, SectionTitle, StatusChip, formatPoints } from '@shared/ui'
+import { Button, ChipButton, EmptyState, FieldLabel, Icon, InputField, LoadingState, Notice, SectionTitle, StatusChip, formatPoints } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, apiUpload, listData } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
@@ -60,6 +60,8 @@ function PhotoPicker({ photoUrl, label, disabled, onPick }: { photoUrl: string |
 export function RewardsAdminPage() {
   const isGeneral = getAdminSession()?.role === 'ADMINISTRADOR_GENERAL'
   const [rows, setRows] = useState<Reward[]>([])
+  // Hasta que llega la primera respuesta se muestra "Cargando..." en lugar de "Sin recompensas".
+  const [loaded, setLoaded] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [nombre, setNombre] = useState('')
   const [descripcion, setDescripcion] = useState('')
@@ -84,6 +86,8 @@ export function RewardsAdminPage() {
       setRows(listData(response.data))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible cargar recompensas')
+    } finally {
+      setLoaded(true)
     }
   }
 
@@ -373,7 +377,8 @@ export function RewardsAdminPage() {
           )
         })}
       </div>
-      {rows.length === 0 && !error && <EmptyState icon="reward" text="Crea la primera con el botón de arriba." title="Sin recompensas" />}
+      {!loaded && <LoadingState />}
+      {loaded && rows.length === 0 && !error && <EmptyState icon="reward" text="Crea la primera con el botón de arriba." title="Sin recompensas" />}
     </AdminPage>
   )
 }

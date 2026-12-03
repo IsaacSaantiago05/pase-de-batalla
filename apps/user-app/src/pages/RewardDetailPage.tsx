@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { dual } from '@shared/colors'
 import { Button, Icon, LoadingState, Notice, ScreenHeader, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
-import { apiGet, apiPost, listData } from '../lib/api'
+import { apiGet, apiPost } from '../lib/api'
 import type { VerifyEmailState } from './VerifyEmailPage'
 
 type Reward = {
@@ -43,18 +43,18 @@ export function RewardDetailPage() {
   const [emailVerified, setEmailVerified] = useState(true)
 
   useEffect(() => {
-    // La API no tiene detalle por id: la recompensa llega desde la lista; si se entra directo por URL se busca en ella.
+    // Desde la lista la recompensa llega ya cargada; si se entra directo por enlace se pide por su id (asi se
+    // encuentra aunque en la lista quede detras de "Ver mas"). La API responde 404 si ya no se puede canjear.
     const fromList = (location.state as { reward?: Reward } | null)?.reward
-    const rewardRequest: Promise<Reward | undefined> =
+    const rewardRequest: Promise<Reward> =
       fromList && String(fromList.id) === id
         ? Promise.resolve(fromList)
-        : apiGet<{ data: Reward[] }>('/rewards').then((response) => listData(response.data).find((item) => String(item.id) === id))
+        : apiGet<Reward>(`/rewards/${encodeURIComponent(id ?? '')}`).then((response) => response.data)
 
     Promise.all([rewardRequest, apiGet<BalancePayload>('/points/balance')])
       .then(([found, balanceResponse]) => {
         setBalance(balanceResponse.data.saldo_global)
-        if (found) setReward(found)
-        else setError('La recompensa no existe o ya no está disponible.')
+        setReward(found)
       })
       .catch((err) => setError(err instanceof Error ? err.message : 'No fue posible cargar la recompensa'))
 

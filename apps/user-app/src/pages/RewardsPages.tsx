@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { alpha, tone } from '@shared/colors'
-import { ChevronRight, EmptyState, Icon, Notice, ScreenHeader, StatusChip, formatDate, formatPoints, statusTone } from '@shared/ui'
+import { Button, ChevronRight, EmptyState, Icon, LoadingState, Notice, ScreenHeader, StatusChip, formatDate, formatPoints, statusTone } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, listData } from '../lib/api'
@@ -18,10 +18,6 @@ type Reward = {
   estado: boolean
 }
 
-type RewardListPayload = {
-  data: Reward[]
-}
-
 type Redemption = {
   id: number
   recompensa_nombre: string | null
@@ -32,22 +28,95 @@ type Redemption = {
   fecha: string
 }
 
-type RedemptionListPayload = {
-  data: Redemption[]
+const PER_PAGE = 20
+
+// Lista que llega por paginas con "Ver mas". `rows` es null mientras llega la primera, para mostrar "Cargando..."
+// en lugar de la lista vacia. Cada carga tiene un numero: si llega la respuesta de una vieja (por ejemplo, de otro
+// filtro) se ignora.
+function usePagedList<T extends { id: number }>(url: (page: number) => string, errorText: string) {
+  const [rows, setRows] = useState<T[] | null>(null)
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [error, setError] = useState('')
+  const requestRef = useRef(0)
+  const firstUrl = url(1)
+
+  useEffect(() => {
+    const requestId = ++requestRef.current
+    setRows(null)
+    setHasMore(false)
+
+    apiGet<T[]>(firstUrl)
+      .then((response) => {
+        if (requestId !== requestRef.current) return
+        const list = listData(response.data)
+        setError('')
+        setRows(list)
+        setPage(1)
+        setHasMore(list.length === PER_PAGE)
+      })
+      .catch((err) => {
+        if (requestId !== requestRef.current) return
+        setRows([])
+        setError(err instanceof Error ? err.message : errorText)
+      })
+  }, [firstUrl])
+
+  async function loadMore() {
+    const requestId = ++requestRef.current
+    setLoadingMore(true)
+
+    try {
+      const response = await apiGet<T[]>(url(page + 1))
+      if (requestId !== requestRef.current) return
+      const list = listData(response.data)
+      // Sin repetir lo que ya esta en pantalla (la lista pudo cambiar entre una pagina y otra).
+      setRows((current) => {
+        const seen = new Set((current ?? []).map((row) => row.id))
+        return [...(current ?? []), ...list.filter((row) => !seen.has(row.id))]
+      })
+      setPage(page + 1)
+      setHasMore(list.length === PER_PAGE)
+    } catch (err) {
+      if (requestId === requestRef.current) setError(err instanceof Error ? err.message : errorText)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  return { rows, hasMore, loadingMore, error, loadMore }
+}
+
+function MoreButton({ loading, onClick }: { loading: boolean; onClick: () => void }) {
+  return (
+    <Button className="mt-4 w-full tracking-widest" disabled={loading} onClick={onClick} size="sm" variant="ghost">
+      {loading ? 'CARGANDO...' : 'VER MÁS'}
+    </Button>
+  )
 }
 
 export function RewardsPage() {
   const goBack = useGoBack()
-  const [rewards, setRewards] = useState<Reward[]>([])
   const [balance, setBalance] = useState<number | null>(null)
-  const [error, setError] = useState('')
+  // Negocio elegido en el filtro ('' = todos) y la lista de negocios participantes para elegirlo.
+  const [businessId, setBusinessId] = useState('')
+  const [businesses, setBusinesses] = useState<{ id: number; nombre: string }[]>([])
+  const { rows, hasMore, loadingMore, error, loadMore } = usePagedList<Reward>((page) => {
+    const params = new URLSearchParams({ per_page: String(PER_PAGE), page: String(page) })
+    if (businessId) params.set('negocio_id', businessId)
+    return `/rewards?${params.toString()}`
+  }, 'No fue posible cargar recompensas')
+  const rewards = rows ?? []
 
   useEffect(() => {
-    apiGet<RewardListPayload>('/rewards')
-      .then((response) => setRewards(listData(response.data)))
-      .catch((err) => setError(err instanceof Error ? err.message : 'No fue posible cargar recompensas'))
     apiGet<{ saldo_global: number }>('/points/balance').then((response) => setBalance(response.data.saldo_global)).catch(() => setBalance(null))
+    apiGet<{ id: number; nombre: string }[]>('/directory/businesses')
+      .then((response) => setBusinesses(listData(response.data)))
+      .catch(() => setBusinesses([]))
   }, [])
+
+  const businessName = businesses.find((business) => String(business.id) === businessId)?.nombre
 
   return (
     <Page>
@@ -66,8 +135,25 @@ export function RewardsPage() {
         </Link>
       </div>
 
+      {businesses.length > 1 && (
+        <div className="mb-3 px-5">
+          <label className="sr-only" htmlFor="rewards-business">
+            Negocio
+          </label>
+          <select className="pb-input" id="rewards-business" onChange={(e) => setBusinessId(e.target.value)} value={businessId}>
+            <option value="">Todos los negocios</option>
+            {businesses.map((business) => (
+              <option key={business.id} value={business.id}>
+                {business.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="px-5 pb-6">
         {error && <Notice tone="error">{error}</Notice>}
+        {rows === null && <LoadingState />}
         <div className="grid gap-3 md:grid-cols-2">
           {rewards.map((reward) => {
             const affordable = balance !== null && balance >= reward.puntos_requeridos
@@ -122,7 +208,14 @@ export function RewardsPage() {
             )
           })}
         </div>
-        {rewards.length === 0 && !error && <EmptyState icon="reward" text="Los negocios aún no publican recompensas." title="Sin recompensas" />}
+        {rows !== null && rows.length === 0 && !error && (
+          <EmptyState
+            icon="reward"
+            text={businessName ? `${businessName} aún no tiene recompensas disponibles.` : 'Los negocios aún no publican recompensas.'}
+            title="Sin recompensas"
+          />
+        )}
+        {rewards.length > 0 && hasMore && <MoreButton loading={loadingMore} onClick={() => void loadMore()} />}
       </div>
     </Page>
   )
@@ -132,20 +225,16 @@ const statusIcon: Record<string, IconName> = { COMPLETADO: 'check', CONFIRMADO: 
 
 export function RedemptionsPage() {
   const goBack = useGoBack()
-  const [rows, setRows] = useState<Redemption[]>([])
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    apiGet<RedemptionListPayload>('/redemptions/my')
-      .then((response) => setRows(listData(response.data)))
-      .catch((err) => setError(err instanceof Error ? err.message : 'No fue posible cargar tus canjes'))
-  }, [])
+  const list = usePagedList<Redemption>((page) => `/redemptions/my?per_page=${PER_PAGE}&page=${page}`, 'No fue posible cargar tus canjes')
+  const { error, hasMore, loadingMore, loadMore } = list
+  const rows = list.rows ?? []
 
   return (
     <Page>
       <ScreenHeader onBack={goBack} title="MIS CANJES" />
       <div className="px-5 pb-6">
         {error && <Notice tone="error">{error}</Notice>}
+        {list.rows === null && <LoadingState />}
         <div className="grid gap-3 md:grid-cols-2">
           {rows.map((row) => {
             const color = tone(statusTone(row.estado))
@@ -167,7 +256,8 @@ export function RedemptionsPage() {
             )
           })}
         </div>
-        {rows.length === 0 && !error && <EmptyState icon="ticket" text="Canjea una recompensa para verla aquí." title="Sin canjes" />}
+        {list.rows !== null && rows.length === 0 && !error && <EmptyState icon="ticket" text="Canjea una recompensa para verla aquí." title="Sin canjes" />}
+        {rows.length > 0 && hasMore && <MoreButton loading={loadingMore} onClick={() => void loadMore()} />}
       </div>
     </Page>
   )
