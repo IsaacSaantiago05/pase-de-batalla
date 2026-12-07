@@ -12,8 +12,8 @@ type AuthResponse = {
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const [correo, setCorreo] = useState('admin@pasedebatalla.local')
-  const [password, setPassword] = useState('AdminDev1234')
+  const [correo, setCorreo] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   // Motivo por el que se cerro la sesion anterior (vencio, o el negocio fue suspendido), si lo hay.

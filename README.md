@@ -66,6 +66,10 @@ Usuario admin de desarrollo:
 - correo: admin@pasedebatalla.local
 - password: AdminDev1234
 
+El formulario de acceso del panel empieza vacío: estos datos se escriben a mano.
+
+En producción el seeder no usa esa contraseña. Hay que definir `ADMIN_GENERAL_PASSWORD` (y, si se quiere otro correo, `ADMIN_GENERAL_CORREO`) en el `.env` antes de sembrar. Sin ella, el seeder no crea la cuenta y lo avisa. Si la cuenta ya existe, sembrar de nuevo no le cambia la contraseña.
+
 ### Endpoints disponibles
 
 Auth:

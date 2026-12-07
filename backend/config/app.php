@@ -126,4 +126,20 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Administrador general inicial
+    |--------------------------------------------------------------------------
+    |
+    | Cuenta que crea AdminGeneralSeeder. En produccion la contrasena es
+    | obligatoria (ADMIN_GENERAL_PASSWORD): sin ella el seeder no crea la
+    | cuenta. En desarrollo, sin contrasena se usa la de desarrollo.
+    |
+    */
+
+    'admin_general' => [
+        'correo' => env('ADMIN_GENERAL_CORREO', 'admin@pasedebatalla.local'),
+        'password' => env('ADMIN_GENERAL_PASSWORD'),
+    ],
+
 ];
