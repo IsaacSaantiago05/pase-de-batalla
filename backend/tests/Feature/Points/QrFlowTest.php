@@ -88,6 +88,49 @@ class QrFlowTest extends TestCase
         $this->assertDatabaseCount('codigos_qr', 1);
     }
 
+    public function test_manual_qr_records_who_generated_it_and_the_movement_keeps_it(): void
+    {
+        $general = User::query()->create([
+            'nombre' => 'Admin General',
+            'correo' => 'general.qr.creador@example.com',
+            'password' => 'Password123',
+            'rol_id' => $this->adminGeneralRole->id,
+            'estado' => true,
+            'fecha_registro' => now(),
+        ]);
+
+        $client = User::query()->create([
+            'nombre' => 'Cliente QR',
+            'correo' => 'cliente.qr.creador@example.com',
+            'password' => 'Password123',
+            'rol_id' => $this->clienteRole->id,
+            'estado' => true,
+            'fecha_registro' => now(),
+        ]);
+
+        Sanctum::actingAs($general);
+        $qrId = (int) $this->postJson('/api/qr/generate', ['negocio_id' => $this->businessA->id, 'puntos' => 300])
+            ->assertCreated()
+            ->json('data.id');
+
+        // El QR sin venta guarda a su creador.
+        $qrCode = QrCode::query()->findOrFail($qrId);
+        $this->assertNull($qrCode->venta_id);
+        $this->assertSame($general->id, $qrCode->creado_por);
+
+        Sanctum::actingAs($client);
+        $this->postJson('/api/qr/redeem', ['token' => $qrCode->token])->assertCreated();
+
+        // Y el movimiento dice quien otorgo los puntos.
+        $this->assertDatabaseHas('movimientos_puntos', [
+            'qr_id' => $qrId,
+            'usuario_id' => $client->id,
+            'otorgado_por' => $general->id,
+            'cantidad' => 300,
+            'tipo' => 'GANANCIA',
+        ]);
+    }
+
     public function test_generated_qr_has_automatic_short_expiration(): void
     {
         $general = User::query()->create([

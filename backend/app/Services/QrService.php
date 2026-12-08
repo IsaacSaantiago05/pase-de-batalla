@@ -88,6 +88,7 @@ class QrService
         return QrCode::query()->create([
             'negocio_id' => $resolvedBusinessId,
             'venta_id' => $saleId,
+            'creado_por' => $actor->id,
             'token' => $this->generateUniqueToken(),
             'puntos' => $points,
             'estado' => 'ACTIVO',
@@ -168,7 +169,8 @@ class QrService
                 'negocio_id' => $qrCode->negocio_id,
                 'qr_id' => $qrCode->id,
                 'venta_id' => $qrCode->venta_id,
-                'otorgado_por' => $qrCode->sale?->creado_por,
+                // Quien genero el QR. Los QR anteriores a la columna creado_por solo lo tienen en su venta.
+                'otorgado_por' => $qrCode->creado_por ?? $qrCode->sale?->creado_por,
                 'cantidad' => $qrCode->puntos,
                 'tipo' => 'GANANCIA',
                 'fecha' => now(),
