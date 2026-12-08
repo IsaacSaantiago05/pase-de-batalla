@@ -25,6 +25,7 @@ class QrCode extends Model
     protected $fillable = [
         'negocio_id',
         'venta_id',
+        'creado_por',
         'token',
         'puntos',
         'estado',
@@ -48,6 +49,12 @@ class QrCode extends Model
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class, 'venta_id');
+    }
+
+    // Quien genero el QR: el administrador del negocio (desde una venta) o el administrador general (cantidad libre).
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creado_por');
     }
 
     public function usedBy(): BelongsTo
