@@ -14,6 +14,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public const LOGIN_ATTEMPTS_PER_IP = 20;
 
+    public const LOGIN_ATTEMPTS_PER_ACCOUNT_PER_HOUR = 10;
+
     public const API_REQUESTS_PER_MINUTE = 240;
 
     /**
@@ -33,15 +35,24 @@ class AppServiceProvider extends ServiceProvider
         // La app y el panel muestran la misma lista; los mensajes en español estan en App\Support\PasswordPolicy.
         Password::defaults(fn () => Password::min(8)->mixedCase()->numbers()->symbols());
 
-        // Dos limites a la vez: 5 intentos por minuto para un mismo correo desde una IP, y 20 por minuto desde
-        // una IP en total, para que tampoco sirva probar una contrasena comun contra muchos correos distintos.
+        // Tres limites a la vez: 5 intentos por minuto para un mismo correo desde una IP, 20 por minuto desde
+        // una IP en total, para que tampoco sirva probar una contrasena comun contra muchos correos distintos, y
+        // 10 por hora para un mismo correo venga de donde venga, para que cambiar de IP no de mas oportunidades.
+        // Cuentan todos los intentos, no solo los fallidos, y aplican igual exista o no la cuenta.
         RateLimiter::for('auth-login', function (Request $request): array {
             $correo = strtolower((string) $request->input('correo'));
 
-            return [
+            $limits = [
                 Limit::perMinute(5)->by($request->ip().'|'.$correo),
                 Limit::perMinute(self::LOGIN_ATTEMPTS_PER_IP)->by('ip:'.$request->ip()),
             ];
+
+            // Sin correo la peticion no pasa la validacion; asi no comparten un mismo contador todas las que llegan vacias.
+            if ($correo !== '') {
+                $limits[] = Limit::perHour(self::LOGIN_ATTEMPTS_PER_ACCOUNT_PER_HOUR)->by('correo:'.$correo);
+            }
+
+            return $limits;
         });
 
         // Tope general de la API con sesion iniciada, por cuenta. El uso normal queda muy por debajo (las apps
