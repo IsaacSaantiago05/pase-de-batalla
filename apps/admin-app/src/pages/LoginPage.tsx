@@ -4,8 +4,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AccessAppeal, accessBlockFrom } from '@shared/AccessAppeal'
 import type { AccessBlock } from '@shared/AccessAppeal'
 import { ApiError } from '@shared/api'
+import { sendWithCaptchaIfAsked } from '@shared/captcha'
+import type { CaptchaChallenge } from '@shared/captcha'
 import { Button, Icon, InputField, Notice } from '@shared/ui'
-import { apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
+import { apiGet, apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
 import { APP_NAME, sessionFrom, setAdminSession } from '../lib/auth'
 import type { PanelLogin } from '../lib/auth'
 
@@ -13,6 +15,9 @@ import type { PanelLogin } from '../lib/auth'
 type Challenge = { desafio: string; vence_en: number }
 
 type LoginResponse = Partial<PanelLogin> & { dos_factores?: Challenge }
+
+// Reto del captcha que el servidor pide tras varios intentos fallidos (se resuelve solo, ver @shared/captcha).
+const loadCaptcha = () => apiGet<CaptchaChallenge>('/auth/captcha').then((response) => response.data)
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -34,7 +39,10 @@ export function LoginPage() {
 
   // Quien apela no tiene sesion: se identifica con el correo y la contraseña que acaba de escribir.
   async function sendAppeal(mensaje: string) {
-    const response = await apiPost<{ bloqueo: AccessBlock | null }>('/auth/appeals', { correo, password, mensaje })
+    const response = await sendWithCaptchaIfAsked(
+      (captcha) => apiPost<{ bloqueo: AccessBlock | null }>('/auth/appeals', { correo, password, mensaje, captcha }),
+      loadCaptcha,
+    )
     setBlock(response.data.bloqueo)
     return response.message
   }
@@ -60,7 +68,11 @@ export function LoginPage() {
 
     try {
       // `app` le dice al servidor que se entra desde el panel: una cuenta de cliente se rechaza.
-      const response = await apiPost<LoginResponse>('/auth/login', { correo, password, app: APP_NAME })
+      // Tras varios intentos fallidos el servidor pide ademas el captcha: se resuelve solo y se reintenta.
+      const response = await sendWithCaptchaIfAsked(
+        (captcha) => apiPost<LoginResponse>('/auth/login', { correo, password, app: APP_NAME, captcha }),
+        loadCaptcha,
+      )
       const { dos_factores: nextChallenge, user, token } = response.data
 
       if (nextChallenge) {

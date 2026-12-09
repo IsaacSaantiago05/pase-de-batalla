@@ -6,6 +6,7 @@ use App\Models\Appeal;
 use App\Models\Business;
 use App\Models\User;
 use App\Notifications\AppealResolvedNotification;
+use App\Support\LoginCaptcha;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -86,14 +87,21 @@ class AppealService
      *
      * @return array<string, mixed>
      */
-    public function submit(string $email, #[\SensitiveParameter] string $password, string $message): array
+    public function submit(string $email, #[\SensitiveParameter] string $password, string $message, mixed $captcha = null): array
     {
+        // Comparte los fallos con el inicio de sesion: tras varios, primero el captcha y despues la contraseña.
+        LoginCaptcha::ensureSolved($email, request()->ip(), $captcha);
+
         // El guard de sesion, por nombre: comprueba las credenciales sin iniciar ninguna sesion.
         $guard = Auth::guard('web');
 
         if (! $guard->validate(['correo' => $email, 'password' => $password])) {
+            LoginCaptcha::recordFailure($email, request()->ip());
+
             throw ValidationException::withMessages(['correo' => [self::INVALID_CREDENTIALS]]);
         }
+
+        LoginCaptcha::clear($email);
 
         /** @var User $user */
         $user = $guard->getLastAttempted();

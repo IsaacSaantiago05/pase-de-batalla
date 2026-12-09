@@ -168,7 +168,8 @@ class AuthTest extends TestCase
             ->assertJsonPath('success', false)
             ->assertHeader('Retry-After');
         $this->assertMatchesRegularExpression(
-            '/^Demasiados intentos seguidos\. Espera \d+ segundos? y vuelve a intentarlo\.$/',
+            // Si los intentos tardaron menos de un segundo, la espera es de 60 segundos exactos y se escribe "1 minuto".
+            '/^Demasiados intentos seguidos\. Espera (\d+ segundos?|1 minuto) y vuelve a intentarlo\.$/',
             $limitedResponse->json('message'),
         );
     }

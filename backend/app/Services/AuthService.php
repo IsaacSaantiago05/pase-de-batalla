@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\AccessBlockedException;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\LoginCaptcha;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -97,11 +98,18 @@ class AuthService
      */
     public function login(array $payload): array
     {
+        // Tras varios fallos con ese correo o desde esa IP, primero el captcha y despues la contraseña.
+        LoginCaptcha::ensureSolved($payload['correo'], request()->ip(), $payload['captcha'] ?? null);
+
         if (! Auth::attempt(['correo' => $payload['correo'], 'password' => $payload['password']])) {
+            LoginCaptcha::recordFailure($payload['correo'], request()->ip());
+
             throw ValidationException::withMessages([
                 'correo' => ['Credenciales inválidas.'],
             ]);
         }
+
+        LoginCaptcha::clear($payload['correo']);
 
         /** @var User $user */
         $user = Auth::user();

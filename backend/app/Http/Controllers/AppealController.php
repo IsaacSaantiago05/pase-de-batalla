@@ -36,7 +36,7 @@ class AppealController extends Controller
     public function store(StoreAppealRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $status = $this->appeals->submit($validated['correo'], $validated['password'], $validated['mensaje']);
+        $status = $this->appeals->submit($validated['correo'], $validated['password'], $validated['mensaje'], $validated['captcha'] ?? null);
 
         return $this->success(self::SENT_MESSAGE, ['bloqueo' => $status], 201);
     }
