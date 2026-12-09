@@ -114,4 +114,16 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Contrasenas filtradas
+    |--------------------------------------------------------------------------
+    |
+    | Rechaza las contrasenas nuevas que aparecen en filtraciones conocidas (Have I Been Pwned). Las pruebas la
+    | apagan (phpunit.xml) para no depender de internet.
+    |
+    */
+
+    'check_leaked_passwords' => (bool) env('PASSWORD_CHECK_LEAKS', true),
+
 ];
