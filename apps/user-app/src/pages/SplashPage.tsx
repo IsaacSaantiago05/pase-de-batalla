@@ -1,6 +1,6 @@
 import { Navigate, useNavigate } from 'react-router-dom'
 import { dual } from '@shared/colors'
-import { GLOW_SCREEN_BACKGROUND, GlowButton, Icon, IslandView } from '@shared/ui'
+import { GLOW_SCREEN_BACKGROUND, GlowButton, Icon } from '@shared/ui'
 import { getSession } from '../lib/auth'
 
 export function SplashPage() {
@@ -48,10 +48,6 @@ export function SplashPage() {
             <span className="pb-text-gold text-4xl">Pase de</span>
             <span className="pb-text-gold -mt-2 text-5xl">Batalla</span>
           </h1>
-        </div>
-
-        <div className="w-full max-w-sm">
-          <IslandView level={12} size="md" />
         </div>
 
         <div className="text-center">
