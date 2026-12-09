@@ -62,6 +62,8 @@ class AccountDeletionService
             DB::table('notifications')->where('notifiable_type', $morphClass)->where('notifiable_id', $locked->id)->delete();
             DB::table('password_reset_tokens')->where('email', $locked->correo)->delete();
             DB::table('sessions')->where('user_id', $locked->id)->delete();
+            // Los dispositivos desde los que entraba (avisos de inicio de sesion nuevo).
+            DB::table('dispositivos_sesion')->where('usuario_id', $locked->id)->delete();
 
             $locked->emailVerificationCode()->delete();
             $locked->legalAcceptances()->delete();

@@ -7,7 +7,10 @@ use App\Models\Business;
 use App\Models\PointMovement;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\EmailChangedNotification;
+use App\Notifications\EmailVerificationCodeNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
@@ -167,8 +170,15 @@ class UserEmailChangeTest extends TestCase
         $this->login('cliente@example.com')->assertStatus(422)->assertJsonPath('errors.correo.0', 'Credenciales inválidas.');
         $this->login('corregido@example.com')->assertOk()->assertJsonPath('data.user.correo_verificado', false);
 
-        // El administrador no dispara correos: el cliente pide su codigo desde la app.
-        Notification::assertNothingSent();
+        // El administrador no dispara el codigo: el cliente lo pide desde la app. Solo sale el aviso de seguridad,
+        // a la direccion anterior (SecurityNoticeService).
+        Notification::assertNotSentTo($client, EmailVerificationCodeNotification::class);
+        Notification::assertSentTo(
+            new AnonymousNotifiable,
+            EmailChangedNotification::class,
+            fn ($notice, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'cliente@example.com',
+        );
+        Notification::assertSentTimes(EmailChangedNotification::class, 1);
     }
 
     public function test_general_admin_editing_other_data_keeps_the_sessions_and_the_verification(): void

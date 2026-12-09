@@ -9,6 +9,7 @@ use App\Models\Business;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AdministratorService;
+use App\Services\SecurityNoticeService;
 use App\Services\TwoFactorService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,10 @@ class AdministratorController extends Controller
 {
     use ApiResponse;
 
-    public function __construct(private readonly AdministratorService $administratorService)
+    public function __construct(
+        private readonly AdministratorService $administratorService,
+        private readonly SecurityNoticeService $securityNotices,
+    )
     {
     }
 
@@ -92,7 +96,15 @@ class AdministratorController extends Controller
             return $this->error(Business::RETIRED_MESSAGE, null, 422);
         }
 
+        $previousEmail = (string) $administrator->correo;
         $administrator->update($data);
+
+        if ($changesEmail) {
+            $this->securityNotices->emailChanged($administrator, $previousEmail, byAdministrator: true);
+        }
+        if ($resetsPassword) {
+            $this->securityNotices->passwordChanged($administrator, byAdministrator: true);
+        }
 
         if ($resetsPassword || $changesEmail) {
             // Al restablecer la contrasena o cambiar el correo se cierran las sesiones abiertas de esa cuenta.

@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\Business;
 use App\Models\User;
 use App\Services\EmailVerificationService;
+use App\Services\SecurityNoticeService;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -31,7 +32,10 @@ class UserController extends Controller
     // Valores que acepta el filtro `rol` de GET /api/users.
     private const FILTERABLE_ROLES = ['CLIENTE', 'ADMINISTRADOR_NEGOCIO', 'ADMINISTRADOR_GENERAL'];
 
-    public function __construct(private readonly EmailVerificationService $emailVerification)
+    public function __construct(
+        private readonly EmailVerificationService $emailVerification,
+        private readonly SecurityNoticeService $securityNotices,
+    )
     {
     }
 
@@ -187,11 +191,17 @@ class UserController extends Controller
             return $this->error(Business::RETIRED_MESSAGE, null, 422);
         }
 
+        $previousEmail = (string) $user->correo;
         $user->update($data);
 
         if ($changesEmail) {
             // El correo nuevo queda sin verificar: el cliente pide su codigo desde la app; aqui no se envia nada.
             $this->emailVerification->reset($user);
+            $this->securityNotices->emailChanged($user, $previousEmail, byAdministrator: true);
+        }
+
+        if ($resetsPassword) {
+            $this->securityNotices->passwordChanged($user, byAdministrator: true);
         }
 
         if ($changesEmail || $resetsPassword) {

@@ -12,9 +12,11 @@ use App\Models\Redemption;
 use App\Models\Reward;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\EmailChangedNotification;
 use App\Notifications\EmailVerificationCodeNotification;
 use App\Services\EmailVerificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -370,8 +372,15 @@ class EmailVerificationTest extends TestCase
         $this->putJson("/api/users/{$client->id}", ['correo' => 'corregido@example.com'])->assertOk()->assertJsonPath('data.correo_verificado', false);
 
         $this->assertFalse($client->fresh()->hasVerifiedEmail());
-        // El administrador no dispara correos: el cliente pide su codigo desde la app.
-        Notification::assertNothingSent();
+        // El administrador no dispara el codigo: el cliente lo pide desde la app. Solo sale el aviso de seguridad,
+        // a la direccion anterior (SecurityNoticeService).
+        Notification::assertNotSentTo($client->fresh(), EmailVerificationCodeNotification::class);
+        Notification::assertSentTo(
+            new AnonymousNotifiable,
+            EmailChangedNotification::class,
+            fn ($notice, array $channels, AnonymousNotifiable $notifiable): bool => $notifiable->routes['mail'] === 'cliente@example.com',
+        );
+        Notification::assertSentTimes(EmailChangedNotification::class, 1);
     }
 
     public function test_verification_is_only_for_client_accounts(): void

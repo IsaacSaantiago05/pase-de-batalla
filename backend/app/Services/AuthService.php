@@ -32,6 +32,7 @@ class AuthService
     public function __construct(
         private readonly EmailVerificationService $emailVerification,
         private readonly TwoFactorService $twoFactor,
+        private readonly SecurityNoticeService $securityNotices,
     ) {
     }
 
@@ -62,6 +63,9 @@ class AuthService
 
         // El registro solo existe en la app del cliente.
         $token = $user->createToken(self::APP_CLIENT)->plainTextToken;
+
+        // El dispositivo con el que se registra queda conocido: entrar despues desde el no genera aviso.
+        $this->securityNotices->rememberDevice($user);
 
         // La cuenta ya existe aunque el correo no salga: el codigo se puede pedir despues desde la app.
         $codeSent = $this->emailVerification->sendQuietly($user);
@@ -122,11 +126,15 @@ class AuthService
             }
 
             $token = $user->createToken($app, [TwoFactorService::SETUP_ABILITY])->plainTextToken;
+            $this->securityNotices->loginSucceeded($user);
 
             return [$user->load(['role', 'legalAcceptances']), $token, null];
         }
 
         $token = $user->createToken($app)->plainTextToken;
+
+        // Aviso por correo si entra desde un dispositivo que la cuenta no habia usado.
+        $this->securityNotices->loginSucceeded($user);
 
         return [$user->load(['role', 'legalAcceptances']), $token, null];
     }
@@ -146,6 +154,7 @@ class AuthService
         $this->ensureCanEnter($user, self::APP_PANEL);
 
         $token = $user->createToken(self::APP_PANEL)->plainTextToken;
+        $this->securityNotices->loginSucceeded($user);
 
         return [$user->load(['role', 'legalAcceptances']), $token];
     }
