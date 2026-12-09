@@ -13,6 +13,7 @@ use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\AppealService;
 use App\Services\AuthService;
+use App\Services\SecurityNoticeService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,7 @@ class AuthController extends Controller
     public function __construct(
         private readonly AuthService $authService,
         private readonly AppealService $appeals,
+        private readonly SecurityNoticeService $securityNotices,
     ) {
     }
 
@@ -148,6 +150,8 @@ class AuthController extends Controller
                 // Se cierran todas las sesiones abiertas: quien restablece la contrasena puede estar
                 // recuperando una cuenta que otra persona usaba.
                 $user->tokens()->delete();
+
+                $this->securityNotices->passwordChanged($user);
             }
         );
 

@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AccessAppeal, accessBlockFrom } from '@shared/AccessAppeal'
 import type { AccessBlock } from '@shared/AccessAppeal'
-import { useCaptcha } from '@shared/captcha'
+import { sendWithCaptchaIfAsked, useCaptcha } from '@shared/captcha'
 import type { CaptchaChallenge } from '@shared/captcha'
 import { AVISO_SIMPLIFICADO, LEGAL } from '@shared/legal'
 import { CasillaTerminos, TERMINOS_SIN_ACEPTAR } from '@shared/LegalAcceptance'
@@ -26,7 +26,8 @@ type AuthResponse = {
 
 type FieldErrors = Record<string, string>
 
-// Reto del captcha que piden el registro y "Olvide mi contraseña" (se resuelve solo, ver @shared/captcha).
+// Reto del captcha que piden el registro, "Olvide mi contraseña" y, tras varios fallos, el inicio de sesion y la
+// apelacion (se resuelve solo, ver @shared/captcha).
 const loadCaptcha = () => apiGet<CaptchaChallenge>('/auth/captcha').then((response) => response.data)
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -143,7 +144,10 @@ export function LoginPage() {
 
   // Quien apela no tiene sesion: se identifica con el correo y la contraseña que acaba de escribir.
   async function sendAppeal(mensaje: string) {
-    const response = await apiPost<{ bloqueo: AccessBlock | null }>('/auth/appeals', { correo: correo.trim(), password, mensaje })
+    const response = await sendWithCaptchaIfAsked(
+      (captcha) => apiPost<{ bloqueo: AccessBlock | null }>('/auth/appeals', { correo: correo.trim(), password, mensaje, captcha }),
+      loadCaptcha,
+    )
     setBlock(response.data.bloqueo)
     return response.message
   }
@@ -167,7 +171,11 @@ export function LoginPage() {
     try {
       // Credenciales incorrectas se muestran como aviso general: no se indica cual de los dos campos fallo.
       // `app` le dice al servidor que se entra desde la app del cliente: una cuenta de administrador se rechaza.
-      const response = await apiPost<AuthResponse>('/auth/login', { correo: correo.trim(), password, app: APP_NAME })
+      // Tras varios intentos fallidos el servidor pide ademas el captcha: se resuelve solo y se reintenta.
+      const response = await sendWithCaptchaIfAsked(
+        (captcha) => apiPost<AuthResponse>('/auth/login', { correo: correo.trim(), password, app: APP_NAME, captcha }),
+        loadCaptcha,
+      )
       // Si la cuenta aun no acepta los terminos vigentes, la app se lo pide antes de entrar (ProtectedRoute).
       const terminos = response.data.user.terminos_aceptados?.includes(LEGAL.version) ? LEGAL.version : undefined
       setSession({ token: response.data.token, role: response.data.user.rol, terminos })

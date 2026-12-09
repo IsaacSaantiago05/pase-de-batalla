@@ -8,6 +8,7 @@ use App\Http\Requests\User\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Services\AccountDeletionService;
 use App\Services\EmailVerificationService;
+use App\Services\SecurityNoticeService;
 use App\Support\ApiResponse;
 use App\Support\MediaStorage;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +23,7 @@ class ProfileController extends Controller
     public function __construct(
         private readonly EmailVerificationService $emailVerification,
         private readonly AccountDeletionService $accountDeletion,
+        private readonly SecurityNoticeService $securityNotices,
     ) {
     }
 
@@ -30,8 +32,17 @@ class ProfileController extends Controller
         $user = $request->user();
         $data = collect($request->validated())->only(['nombre', 'correo', 'password'])->all();
         $emailChanged = $request->changesEmail();
+        $previousEmail = (string) $user->correo;
 
         $user->update($data);
+
+        // Aviso por correo: el de la contraseña a la cuenta y el del correo a la direccion anterior.
+        if (array_key_exists('password', $data)) {
+            $this->securityNotices->passwordChanged($user);
+        }
+        if ($emailChanged) {
+            $this->securityNotices->emailChanged($user, $previousEmail);
+        }
 
         if (array_key_exists('password', $data) || $emailChanged) {
             // Cierra las demas sesiones abiertas al cambiar la contrasena o el correo.

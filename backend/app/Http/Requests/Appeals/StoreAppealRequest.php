@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Appeals;
 
+use App\Support\Captcha;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -32,6 +33,8 @@ class StoreAppealRequest extends FormRequest
             'correo' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
             'mensaje' => ['required', 'string', 'min:'.self::MIN_LENGTH, 'max:'.self::MAX_LENGTH],
+            // Revisa la contraseña como el inicio de sesion: tras varios fallos tambien pide el captcha (LoginCaptcha).
+            'captcha' => ['nullable', 'array'],
         ];
     }
 
@@ -47,6 +50,7 @@ class StoreAppealRequest extends FormRequest
             'mensaje.string' => 'El mensaje debe ser un texto.',
             'mensaje.min' => 'Explica con un poco más de detalle por qué pides que se revise (mínimo '.self::MIN_LENGTH.' caracteres).',
             'mensaje.max' => 'El mensaje no puede tener más de '.self::MAX_LENGTH.' caracteres.',
+            'captcha.array' => Captcha::FAILED,
         ];
     }
 }

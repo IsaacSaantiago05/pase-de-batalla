@@ -1,8 +1,10 @@
-// Captcha propio (prueba de trabajo) del registro y de "Olvide mi contraseña". Ver App\Support\Captcha en el backend.
+// Captcha propio (prueba de trabajo) del registro, de "Olvide mi contraseña" y, tras varios intentos fallidos, del
+// inicio de sesion y la apelacion. Ver App\Support\Captcha y App\Support\LoginCaptcha en el backend.
 //
 // El servidor entrega una `sal` y el SHA-256 de `sal + numero`; aqui se prueban numeros desde 0 hasta dar con el.
 // No hay casilla ni imagenes: el reto se resuelve en segundo plano mientras la persona llena el formulario.
 import { useCallback, useEffect, useRef } from 'react'
+import { ApiError } from './api'
 import { sha256 } from './sha256'
 
 export type CaptchaChallenge = {
@@ -78,6 +80,25 @@ export async function solveCaptcha(challenge: CaptchaChallenge, signal?: AbortSi
   }
 
   throw new Error('No se pudo resolver el reto de seguridad.')
+}
+
+// Inicio de sesion y apelacion: el servidor pide el captcha solo despues de varios intentos fallidos
+// (App\Support\LoginCaptcha). Se envia sin captcha y, si la respuesta lo pide (422 con `errors.captcha`), se
+// resuelve aqui y se repite el envio una vez. La persona solo nota una espera corta.
+export async function sendWithCaptchaIfAsked<T>(
+  send: (captcha?: CaptchaSolution) => Promise<T>,
+  load: () => Promise<CaptchaChallenge>,
+): Promise<T> {
+  try {
+    return await send()
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.status !== 422 || !err.fields.captcha) throw err
+
+    const challenge = await load()
+    const numero = await solveCaptcha(challenge)
+
+    return send({ sal: challenge.sal, reto: challenge.reto, firma: challenge.firma, numero })
+  }
 }
 
 type Ready = { solution: CaptchaSolution; expiresAt: number }
