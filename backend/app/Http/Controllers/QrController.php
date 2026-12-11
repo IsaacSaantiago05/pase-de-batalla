@@ -8,7 +8,6 @@ use App\Http\Resources\Points\PointMovementResource;
 use App\Http\Resources\Points\QrCodeResource;
 use App\Models\QrCode;
 use App\Services\BattlePassService;
-use App\Services\GiftPieceService;
 use App\Services\PointsService;
 use App\Services\QrService;
 use App\Support\ApiResponse;
@@ -26,7 +25,6 @@ class QrController extends Controller
         private readonly QrService $qrService,
         private readonly PointsService $pointsService,
         private readonly BattlePassService $battlePassService,
-        private readonly GiftPieceService $giftPieceService,
     ) {
     }
 
@@ -123,26 +121,12 @@ class QrController extends Controller
 
         $earnedPoints = $this->pointsService->getUserEarnedPoints($request->user());
 
-        // Si es la primera vez que gana puntos en ese negocio, recibe la pieza que el negocio regala. Los puntos
-        // ya quedaron guardados: si la entrega falla no se pierden, y la pieza le llega en su siguiente compra.
-        $gift = $movement->negocio_id === null
-            ? null
-            : rescue(fn () => $this->giftPieceService->grantAfterPurchase($request->user(), (int) $movement->negocio_id));
-
         return $this->success('Código QR canjeado correctamente.', [
             'movimiento' => new PointMovementResource($movement),
             'saldo_global' => $this->pointsService->getUserBalance($request->user()),
             // Nivel antes y despues de sumar estos puntos, para avisar al cliente cuando sube de nivel.
             'nivel_anterior' => $this->battlePassService->levelForPoints($earnedPoints - (int) $movement->cantidad),
             'nivel' => $this->battlePassService->levelForPoints($earnedPoints),
-            // Pieza para la isla que le regalo el negocio con esta compra, o null.
-            'pieza_regalo' => $gift === null ? null : [
-                'id' => $gift['pieza']->id,
-                'nombre' => $gift['pieza']->nombre,
-                'recurso' => $gift['pieza']->recurso,
-                'categoria' => $gift['pieza']->categoria,
-                'negocio_nombre' => $gift['negocio']->nombre,
-            ],
         ], 201);
     }
 }

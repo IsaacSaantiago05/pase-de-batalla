@@ -10,7 +10,6 @@ use App\Http\Controllers\BusinessProfileController;
 use App\Http\Controllers\CaptchaController;
 use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\EmailVerificationController;
-use App\Http\Controllers\IslandController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PointsController;
@@ -116,9 +115,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
         Route::post('/{business}/logo', [BusinessProfileController::class, 'updateLogo']);
         Route::delete('/{business}/logo', [BusinessProfileController::class, 'deleteLogo']);
         Route::put('/{business}/links', [BusinessProfileController::class, 'updateLinks']);
-        // Pieza de la isla que el negocio regala a sus clientes.
-        Route::get('/{business}/gift-piece', [BusinessProfileController::class, 'giftPiece']);
-        Route::put('/{business}/gift-piece', [BusinessProfileController::class, 'updateGiftPiece']);
     });
 
     Route::prefix('points')->middleware('role:CLIENTE,ADMINISTRADOR_NEGOCIO,ADMINISTRADOR_GENERAL')->group(function (): void {
@@ -131,14 +127,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
         Route::get('/progress', [BattlePassController::class, 'progress']);
         Route::post('/tiers/{tier}/claim', [BattlePassController::class, 'claim']);
         Route::post('/claim-all', [BattlePassController::class, 'claimAll']);
-    });
-
-    Route::prefix('island')->middleware('role:CLIENTE')->group(function (): void {
-        Route::get('/catalog', [IslandController::class, 'catalog']);
-        Route::get('/layout', [IslandController::class, 'layout']);
-        Route::post('/unlock', [IslandController::class, 'unlock']);
-        Route::post('/layout', [IslandController::class, 'updateLayout']);
-        Route::delete('/layout/{elemento}', [IslandController::class, 'removeFromLayout'])->whereNumber('elemento');
     });
 
     Route::prefix('qr')->middleware('role:CLIENTE,ADMINISTRADOR_NEGOCIO,ADMINISTRADOR_GENERAL')->group(function (): void {

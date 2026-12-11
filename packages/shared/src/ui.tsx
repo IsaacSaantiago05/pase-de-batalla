@@ -5,6 +5,8 @@ import { alpha, dual, glow, shade, tone } from './colors'
 import type { Tone } from './colors'
 import { Icon } from './icons'
 import type { IconName } from './icons'
+import { islandForLevel } from './islands'
+import type { Island } from './islands'
 
 export { Icon }
 export type { IconName }
@@ -448,12 +450,25 @@ export function SkeletonList({
   )
 }
 
-// Imagen de la isla (apps/user-app/public/island). Recortada y en WebP a partir de IslaNv1.PNG. La app del cliente
-// dibuja la isla de cada persona en 3D; esta imagen queda para el arranque, "Acerca de" y los equipos sin 3D.
-const ISLAND_IMAGE = '/island/isla-nv1.webp'
-
-// Cielo detras de la isla (imagen o 3D). Es parte de la escena, por eso no cambia con el tema.
-export const ISLAND_SKY = 'linear-gradient(180deg, #5b9fe6 0%, #8cc4f2 45%, #cfe6f7 78%, #f6dcc8 100%)'
+// Cielo detras de la isla, de dia o de noche segun la isla. Es parte de la escena, por eso no cambia con el tema.
+const SKIES = {
+  dia: {
+    fondo: 'linear-gradient(180deg, #5b9fe6 0%, #8cc4f2 45%, #cfe6f7 78%, #f6dcc8 100%)',
+    // Brillo del sol en la esquina.
+    brillo: 'radial-gradient(circle, rgba(255,247,214,0.85) 0%, rgba(255,247,214,0) 65%)',
+    nube: 'white',
+    nubeOpacidad: 1,
+    sombra: 'rgba(30,58,95,0.35)',
+  },
+  noche: {
+    fondo: 'linear-gradient(180deg, #0b1230 0%, #18214a 45%, #2e2858 78%, #4a3466 100%)',
+    // Resplandor suave de la luna.
+    brillo: 'radial-gradient(circle, rgba(214,224,255,0.4) 0%, rgba(214,224,255,0) 60%)',
+    nube: '#8e97c8',
+    nubeOpacidad: 0.35,
+    sombra: 'rgba(0,0,0,0.5)',
+  },
+}
 
 // Nubes suaves del cielo: posicion vertical, ancho, duracion y retraso de la deriva.
 const SKY_CLOUDS = [
@@ -462,9 +477,21 @@ const SKY_CLOUDS = [
   { top: '6%', width: 64, duration: 46, delay: -32, opacity: 0.5 },
 ]
 
-// Isla flotante del diseño. `level` queda para cuando se agreguen elementos por nivel.
-export function IslandView({ size = 'lg', animate = true }: { level?: number; size?: 'sm' | 'md' | 'lg'; animate?: boolean }) {
+// Isla flotante del cliente sobre su cielo: la que corresponde a `level` o, con `island`, una isla en particular.
+export function IslandView({
+  level = 1,
+  island,
+  size = 'lg',
+  animate = true,
+}: {
+  level?: number
+  island?: Island
+  size?: 'sm' | 'md' | 'lg'
+  animate?: boolean
+}) {
   const h = size === 'lg' ? 260 : size === 'md' ? 200 : 160
+  const isla = island ?? islandForLevel(level)
+  const sky = SKIES[isla.noche ? 'noche' : 'dia']
   const tiltRef = useRef<HTMLDivElement>(null)
 
   // Inclinacion leve hacia el dedo o el mouse para dar sensacion de 3D.
@@ -487,10 +514,10 @@ export function IslandView({ size = 'lg', animate = true }: { level?: number; si
       className="relative isolate flex items-center justify-center overflow-hidden rounded-3xl"
       onPointerLeave={onPointerLeave}
       onPointerMove={onPointerMove}
-      style={{ height: h, background: ISLAND_SKY }}
+      style={{ height: h, background: sky.fondo }}
     >
-      {/* Brillo del sol. */}
-      <div className="absolute" style={{ top: '-30%', right: '-10%', width: '70%', height: '90%', background: 'radial-gradient(circle, rgba(255,247,214,0.85) 0%, rgba(255,247,214,0) 65%)' }} />
+      {/* Brillo del sol o de la luna. */}
+      <div className="absolute" style={{ top: '-30%', right: '-10%', width: '70%', height: '90%', background: sky.brillo }} />
 
       {SKY_CLOUDS.map((cloud, i) => (
         <div
@@ -502,8 +529,8 @@ export function IslandView({ size = 'lg', animate = true }: { level?: number; si
             left: `${10 + i * 30}%`,
             width: cloud.width,
             height: cloud.width * 0.32,
-            opacity: cloud.opacity,
-            background: 'white',
+            opacity: cloud.opacity * sky.nubeOpacidad,
+            background: sky.nube,
             borderRadius: 999,
             filter: 'blur(6px)',
             animationDuration: `${cloud.duration}s`,
@@ -515,16 +542,17 @@ export function IslandView({ size = 'lg', animate = true }: { level?: number; si
       {/* Sombra en el "suelo" que se encoge cuando la isla sube. */}
       <div
         className={`absolute ${animate ? 'anim-island-shadow' : ''}`}
-        style={{ bottom: '6%', width: '46%', height: '7%', background: 'rgba(30,58,95,0.35)', borderRadius: '50%', filter: 'blur(8px)' }}
+        style={{ bottom: '6%', width: '46%', height: '7%', background: sky.sombra, borderRadius: '50%', filter: 'blur(8px)' }}
       />
 
-      <div className="relative z-10 h-[86%]" style={{ perspective: 700 }}>
-        <div className="h-full transition-transform duration-300 ease-out" ref={tiltRef} style={{ transformStyle: 'preserve-3d' }}>
+      {/* Caja fija: las islas mas anchas (la 15) se ajustan dentro sin crecer mas que las otras. */}
+      <div className="relative z-10 h-[86%] w-[88%]" style={{ perspective: 700 }}>
+        <div className="h-full w-full transition-transform duration-300 ease-out" ref={tiltRef} style={{ transformStyle: 'preserve-3d' }}>
           <img
             alt=""
-            className={`h-full w-auto select-none ${animate ? 'anim-island' : ''}`}
+            className={`h-full w-full select-none object-contain ${animate ? 'anim-island' : ''}`}
             draggable={false}
-            src={ISLAND_IMAGE}
+            src={isla.imagen}
             style={{ filter: 'drop-shadow(0 18px 18px rgba(15,23,42,0.35))' }}
           />
         </div>

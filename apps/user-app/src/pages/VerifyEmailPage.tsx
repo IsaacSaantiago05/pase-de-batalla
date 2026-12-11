@@ -151,7 +151,7 @@ export function VerifyEmailPage() {
                 <span className="block break-all font-semibold text-ink">{account.correo}</span>{' '}
                 {sent ? 'Escríbelo aquí para confirmar que el correo es tuyo.' : 'Así confirmamos que el correo es tuyo.'}
               </p>
-              <p className="text-xs text-ink-40">Sin verificar puedes ganar puntos y armar tu isla; solo no puedes canjear recompensas.</p>
+              <p className="text-xs text-ink-40">Sin verificar puedes ganar puntos y subir de nivel; solo no puedes canjear recompensas.</p>
             </div>
 
             {message && <Notice tone="success">{message}</Notice>}

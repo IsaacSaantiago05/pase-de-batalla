@@ -14,9 +14,15 @@ class NotificationController extends Controller
 {
     use ApiResponse;
 
+    /**
+     * Avisos que se guardaron antes pero ya no se muestran: "ganaste una pieza para tu isla" era de la isla 3D,
+     * que se quito. Siguen en la base; solo no aparecen en la lista ni cuentan en la campana.
+     */
+    public const HIDDEN_TYPES = ['App\Notifications\GiftPieceEarned'];
+
     public function index(Request $request): JsonResponse
     {
-        $notifications = $request->user()->notifications()->paginate(20);
+        $notifications = $request->user()->notifications()->whereNotIn('type', self::HIDDEN_TYPES)->paginate(20);
 
         return $this->success('Notificaciones obtenidas correctamente.', NotificationResource::collection($notifications));
     }
@@ -26,7 +32,7 @@ class NotificationController extends Controller
      */
     public function summary(Request $request): JsonResponse
     {
-        $unread = $request->user()->unreadNotifications();
+        $unread = $request->user()->unreadNotifications()->whereNotIn('type', self::HIDDEN_TYPES);
         $latest = (clone $unread)->first();
 
         return $this->success('Resumen de notificaciones obtenido correctamente.', [
@@ -37,7 +43,7 @@ class NotificationController extends Controller
 
     public function markRead(Request $request, string $notification): JsonResponse
     {
-        $found = $request->user()->notifications()->whereKey($notification)->first();
+        $found = $request->user()->notifications()->whereNotIn('type', self::HIDDEN_TYPES)->whereKey($notification)->first();
 
         if ($found === null) {
             return $this->error('La notificación no existe.', null, 404);

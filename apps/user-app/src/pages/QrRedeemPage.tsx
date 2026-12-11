@@ -3,9 +3,9 @@ import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode'
 import { dual } from '@shared/colors'
+import { islandForLevel } from '@shared/islands'
 import { Button, GlowButton, Icon, Notice, ScreenHeader, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
-import { MiniaturaPieza } from '../island/Miniatura'
 import { apiPost } from '../lib/api'
 
 type RedeemResult = {
@@ -20,8 +20,6 @@ type RedeemResult = {
   // Nivel del pase antes y despues de sumar estos puntos.
   nivel_anterior: number
   nivel: number
-  // Pieza para la isla que el negocio le regalo con esta compra (la primera que hace ahi), o null.
-  pieza_regalo?: { id: number; nombre: string; recurso: string | null; categoria: string; negocio_nombre: string } | null
 }
 
 // Esquinas del visor, metidas un poco hacia dentro para que sigan la curva del marco.
@@ -143,7 +141,8 @@ export function QrRedeemPage() {
   }
 
   if (result) {
-    const gift = result.pieza_regalo
+    const island = islandForLevel(result.nivel)
+    const newIsland = island.numero > islandForLevel(result.nivel_anterior).numero ? island : null
 
     return (
       <Page background={`linear-gradient(180deg, ${dual('#021a0e', '#dcf5e8')} 0%, var(--pb-bg) 100%)`} className="items-center justify-center gap-8 px-6 py-10">
@@ -183,13 +182,13 @@ export function QrRedeemPage() {
             </div>
           )}
 
-          {/* Primera compra en un negocio que regala una pieza: ya esta en su inventario de la isla. */}
-          {gift && (
+          {/* Con estos puntos llego a una isla nueva (cada 10 niveles). */}
+          {newIsland && (
             <div className="pb-card flex w-full items-center gap-3 rounded-2xl p-4" role="status">
-              <MiniaturaPieza categoria={gift.categoria} recurso={gift.recurso} tam={56} />
+              <img alt="" className="h-14 w-14 shrink-0 select-none object-contain" draggable={false} src={newIsland.imagen} />
               <div className="min-w-0">
-                <p className="font-display text-base font-bold tracking-wide text-gold-hi">Ganaste una pieza: {gift.nombre}</p>
-                <p className="break-words text-xs text-ink-60">Regalo de {gift.negocio_nombre} para tu isla.</p>
+                <p className="font-display text-base font-bold tracking-wide text-gold-hi">Desbloqueaste la isla {newIsland.numero}</p>
+                <p className="break-words text-xs text-ink-60">{newIsland.nombre}</p>
               </div>
             </div>
           )}
@@ -201,9 +200,9 @@ export function QrRedeemPage() {
               IR AL PASE
             </GlowButton>
           )}
-          {gift && (
+          {newIsland && (
             <Button className="w-full tracking-widest" onClick={() => navigate('/island')} variant="ghost">
-              PONERLA EN MI ISLA
+              VER MI ISLA
             </Button>
           )}
           <Button className="w-full tracking-widest" onClick={() => navigate('/home')} size="lg" variant={result.nivel > result.nivel_anterior ? 'ghost' : 'gold'}>

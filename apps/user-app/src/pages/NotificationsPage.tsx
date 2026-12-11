@@ -15,10 +15,9 @@ const TYPE_ICON: Record<string, IconName> = {
   CANJE_CONFIRMADO: 'check',
   CANJE_ENTREGADO: 'reward',
   CANJE_CANCELADO: 'close',
-  PIEZA_REGALO: 'island',
 }
 
-// Avisos del cliente: su canje fue confirmado, entregado o cancelado, o un negocio le regalo una pieza para su isla.
+// Avisos del cliente: su canje fue confirmado, entregado o cancelado.
 // Los mas recientes primero.
 export function NotificationsPage() {
   const navigate = useNavigate()
@@ -37,7 +36,7 @@ export function NotificationsPage() {
 
   const unread = rows?.filter((row) => !row.leida).length ?? 0
 
-  // Abrir un aviso lo marca como leido y lleva a donde esta lo que anuncia: "Mis canjes" o "Mi isla".
+  // Abrir un aviso lo marca como leido y lleva a "Mis canjes".
   async function open(row: NotificationItem) {
     await markNotificationRead(row)
     refresh()
@@ -126,7 +125,7 @@ export function NotificationsPage() {
                   <BellIcon size={36} />
                 </span>
                 <p className="font-display font-bold">Sin notificaciones</p>
-                <p className="mt-1 text-xs">Aquí verás cuando un negocio confirme, entregue o cancele uno de tus canjes, o te regale una pieza para tu isla.</p>
+                <p className="mt-1 text-xs">Aquí verás cuando un negocio confirme, entregue o cancele uno de tus canjes.</p>
               </div>
             )}
 

@@ -21,9 +21,6 @@ export type BusinessProfile = {
   enlaces: BusinessLink[]
   // Solo llega en el panel: ACTIVO, SUSPENDIDO o BAJA.
   situacion?: string
-  // Solo llega en el perfil que abre el cliente: la pieza de la isla que regala el negocio, o la que ya le dio
-  // (`recibida`). null si no regala ninguna.
-  pieza_regalo?: { nombre: string; recurso: string | null; categoria: string; recibida: boolean } | null
 }
 
 export const MAX_BUSINESS_LINKS = 8

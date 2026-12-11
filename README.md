@@ -1,6 +1,6 @@
 # Pase de Batalla
 
-Plataforma de fidelizacion gamificada con puntos globales, niveles, QR, recompensas e isla personalizable.
+Plataforma de fidelizacion gamificada con puntos globales, niveles, QR, recompensas e islas que se desbloquean por nivel.
 
 Estado actual: Fase 1, Fase 2 base, Fase 3, Fase 4 (puntos globales), Fase 5 backend (QR transaccional), Fase 6 (recompensas/canjes transaccionales), Fase 7 (battle pass base) y Fase 8 (isla MVP) completadas.
 
@@ -32,8 +32,7 @@ pase-de-batalla/
 - Modulo QR transaccional con token unico, expiracion, uso unico y bloqueo de doble uso.
 - Modulo de recompensas y canjes con descuento inmediato de stock/puntos y reposicion por cancelacion.
 - Modulo de battle pass con 150 niveles, insignias (Bronce, Plata, Oro, Diamante) y bonos de puntos que el cliente reclama.
-- Modulo de isla 3D: catalogo de 59 piezas por nivel del pase (estructuras, decoracion, mascotas, personajes y bloques), desbloqueo y piezas colocadas en casillas, con giro. La isla crece con cada insignia.
-- Piezas de regalo de los negocios: cada negocio elige una mascota (hay 24), una sola vez, y sus clientes la reciben con su primera compra ahi. Cada mascota es de un solo negocio. Ver "Piezas de regalo de los negocios".
+- Islas flotantes: 15 islas inspiradas en Ciudad Gustavo Diaz Ordaz, Tamaulipas, una cada 10 niveles. La isla del cliente es la de su nivel. Ver "Islas flotantes por nivel".
 - Validaciones con Form Requests.
 - Respuestas API consistentes con formato success/message/data.
 
@@ -46,9 +45,7 @@ pase-de-batalla/
 - codigos_qr
 - recompensas
 - canjes
-- elementos_isla (`es_regalo` marca las mascotas que regalan los negocios; esas no se desbloquean por nivel)
-- usuario_elementos (`negocio_id`: el negocio que regalo la pieza; vacio en las que se desbloquearon por nivel)
-- configuracion_isla
+- elementos_isla, usuario_elementos y configuracion_isla (de la antigua isla 3D con piezas: ya no se usan en las apps, pero se conservan con sus datos)
 - pase_batalla_tiers (los niveles 2 a 150 del pase)
 - usuario_pase_batalla (niveles que cada cliente ya reclamo)
 - aceptaciones_legales (que version de los terminos acepto cada cuenta y cuando)
@@ -56,7 +53,7 @@ pase-de-batalla/
 - apelaciones (quien apelo, si es por su cuenta o por su negocio, su mensaje, el estado, la respuesta, quien la resolvio y cuando; `vigente` marca las de la suspension actual)
 - personal_access_tokens (Sanctum)
 
-`negocios` tiene ademas `elemento_regalo_id`: la pieza de la isla que el negocio regala hoy. Es unica en la tabla, asi que dos negocios no pueden regalar la misma ni aunque guarden al mismo tiempo.
+`negocios` tiene ademas `elemento_regalo_id`: la pieza de regalo que el negocio eligio para la antigua isla 3D. Ya no se usa ni se entrega; se conserva el dato (se vacia al dar de baja el negocio).
 
 `usuarios` tiene ademas `correo_verificado_en` (cuando se verifico el correo; las cuentas que ya existian quedaron verificadas al migrar), `eliminada_en` (cuando el cliente elimino su cuenta) y, para la verificacion en dos pasos del administrador general, `dos_factores_secreto` (la clave de la app de autenticacion, cifrada con `APP_KEY`), `dos_factores_activado_en`, `dos_factores_codigos_respaldo` (huellas bcrypt de los codigos de respaldo que no se han usado) y `dos_factores_ultimo_paso` (el ultimo codigo aceptado no vuelve a servir).
 
@@ -65,14 +62,13 @@ pase-de-batalla/
 - RoleSeeder
 - BusinessSeeder
 - BattlePassTierSeeder (carga los 149 niveles del pase; sin el todos los clientes quedan en nivel 1)
-- IslandElementSeeder (las 59 piezas por nivel y las 24 mascotas de regalo de la isla; se puede correr de nuevo: actualiza las piezas y conserva lo que cada cliente ya desbloqueo, recibio o coloco, y la pieza que eligio cada negocio)
+- IslandElementSeeder (las piezas de la antigua isla 3D; se conserva para no dejar la tabla vacia, pero las apps ya no las usan)
 - AdminGeneralSeeder
 
-En una base que ya existe, despues de migrar hay que cargar los niveles y el catalogo de la isla:
+En una base que ya existe, despues de migrar hay que cargar los niveles del pase:
 
 ```bash
 php artisan db:seed --class=BattlePassTierSeeder
-php artisan db:seed --class=IslandElementSeeder
 ```
 
 Usuario admin de desarrollo:
@@ -129,7 +125,7 @@ Correo de recuperacion: `App\Notifications\ResetPasswordNotification`, en españ
 Verificacion del correo (solo cuentas CLIENTE):
 
 - El codigo tiene 6 digitos, llega por correo (`App\Notifications\EmailVerificationCodeNotification`, en español), vence a los 15 minutos y admite 5 intentos. Cada cuenta tiene un solo codigo vigente: pedir otro reemplaza al anterior, y hay que esperar 60 segundos entre uno y otro. En la base se guarda cifrado en un solo sentido, igual que una contrasena.
-- **Sin verificar la cuenta funciona**: puede entrar, escanear QR, ganar puntos, reclamar niveles y armar su isla. Lo unico bloqueado es canjear: POST /api/redemptions responde 403 "Verifica tu correo para poder canjear recompensas."
+- **Sin verificar la cuenta funciona**: puede entrar, escanear QR, ganar puntos, reclamar niveles y ver sus islas. Lo unico bloqueado es canjear: POST /api/redemptions responde 403 "Verifica tu correo para poder canjear recompensas."
 - POST /api/auth/email/code responde 200 con `correo`, `reenviar_en` (segundos) y `vigencia_minutos`; si el correo ya estaba verificado, 200 con `correo_verificado: true` y sin enviar nada; si aun no pasan los 60 segundos, 429 con `reenviar_en`; si falla el servidor de correo, 503 (ver "Correo real").
 - POST /api/auth/email/verify responde 422 en `codigo` cuando no coincide ("El código no es correcto. Te quedan N intentos."), ya vencio, se quedo sin intentos, era para otro correo o nunca se pidio. Un codigo correcto solo sirve una vez.
 - Si el cliente cambia su correo (PUT /api/profile), el nuevo queda sin verificar y se le envia un codigo. Si se lo cambia el administrador general (PUT /api/users/{user}; un administrador de negocio no puede) tambien queda sin verificar y se cierran las sesiones de esa cuenta, pero no se envia nada: el cliente pide el codigo desde la app.
@@ -219,8 +215,6 @@ Negocios:
 - PATCH /api/businesses/{business}/status (solo ADMINISTRADOR_GENERAL): `estado: false` **suspende** el negocio y `estado: true` lo **reactiva**. La respuesta trae el negocio y, al suspender, `resumen` con lo que se hizo.
 - GET /api/businesses/{business}/impacto (solo ADMINISTRADOR_GENERAL): lo que pasaria al suspender o dar de baja, sin cambiar nada: `recompensas_activas`, `productos_activos`, `canjes_por_cancelar`, `puntos_a_devolver`, `clientes_afectados`, `qr_vigentes`, `administradores` (id, nombre, correo) y `tiene_historial`.
 - POST /api/businesses/{business}/baja (solo ADMINISTRADOR_GENERAL): **baja definitiva**. Recibe `confirmacion` (el nombre del negocio; se compara sin espacios en los extremos y sin distinguir mayusculas) y `motivo` (opcional, maximo 255). Si la confirmacion no coincide responde 422 y no cambia nada.
-- GET /api/businesses/{business}/gift-piece (ADMINISTRADOR_NEGOCIO de ese negocio o ADMINISTRADOR_GENERAL): `pieza` (la que regala, o `null` si aun no elige), `opciones` (las mascotas libres que puede elegir, cada una con `id`, `nombre`, `descripcion` y `recurso`; llega vacia cuando ya eligio), `clientes_pendientes` (clientes que ya ganaron puntos ahi y aun no tienen regalo: la reciben al guardar) y `clientes_con_regalo`.
-- PUT /api/businesses/{business}/gift-piece (los mismos): `elemento_id`. Elige la pieza y se la da en ese momento a los clientes pendientes; la respuesta agrega `entregadas`. **Es definitivo:** si el negocio ya tiene pieza responde 422 "Este negocio ya eligió su pieza de regalo y no se puede cambiar.", tambien al administrador general. Responde 422 con el motivo si la pieza no es de regalo, si ya es de otro negocio ("Otro negocio ya regala esa pieza. Elige otra.") o si el negocio esta suspendido o dado de baja. Ver "Piezas de regalo de los negocios".
 
 Cada negocio trae `situacion`: `ACTIVO`, `SUSPENDIDO` o `BAJA` (ademas de `fecha_baja` y `motivo_baja`). `estado` sigue siendo `true` solo para los activos. GET /api/businesses acepta `per_page` (hasta 100) y lista al final los dados de baja.
 
@@ -230,15 +224,13 @@ Suspender (se puede revertir). El negocio deja de operar hasta que el administra
 - Los canjes que no habia entregado (PENDIENTE y CONFIRMADO) se cancelan y los puntos vuelven a cada cliente. La devolucion es un movimiento AJUSTE sin `otorgado_por` y con `motivo`, asi que repone el saldo sin contar como puntos ganados.
 - Sus QR vigentes se cancelan, no puede generar nuevos ni registrar ventas, y un QR suyo ya no se puede canjear.
 - Sus administradores pierden el acceso: se cierran sus sesiones y al iniciar sesion reciben "Tu negocio está suspendido. Comunícate con el administrador general." Desde esa misma pantalla pueden apelar (ver "Apelaciones"). El administrador general si puede seguir editando sus datos, recompensas y productos.
-- Deja de regalar su pieza de la isla y, si aun no tenia, no puede elegirla; los clientes que ya la tienen la conservan.
-- Al reactivarlo todo vuelve a funcionar (tambien su pieza de regalo); los canjes y QR cancelados se quedan cancelados.
+- Al reactivarlo todo vuelve a funcionar; los canjes y QR cancelados se quedan cancelados.
 
 Dar de baja (definitivo). Hace todo lo de suspender y ademas:
 
 - Desactiva para siempre sus recompensas y productos.
 - **Borra las cuentas de sus administradores de negocio**, con sus sesiones, notificaciones y apelaciones. Las ventas que registraron y los puntos que otorgaron se conservan sin autor (`ventas.creado_por` y `movimientos_puntos.otorgado_por` quedan en null).
 - El negocio queda marcado como `BAJA` y de solo lectura: no se puede reactivar ni editar, ni crearle recompensas, productos, administradores o QR (422 "Este negocio está dado de baja."). Su nombre queda libre para un negocio nuevo.
-- Deja de regalar su pieza de la isla para siempre. Los clientes que ya la tienen la conservan y esa mascota sigue apartada; si nadie la habia recibido, queda libre para otro negocio.
 - El historial (ventas, QR, movimientos y canjes) se conserva. Si el negocio no tenia ninguno, se borra por completo con sus imagenes y la respuesta lo indica con `eliminado_por_completo: true`.
 
 En ningun caso cambian los puntos ganados ni el nivel de los clientes: conservan todo lo que ganaron en ese negocio.
@@ -296,7 +288,7 @@ Al canjear el QR de una venta, el movimiento de puntos guarda `venta_id` y `otor
 Directorio y perfil (cualquier usuario autenticado):
 
 - GET /api/directory/businesses (negocios activos con datos publicos, `logo_url`, `portada_url`, `enlaces` y `productos_activos`)
-- GET /api/directory/businesses/{business} (perfil publico de un negocio activo: portada, foto de perfil, contacto y enlaces). Trae tambien `pieza_regalo`: la mascota que el negocio regala (`nombre`, `recurso`, `categoria` y `recibida`, que es `true` si quien consulta ya tiene el regalo de ese negocio; en ese caso es la pieza que recibio), o `null` si no regala ninguna.
+- GET /api/directory/businesses/{business} (perfil publico de un negocio activo: portada, foto de perfil, contacto y enlaces).
 - PUT /api/profile (nombre, correo, password). Cambiar el `correo` o la `password` exige `password_actual` y cierra las demas sesiones de la cuenta; cambiar solo el nombre no la pide (reenviar el mismo correo no cuenta como cambio). Un ADMINISTRADOR_NEGOCIO no puede cambiar su propio correo, ni con su contrasena: responde 422 en `correo` con "Tu correo solo lo puede cambiar el administrador general." Asi una sesion abierta no basta para quedarse con la cuenta cambiando el correo y usando "olvide mi contrasena".
 - POST /api/profile/photo: sube o cambia la foto de perfil propia. Se envia como `multipart/form-data` en el campo `imagen` (JPG, PNG o WebP, maximo 2 MB).
 - DELETE /api/profile/photo: quita la foto de perfil propia.
@@ -333,7 +325,7 @@ QR:
 - GET /api/qr/{qrCode}/image (solo ADMINISTRADOR_NEGOCIO y ADMINISTRADOR_GENERAL)
 - POST /api/qr/generate (solo ADMINISTRADOR_GENERAL). Cuerpo: `{"negocio_id": 1, "puntos": 40}`; ambos obligatorios, puntos de 1 a 100000. El administrador de negocio genera sus QR desde sus productos con POST /api/sales.
 - PATCH /api/qr/{qrCode}/cancel (ADMINISTRADOR_NEGOCIO de su negocio o ADMINISTRADOR_GENERAL; solo QR en estado ACTIVO)
-- POST /api/qr/redeem (solo CLIENTE). La respuesta trae `nivel_anterior` y `nivel` para avisar al cliente cuando sube de nivel, y `pieza_regalo` (`id`, `nombre`, `recurso`, `categoria` y `negocio_nombre`) cuando esa compra le dio la pieza de regalo del negocio; si no, `null`.
+- POST /api/qr/redeem (solo CLIENTE). La respuesta trae `nivel_anterior` y `nivel` para avisar al cliente cuando sube de nivel (y la app, cuando llega a una isla nueva).
 
 Los QR que nadie canjeo (expirados o cancelados) se eliminan solos a los 30 dias de generados, junto con la venta que los origino; los canjeados se conservan como historial. Lo hace `php artisan model:prune`, programado a diario (requiere `php artisan schedule:work` o cron). Son 30 dias para que las estadisticas del mes sigan contando todos los QR generados.
 
@@ -384,32 +376,9 @@ Niveles: son 150. Todos los clientes empiezan en el nivel 1 y suben con sus punt
 
 Bonos: cada nivel entrega 2 puntos y los niveles con insignia suman un bono (nivel 10 Bronce +15, nivel 50 Plata +40, nivel 100 Oro +75, nivel 150 Diamante +150; 578 puntos en total). Nada se acredita solo: el cliente los reclama. Se guardan como movimientos `BONO_NIVEL`, sin negocio: suman al saldo para canjear, pero no cuentan como puntos ganados (no hacen subir de nivel) ni aparecen en el historial o las estadisticas de ningun negocio.
 
-Isla:
+Isla: ya no tiene rutas propias. La isla del cliente depende solo de su nivel (que llega en GET /api/battle-pass/progress) y la arman las apps; ver "Islas flotantes por nivel". Las rutas /api/island/* y /api/businesses/{business}/gift-piece de la antigua isla 3D se quitaron (responden 404). Sus tablas (`elementos_isla`, `usuario_elementos`, `configuracion_isla`) y la columna `negocios.elemento_regalo_id` se conservan con sus datos; al eliminar una cuenta se siguen borrando sus filas.
 
-- GET /api/island/catalog (solo CLIENTE): las piezas con su estado para el cliente (BLOQUEADO, DISPONIBLE o DESBLOQUEADO). Cada una trae `es_regalo`, `negocio_id` y `negocio_nombre`; en las de regalo `nivel_requerido` es `null`. De las mascotas de regalo solo salen las que el cliente ya tiene y las que todavia puede ganar.
-- GET /api/island/layout (solo CLIENTE): las piezas colocadas (`posicion_x`, `posicion_y` y `rotacion`) y, en `isla`, su nivel, etapa, radio y numero de casillas.
-- POST /api/island/unlock (solo CLIENTE). Una pieza de regalo no se desbloquea aqui: responde 422 "Esta pieza es un regalo: se gana comprando en el negocio que la regala."
-- POST /api/island/layout (solo CLIENTE): `elemento_id`, `posicion_x`, `posicion_y` y `rotacion` opcional (0 a 3, cuartos de vuelta). Pone o mueve la pieza.
-- DELETE /api/island/layout/{elemento} (solo CLIENTE): quita la pieza de la isla; sigue desbloqueada.
-
-La isla esta hecha de casillas con coordenadas enteras y (0, 0) al centro. Es redonda y crece con cada insignia (`App\Support\IslandGrid`): radio 3.2 (37 casillas) hasta el nivel 9, Bronce 3.7 (45), Plata 4.3 (61), Oro 4.8 (69) y Diamante 5.4 (97). Cada pieza ocupa una casilla y cada casilla tiene a lo mas una pieza; fuera de la isla o en una casilla ocupada la API responde 422 con el motivo ("Esa casilla está fuera de tu isla.", "Esa casilla ya tiene otra pieza."). Las posiciones guardadas con el editor anterior (coordenadas sueltas) no estorban: la app las muestra como piezas sin colocar.
-
-El `nivel_requerido` de cada pieza es un nivel del pase de batalla. Hay piezas nuevas cada pocos niveles hasta el 150 y cada insignia trae una especial: Aventurero (10), Explorador (50), Exploradora (100) y Bloque de diamante (150). La lista completa esta en `IslandElementSeeder`; su `recurso` es el modelo 3D que dibuja la app.
-
-#### Piezas de regalo de los negocios
-
-Ademas de las piezas por nivel hay 24 mascotas de regalo (`IslandElementSeeder::REGALOS`, con `es_regalo`). No dependen del nivel: las reparten los negocios (`App\Services\GiftPieceService`).
-
-- **Quien elige:** el negocio, en "Mi negocio" del panel (o el administrador general por el).
-- **Se elige una sola vez:** la eleccion es definitiva. Una vez guardada nadie la puede cambiar, tampoco el administrador general. El panel lo avisa antes de elegir, en el dialogo de confirmacion y despues.
-- **Una mascota, un negocio:** solo se pueden elegir las que no regala otro negocio y las que ningun cliente recibio ya de otro negocio. El indice unico de `negocios.elemento_regalo_id` lo garantiza aunque dos negocios guarden a la vez.
-- **Cuando se gana:** con la primera compra en ese negocio, es decir, la primera vez que el cliente canjea ahi un QR. Queda en su inventario de la isla y recibe un aviso (`PIEZA_REGALO`). Es un regalo por negocio: las siguientes compras no dan otro.
-- **Clientes de antes:** cuando el negocio elige su pieza, la reciben en ese momento (con aviso) todos los clientes que ya habian ganado puntos ahi y aun no tenian un regalo suyo.
-- Una pieza entregada no se le quita al cliente.
-- **Negocio suspendido:** si aun no tenia pieza no puede elegirla, y nadie nuevo gana la suya; quien ya la tiene la conserva. Al reactivarlo vuelve a regalarla.
-- **Negocio dado de baja:** deja de regalar. Quien ya tiene su pieza la conserva y esa mascota sigue apartada; si nadie la habia recibido, queda libre para otro negocio.
-- **Si la entrega falla:** los puntos del QR no se pierden. La entrega va despues de guardar los puntos y se reintenta sola en la siguiente compra del cliente en ese negocio.
-- Si un cliente elimina su cuenta se borra su isla, incluidos los regalos; si vuelve a registrarse y compra, recibe el regalo como cualquier cliente nuevo.
+Los avisos `PIEZA_REGALO` que se guardaron antes (tipo `App\Notifications\GiftPieceEarned`) se quedan en la base, pero GET /api/notifications y /summary ya no los muestran ni los cuentan, y PATCH /api/notifications/{id}/read responde 404 con ellos (`NotificationController::HIDDEN_TYPES`).
 
 ## Frontend usuario
 
@@ -431,7 +400,7 @@ Rutas funcionales iniciales:
 - /notifications (avisos de sus canjes; la campana esta en el encabezado del inicio)
 - /history
 - /businesses
-- /businesses/:id (perfil del negocio: portada, foto de perfil, hasta 4 de sus recompensas con "Ver todas" (abre /rewards?negocio=id ya filtrada), la mascota que regala para la isla y enlaces)
+- /businesses/:id (perfil del negocio: portada, foto de perfil, hasta 4 de sus recompensas con "Ver todas" (abre /rewards?negocio=id ya filtrada) y enlaces)
 - /profile
 - /terms y /privacy (Terminos y Condiciones y Aviso de Privacidad; publicas, se leen sin iniciar sesion)
 
@@ -457,30 +426,32 @@ Al canjear un QR, si el cliente sube de nivel se le avisa y se le lleva al pase.
 
 El cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela. Con la app abierta sube el numero de la campana del inicio, aparece un aviso emergente y suena el timbre (con vibracion en Android); el sonido se puede apagar en /notifications. Tocar un aviso, en la lista o en el emergente, lo marca como leido y lleva a /redemptions, donde un canje cancelado muestra su motivo. Tambien le avisa cuando un negocio le regala una pieza para su isla; ese aviso lleva a /island. Con la app cerrada no llega nada: los avisos push quedan para despues del despliegue.
 
-### Isla 3D
+### Islas flotantes por nivel
 
-El inicio y /island dibujan la isla de cada cliente en 3D con three.js: bloques de pasto y tierra, y encima sus piezas. La isla no se mueve sola; las mascotas y los personajes solo tienen su animacion de reposo. En /island:
+La isla del cliente es una ilustracion que depende de su nivel: hay 15 islas, una cada 10 niveles (niveles 1 a 10 la isla 1, 11 a 20 la isla 2, y asi hasta la 15 en los niveles 141 a 150). Estan inspiradas en Ciudad Gustavo Diaz Ordaz, Tamaulipas:
 
-- Se toca una casilla vacia y se elige que poner, o se elige una pieza de "Piezas sin colocar" y luego la casilla ("Poner donde haya espacio" la deja en la casilla libre mas cercana al centro).
-- Se toca una pieza para girarla, moverla o guardarla en el inventario.
-- Se arrastra para ver la isla desde otro lado y se pellizca (o rueda del mouse) para acercarla.
-- Cada cambio se guarda solo, en el momento; si el servidor lo rechaza, la pieza vuelve a donde estaba y se explica por que.
-- El catalogo muestra las 59 piezas por nivel con su imagen, filtradas por categoria, para desbloquear las que ya alcanzo el nivel.
-- La pestaña "Regalos" del catalogo (aparece cuando hay alguno) junta las mascotas que regalan los negocios: las que el cliente ya tiene dicen de que negocio son, y las que aun puede ganar dicen en cual comprar, con un boton "Ver negocio".
+1. Monte y mezquital
+2. Ranchito
+3. Campos de maiz
+4. Rancho ganadero
+5. Orilla del rio Bravo
+6. Carne asada
+7. Musica nortena
+8. Feria del pueblo
+9. Campo de beisbol
+10. Iglesia
+11. Plaza principal (kiosco con la estatua de Benito Juarez)
+12. Letras monumentales (de noche)
+13. Monumento a Hidalgo
+14. El Chalan (el ferri del cruce fronterizo)
+15. Vida nocturna (de noche; la ultima)
 
-Las mascotas de regalo se ven tambien fuera de la isla: al canjear un QR, si esa compra le dio una, la pantalla de puntos agregados la muestra con el boton "Ponerla en mi isla"; y el perfil de cada negocio (/businesses/:id) muestra la que regala y si el cliente ya la tiene.
-
-Detalles:
-
-- three.js va en su propio archivo (unos 150 kB comprimido) y solo se descarga cuando hay una isla en pantalla.
-- Solo se dibuja continuamente si hay mascotas o personajes y la isla esta a la vista, a lo mas 30 cuadros por segundo. Si el sistema pide reducir el movimiento, quedan quietos.
-- En un equipo sin WebGL 2 (o si el 3D falla) se muestra la imagen de la isla de siempre (`IslaNv1`), que tambien sigue en el arranque y en "Acerca de".
-- Los modelos son del paquete "Cube World Kit" de Quaternius, con licencia CC0 (https://quaternius.com/packs/cubeworldkit.html). Estan en `apps/user-app/public/island/modelos` (.glb) y sus imagenes en `public/island/miniaturas`. Una pieza nueva necesita su modelo, su entrada en `apps/user-app/src/island/piezas.ts` (tamaño y animaciones) y su fila en `IslandElementSeeder`.
-- `design/island/convertir_modelos.py` vuelve a generar los .glb a partir del paquete descargado: los pasa a binario, deja solo la animacion de reposo y corrige colores que el paquete trae mal (materiales que se veian negros y el sombrero del hongo).
-- Las 24 mascotas de regalo (`Pet_*.glb`) son del paquete "Cube Pets" de Kenney, tambien con licencia CC0 (https://www.kenney.nl). `python design/island/convertir_modelos.py --mascotas "ruta/al/paquete"` las vuelve a generar: deja solo la animacion de reposo y mete la textura dentro de cada archivo. Todas van a la misma escala (`MASCOTA_DE_REGALO` en `piezas.ts`). Los creditos de los dos paquetes estan en `apps/user-app/public/island/modelos/LICENCIA.txt`.
-- Las miniaturas de las mascotas de regalo estan tambien en `apps/admin-app/public/island/miniaturas`, porque el panel las muestra en "Mi negocio". Si se cambia una, hay que copiarla en las dos carpetas.
-- La app instalada guarda los modelos y las miniaturas la primera vez que se usan, para que la isla cargue sin conexion.
-- Se midio con una pagina de prueba en tres telefonos Android (gama alta, media y uno economico de 4 GB): la isla de nivel 150 con 112 piezas se movio a 60 cuadros por segundo o mas en los tres. Falta medir un iPhone.
+- La lista (nombre, descripcion, niveles y si es de noche) esta en `packages/shared/src/islands.ts`, con `islandForLevel(nivel)`. `IslandView` (`packages/shared/src/ui.tsx`) dibuja la isla sobre su cielo: de dia el cielo azul de siempre y, en las islas de noche (12 y 15), un cielo oscuro con nubes tenues. El cielo es igual en los dos temas de la app.
+- Las imagenes estan en `apps/user-app/public/island/islas` (`isla-01.webp` a `isla-15.webp`, fondo transparente). Las ilustro el equipo con una herramienta de generacion de imagenes a partir de los textos de `design/island/prompts-islas-diaz-ordaz.md`; despues se les quito el fondo blanco. La app instalada las guarda la primera vez que se ven.
+- El inicio muestra la isla actual con su numero y nombre (mientras llega el nivel, un bloque de carga en lugar del cielo).
+- /island muestra la isla actual en grande, cuantos niveles faltan para la siguiente (con enlace al pase) y las 15 islas: las alcanzadas se pueden tocar para verlas; las demas se ven oscurecidas, con candado y el nivel en que se abren.
+- Al canjear un QR, si los puntos lo llevan a una isla nueva, la pantalla de puntos agregados lo avisa ("Desbloqueaste la isla N") con el boton "Ver mi isla".
+- La isla 3D con piezas (three.js) y las piezas de regalo de los negocios se quitaron de las apps, del panel y de la API; sus datos se conservan en la base (ver "Isla" en la API). `design/island/convertir_modelos.py` queda solo como referencia de esa version.
 
 En /profile esta el selector de tema (Automatico, Claro u Oscuro). Ver "Tema claro y oscuro".
 
@@ -490,7 +461,7 @@ Rutas funcionales iniciales:
 
 - /login
 - /dashboard ("Gestionar canjes" muestra cuantos hay por atender, igual que Apelaciones)
-- /business ("Mi negocio": portada, foto de perfil, descripcion, direccion, telefono, enlaces y la pieza de regalo; el administrador general elige el negocio)
+- /business ("Mi negocio": portada, foto de perfil, descripcion, direccion, telefono y enlaces; el administrador general elige el negocio)
 - /qr (generar QR de una compra y listado de codigos; la columna "Usuario" muestra el nombre de quien lo canjeo y la vista del QR ya no enseña el token)
 - /points
 - /rewards (de 20 en 20 con "Ver más"; el total del encabezado y el aviso de agotadas cuentan todas, no solo las cargadas. "Editar" corrige nombre, descripcion y puntos; "Editar cantidad", las existencias; activar, desactivar y editar cambian la tarjeta sin recargar la lista. El administrador general elige el negocio por nombre al crear una y puede filtrar la lista con "Ver recompensas de": todos los negocios o uno, incluidos los suspendidos y dados de baja, marcados así; el total y el aviso de agotadas siguen el filtro)
@@ -510,8 +481,6 @@ Las pantallas con sesion se descargan al abrirlas, como en la app del cliente (`
 
 En /points ("Movimientos de puntos") el negocio ve sus movimientos y el administrador general elige entre "Toda la plataforma" y un negocio. Cada movimiento muestra el nombre del cliente, el tipo en español (puntos ganados, canje, devolucion, ajuste, bono de nivel), su motivo si lo tiene, los puntos y la fecha. En el telefono se ve como una lista de tarjetas y en pantallas anchas como tabla.
 
-En /business, la seccion "Pieza de regalo" tiene dos estados. Mientras el negocio no elige, muestra las mascotas que siguen libres, con su imagen, y un aviso de que la pieza se escoge una sola vez; al guardar, un dialogo repite que la eleccion es definitiva y dice cuantos clientes que ya compraron la reciben en ese momento (el boton para confirmar es "Sí, es definitiva"). Cuando ya eligio, solo muestra la mascota, cuantos clientes la recibieron y el texto "La pieza de regalo es definitiva: ya no se puede cambiar."; no hay lista ni boton. Con el negocio suspendido no se puede elegir. Las reglas estan en "Piezas de regalo de los negocios".
-
 El modulo QR de admin genera y visualiza imagen QR real (SVG) para cada codigo.
 
 En /qr el administrador de negocio arma la compra del cliente: cada toque en un producto suma una unidad, el resumen permite ajustar cantidades con + y − y un solo boton genera **un QR por toda la compra** (POST /api/sales). Al generarlo la pantalla se desplaza al codigo, que se puede cancelar mientras siga vigente. Si la compra pasa del tope de 500 puntos, el panel lo avisa y no deja generar el QR. Ya no existe la pantalla /sales: todo se hace desde /qr.
@@ -527,7 +496,7 @@ En /users ("Usuarios", en el menu del administrador general) estan todas las cue
 - **Todas menos la propia:** "Desactivar" o "Reactivar", con un dialogo que explica lo que pasa (al reactivar, una apelacion pendiente queda aceptada). En la tarjeta propia solo hay un enlace a /account.
 - Un administrador de negocio que abra /users vuelve al dashboard; sus clientes estan en /clients.
 
-Ya no existen las pantallas vacias /history, /levels e /island-elements del panel: el historial se ve en /points y /redemptions, y los niveles y las piezas de la isla vienen del codigo.
+Ya no existen las pantallas vacias /history, /levels e /island-elements del panel: el historial se ve en /points y /redemptions, y los niveles y las islas vienen del codigo.
 
 Verificacion en dos pasos, solo del administrador general (ver la seccion del mismo nombre en el backend). Un administrador de negocio entra con el correo y la contraseña y no ve nada de esto, tampoco en Mi cuenta:
 
@@ -546,7 +515,7 @@ Los dialogos usan `packages/shared/src/Dialog.tsx`, un dialogo modal accesible c
 - App del cliente: inicio (actividad reciente), negocios, recompensas, detalle de una recompensa, mis canjes, perfil del negocio (portada y sus recompensas), pase de batalla (encabezado y niveles), mis puntos (tarjeta de saldo y nivel, e historial), historial y notificaciones.
 - Panel: negocios, administradores, clientes, productos, codigos QR (filas en la tabla, tambien al cambiar de vista), ajustes de puntos (filas en la tabla), recompensas, canjes, usuarios, apelaciones, notificaciones, movimientos de puntos (tarjetas en el telefono y filas en la tabla), "Mi negocio" y su pieza de regalo.
 - Mientras carga no se muestra el aviso de lista vacia ("Sin negocios", "Aún no tienes movimientos"...) ni el conteo del titulo: aparecen cuando llega la respuesta.
-- Se quedan con texto las cargas cortas o de otro tipo: el cambio de pantalla, la isla 3D, la verificacion de correo, la configuracion de la verificacion en dos pasos, los calculos de suspender o dar de baja un negocio y la aceptacion de terminos.
+- Se quedan con texto las cargas cortas o de otro tipo: el cambio de pantalla, la verificacion de correo, la configuracion de la verificacion en dos pasos, los calculos de suspender o dar de baja un negocio y la aceptacion de terminos.
 
 Si la API rechaza la sesion guardada (401: vencio, se cerro, o el negocio fue suspendido o dado de baja), el panel la borra y vuelve a /login mostrando el motivo. En /administrators el administrador general tiene "Cambiar correo" en cada cuenta que no es la suya (el cambio cierra las sesiones de esa cuenta); en /account el administrador de negocio ve que su correo lo cambia el administrador general, y el administrador general tiene el formulario "Cambiar correo" para el suyo (correo nuevo y contraseña actual; al guardarlo se cierran sus otras sesiones). El panel solo acepta cuentas de administrador: una cuenta de cliente ve "Esta cuenta es de cliente. Inicia sesión en la app de Pase de Batalla.". "Salir" invalida la sesion tambien en el servidor. La logica de sesion rechazada, cierre de sesion y aviso en el acceso es comun a las dos apps y vive en `packages/shared/src/access.ts`.
 
@@ -593,7 +562,7 @@ Como funciona:
 - `packages/shared/src/theme.ts` lee la preferencia y escribe `data-theme="light"` o `data-theme="dark"` en `<html>`. Cada `index.html` repite esa lectura en un script corto para que la pantalla no parpadee al abrir la app.
 - `packages/shared/src/theme.css` define los colores de cada tema como variables `--pb-*` (seccion "Temas") y los expone como clases de Tailwind. Para ajustar el tema claro basta cambiar los valores del bloque `[data-theme='light']`.
 - `packages/shared/src/ThemeSelector.tsx` es el selector, comun a las dos apps, y la eleccion corta del registro (`ThemeChoice`).
-- La pantalla de la isla (/island) sigue el tema elegido, como las demas. Solo la escena 3D (el cielo, la rejilla y las casillas marcadas) se ve igual en los dos temas: su contenedor lleva `data-theme="dark"`. Tambien lo llevan los botones que van encima de una foto de portada.
+- La pantalla de la isla (/island) sigue el tema elegido, como las demas. Solo el cielo de cada isla (de dia o de noche) se ve igual en los dos temas. Llevan `data-theme="dark"` los botones que van encima de una foto de portada.
 
 Reglas para que una pantalla nueva se lea en los dos temas:
 
@@ -628,7 +597,7 @@ Protecciones que no son de una pantalla en particular. Las pruebas estan en `bac
 
 ### En las apps
 
-- Politica de seguridad de contenido (CSP): al compilar (`npm run build`), `packages/shared/vite/politica-de-contenido.mts` agrega a `index.html` una etiqueta `<meta http-equiv="Content-Security-Policy">`. La pagina solo puede cargar programas, estilos y tipografias de su propio origen, imagenes propias y de la API, y conectarse a la API (`VITE_API_URL`). El unico programa escrito dentro de `index.html` (el que pone el tema antes de pintar) se autoriza por su huella sha256, que se recalcula en cada compilacion (con los saltos de linea como LF, igual que el navegador: en Windows git deja `index.html` con CRLF y sin esa conversion el programa del tema quedaba bloqueado). La app del cliente permite ademas `blob:` en las conexiones: three.js lee asi las texturas que vienen dentro de cada modelo de la isla. En desarrollo (`npm run dev`) no hay CSP, porque el servidor de Vite inserta programas propios que la politica bloquearia: **hay que probar la app compilada** (`npm run build` y `npm run preview`) antes de publicar cualquier cambio que cargue algo de un servidor nuevo.
+- Politica de seguridad de contenido (CSP): al compilar (`npm run build`), `packages/shared/vite/politica-de-contenido.mts` agrega a `index.html` una etiqueta `<meta http-equiv="Content-Security-Policy">`. La pagina solo puede cargar programas, estilos y tipografias de su propio origen, imagenes propias y de la API, y conectarse a la API (`VITE_API_URL`). El unico programa escrito dentro de `index.html` (el que pone el tema antes de pintar) se autoriza por su huella sha256, que se recalcula en cada compilacion (con los saltos de linea como LF, igual que el navegador: en Windows git deja `index.html` con CRLF y sin esa conversion el programa del tema quedaba bloqueado). En desarrollo (`npm run dev`) no hay CSP, porque el servidor de Vite inserta programas propios que la politica bloquearia: **hay que probar la app compilada** (`npm run build` y `npm run preview`) antes de publicar cualquier cambio que cargue algo de un servidor nuevo.
 - Tipografias en el proyecto (`packages/shared/src/fonts`): Nunito, Rajdhani y JetBrains Mono ya no se piden a Google Fonts. Las apps no llaman a ningun servidor que no sea el suyo y la API, funcionan sin conexion con sus tipografias y la IP de quien las usa no sale hacia un tercero. Licencia SIL Open Font License 1.1 (archivos `OFL-*.txt` de esa carpeta).
 - Manifest de la PWA con iconos (192, 512 y "maskable" de 512), `id`, `scope`, descripcion e idioma, mas el icono para iPhone (`apple-touch-icon.png`). Sin iconos el navegador no ofrecia instalar la app. El dibujo es el emblema que ya muestran las apps (la isla de la bienvenida y la tienda del acceso al panel); se generan con `design/iconos/generar_iconos.mjs` y se pueden reemplazar por un logotipo propio conservando nombres y tamaños.
 - Las fotos se recodifican en el navegador antes de subirlas (`packages/shared/src/image.ts`): eso tambien les quita los datos EXIF (por ejemplo, la ubicacion donde se tomo). El servidor valida tipo, peso y medidas, y las vuelve a codificar (ver "En el servidor").
@@ -821,9 +790,9 @@ Antes de la presentacion:
 Guion sugerido (unos 10 minutos):
 
 1. En el celular de la otra persona: escanear el QR de la pagina, "Crear cuenta nueva", aceptar los terminos, escribir el codigo de 6 digitos que llega al correo. Ofrecer "Agregar a la pantalla de inicio" (PWA).
-2. Mostrar la isla 3D, el pase de batalla (niveles e insignias) y la lista de negocios con su perfil.
+2. Mostrar la isla del cliente (y las 15 islas en "Mi isla"), el pase de batalla (niveles e insignias) y la lista de negocios con su perfil.
 3. En el panel: armar una venta en "Codigos QR" con productos del negocio y generar el QR (vence en 30 segundos).
-4. En el celular: "Escanear" y apuntar al QR de la laptop. Aparecen los puntos ganados y, si sube de nivel, el aviso para reclamar el bono; la primera compra en el negocio le da su pieza de regalo en la isla.
+4. En el celular: "Escanear" y apuntar al QR de la laptop. Aparecen los puntos ganados y, si sube de nivel, el aviso para reclamar el bono; si llega a una isla nueva, tambien lo avisa.
 5. En el celular: reclamar el bono en el pase y canjear una recompensa.
 6. En el panel: "Gestionar canjes", confirmar el canje y despues marcarlo como entregado. En el celular llega el aviso con sonido.
 7. Cerrar con el panel: movimientos de puntos, clientes del negocio y, con el administrador general, usuarios, negocios y estadisticas.
@@ -889,15 +858,7 @@ Cobertura actual minima:
 - El bono sube el saldo pero no el nivel; canjear no baja el nivel
 - Bloqueo de reclamo de un nivel sin puntos suficientes
 - Bloqueo de endpoints battle pass para roles no cliente
-- Catalogo de isla con elementos disponibles y bloqueados por nivel del pase
-- Desbloqueo de elemento de isla por cliente
-- Bloqueo de desbloqueo/posicionado sin requisitos
-- Bloqueo de endpoints de isla para roles no cliente
-- La isla crece con cada insignia (radio y numero de casillas por etapa)
-- Piezas solo en casillas libres dentro de la isla, con giro en cuartos de vuelta; mover y girar en su propia casilla
-- Quitar una pieza de la isla sin perderla, sin tocar las piezas de otros clientes
-- El catalogo de la isla cubre los 150 niveles, se puede volver a cargar sin duplicar y conserva lo que ya se desbloqueo
-- Piezas de regalo de los negocios (`tests/Feature/Island/GiftPieceTest.php`): el catalogo carga las 24 mascotas sin tocar las piezas por nivel; el negocio ve las que puede elegir y elige una; cada pieza es de un solo negocio; solo se eligen piezas de regalo y solo para el negocio propio; un cliente no entra a esa configuracion; el cliente la recibe con su primera compra, con aviso, y la puede poner en su isla; sin pieza elegida no hay regalo; al elegirla la reciben los clientes que ya habian comprado (no las cuentas eliminadas ni quien solo tuvo un ajuste); una vez elegida no se puede cambiar (ni por otra ni por la misma, ni el administrador general, ni estando suspendido) y ya no se ofrecen opciones; el catalogo del cliente muestra las que tiene y las que puede ganar, y no deja desbloquearlas a mano; un negocio suspendido no regala ni elige; uno dado de baja libera su pieza solo si nadie la recibio; el administrador general elige por cualquier negocio; el perfil del negocio le dice al cliente que pieza regala
+- Islas flotantes (`tests/Feature/Island/FloatingIslandsTest.php`): ganar puntos ya no entrega la pieza de regalo del negocio (aunque la tenga elegida, y sin borrar el dato); el canje del QR y el perfil del negocio ya no traen `pieza_regalo`; las rutas de la isla 3D y de la pieza de regalo ya no existen; los avisos viejos de pieza no salen en la lista ni en la campana ni se pueden marcar, pero siguen en la base
 - El registro guarda la version de los terminos aceptada y la fecha, y no crea la cuenta sin la aceptacion
 - Aceptacion de los terminos por cuentas existentes y del panel; repetirla conserva la primera fecha y una version nueva agrega otra fila
 - Al borrar una cuenta (por ejemplo, al dar de baja un negocio) se borran sus aceptaciones
@@ -924,6 +885,5 @@ Cobertura actual minima:
 ## Pendiente para la siguiente fase
 
 - Mejoras UX en rewards/redemptions y panel admin.
-- Isla: medir la isla 3D en un iPhone.
 - Legal: revision de los Terminos y el Aviso de Privacidad por un abogado antes del lanzamiento.
 - Seguridad: lo que falta esta en "Seguridad" > "Pendiente".

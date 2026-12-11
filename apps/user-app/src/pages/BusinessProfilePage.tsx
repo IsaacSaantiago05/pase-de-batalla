@@ -4,7 +4,6 @@ import { BusinessContact, BusinessCover, BusinessCoverSkeleton, BusinessLinks, b
 import type { BusinessProfile } from '@shared/business-profile'
 import { BackButton, Notice, ScreenHeader, SectionTitle, SkeletonCard, SkeletonGroup, SkeletonList } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
-import { MiniaturaPieza } from '../island/Miniatura'
 import { apiGet, listData } from '../lib/api'
 import { RewardCard } from './RewardsPages'
 import type { Reward } from './RewardsPages'
@@ -12,8 +11,7 @@ import type { Reward } from './RewardsPages'
 // Recompensas que se muestran en el perfil; si hay mas, "Ver todas" abre la lista filtrada por este negocio.
 const PROFILE_REWARDS = 4
 
-// Perfil de un negocio participante: portada, foto de perfil, datos de contacto, sus recompensas, la pieza que
-// regala y sus enlaces.
+// Perfil de un negocio participante: portada, foto de perfil, datos de contacto, sus recompensas y sus enlaces.
 export function BusinessProfilePage() {
   const { id } = useParams()
   const goBack = useGoBack('/businesses')
@@ -74,8 +72,6 @@ export function BusinessProfilePage() {
   }
 
   const accent = businessAccent(business.id)
-  // Pieza de la isla que regala el negocio (o la que ya le dio a este cliente).
-  const gift = business.pieza_regalo
 
   return (
     <Page>
@@ -117,21 +113,6 @@ export function BusinessProfilePage() {
             </div>
           )}
         </div>
-
-        {gift && (
-          <div className="flex flex-col gap-3">
-            <SectionTitle className="text-ink-40">Regalo para tu isla</SectionTitle>
-            <div className="pb-card flex items-center gap-3 rounded-2xl p-4">
-              <MiniaturaPieza categoria={gift.categoria} recurso={gift.recurso} tam={56} />
-              <div className="min-w-0">
-                <p className="font-display text-base font-bold text-ink">{gift.nombre}</p>
-                <p className="text-sm text-ink-60">
-                  {gift.recibida ? 'Ya la tienes: es el regalo de este negocio.' : 'Gánala la primera vez que escanees un QR de este negocio.'}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
 
         {business.enlaces.length > 0 && (
           <div className="flex flex-col gap-3">

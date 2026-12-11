@@ -25,7 +25,7 @@ const ACADEMIC_ADVISOR: Person = { nombre: 'Ing. Leymi Olivares Barreiro', rol: 
 const STEPS: { icon: IconName; titulo: string; texto: string }[] = [
   { icon: 'business', titulo: 'Compra en un negocio participante', texto: 'Cafeterías, pastelerías y otros negocios locales de la región.' },
   { icon: 'qr', titulo: 'Escanea su código QR', texto: 'El negocio te muestra un código que dura 30 segundos y solo se puede usar una vez.' },
-  { icon: 'reward', titulo: 'Usa tus puntos', texto: 'Sube de nivel, avanza en el pase de batalla, decora tu isla y canjea recompensas.' },
+  { icon: 'reward', titulo: 'Usa tus puntos', texto: 'Sube de nivel, avanza en el pase de batalla, desbloquea nuevas islas y canjea recompensas.' },
 ]
 
 function Avatar({ person }: { person: Person }) {
@@ -65,7 +65,7 @@ export function AboutPage() {
           <IslandView size="sm" />
           <div className="text-center">
             <h2 className="pb-text-gold font-display text-3xl font-bold tracking-widest">PASE DE BATALLA</h2>
-            <p className="mt-1 text-sm text-ink-60">Gana puntos, sube de nivel y construye tu propia isla.</p>
+            <p className="mt-1 text-sm text-ink-60">Gana puntos, sube de nivel y desbloquea las islas de Díaz Ordaz.</p>
           </div>
         </div>
 

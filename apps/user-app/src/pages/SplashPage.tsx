@@ -52,7 +52,7 @@ export function SplashPage() {
 
         <div className="text-center">
           <p className="font-display text-2xl font-bold tracking-wide text-ink">Convierte tus compras en progreso</p>
-          <p className="mt-2 text-sm leading-relaxed text-ink-60">Gana puntos, sube de nivel y construye tu propia isla.</p>
+          <p className="mt-2 text-sm leading-relaxed text-ink-60">Gana puntos, sube de nivel y desbloquea las islas de Díaz Ordaz.</p>
         </div>
       </div>
 

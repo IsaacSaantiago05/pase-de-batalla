@@ -5,7 +5,6 @@ import { BusinessContact, BusinessCover, BusinessCoverSkeleton, BusinessLinks, M
 import type { BusinessProfile } from '@shared/business-profile'
 import { Button, ChipButton, EmptyState, FieldLabel, Icon, InputField, Notice, SectionTitle, Skeleton, SkeletonGroup } from '@shared/ui'
 import { AdminPage } from '../components/AdminLayout'
-import { GiftPieceSection } from '../components/GiftPieceSection'
 import { apiDelete, apiGet, apiPut, apiUpload, listData } from '../lib/api'
 import { getAdminSession } from '../lib/auth'
 import { AVATAR_PRESET, COVER_PRESET, IMAGE_ACCEPT, prepareImage } from '@shared/image'
@@ -85,8 +84,7 @@ function CameraButton({ label, ...props }: ButtonHTMLAttributes<HTMLButtonElemen
   )
 }
 
-// "Mi negocio": el negocio arma el perfil que ven sus clientes en la app (portada, foto de perfil, datos y enlaces)
-// y elige la pieza de la isla que les regala.
+// "Mi negocio": el negocio arma el perfil que ven sus clientes en la app (portada, foto de perfil, datos y enlaces).
 // El administrador general usa la misma pantalla eligiendo un negocio, para ayudar o retirar contenido indebido.
 export function MyBusinessPage() {
   const isGeneral = getAdminSession()?.role === 'ADMINISTRADOR_GENERAL'
@@ -337,7 +335,7 @@ export function MyBusinessPage() {
       {!loading && !business && !error && (
         <EmptyState
           icon="business"
-          text={isGeneral ? 'Podrás ver y corregir su portada, su foto de perfil y sus enlaces, y ver su pieza de regalo o elegirla si aún no tiene.' : 'Pide al administrador general que vincule tu cuenta a un negocio.'}
+          text={isGeneral ? 'Podrás ver y corregir su portada, su foto de perfil y sus enlaces.' : 'Pide al administrador general que vincule tu cuenta a un negocio.'}
           title={isGeneral ? 'Elige un negocio' : 'Tu cuenta no tiene un negocio asignado'}
         />
       )}
@@ -538,9 +536,6 @@ export function MyBusinessPage() {
               {savingLinks ? 'GUARDANDO...' : 'GUARDAR ENLACES'}
             </Button>
           </form>
-
-          {/* `key`: al elegir otro negocio se vuelve a cargar su pieza. */}
-          <GiftPieceSection businessId={business.id} key={business.id} own={!isGeneral} suspended={business.situacion === 'SUSPENDIDO'} />
         </>
       )}
     </AdminPage>
