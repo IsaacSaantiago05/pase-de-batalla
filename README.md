@@ -416,7 +416,7 @@ Apelar una suspension: si la cuenta esta desactivada, /login muestra "Usuario in
 
 Eliminar la cuenta: al final de /profile esta "Eliminar mi cuenta". Abre un dialogo en dos pasos: primero explica que se borra, que se conserva y cuantos canjes sin recoger se van a cancelar; despues pide la contrasena. Al terminar, la app borra la sesion del telefono y vuelve a /login con el aviso "Tu cuenta y tus datos se eliminaron.".
 
-El flujo de QR para cliente ya permite escaneo por camara (ademas de ingreso manual de token).
+El QR se canjea solo con la camara, en /scan-qr. Ya no hay campo para escribir el codigo a mano: el panel no muestra el token del QR, asi que el cliente no tendria de donde sacarlo. La camara lee el QR en toda la imagen (sin el recuadro propio de html5-qrcode, que no coincidia con el marco de la app) y se pide cuadrada para que llene el marco.
 
 El flujo de recompensas permite canjear con descuento inmediato de puntos y stock.
 
@@ -537,7 +537,7 @@ Donde se ven:
 
 Para cambiar los datos del responsable o el correo de contacto, edita el objeto `LEGAL` al inicio de `legal.tsx`. Hoy el responsable es el equipo del proyecto y el contacto es el correo del proyecto.
 
-La version vigente es la del 2026-12-03: agrega que una cuenta o un negocio suspendido puede apelar y como (Terminos), y que se guardan el mensaje de la apelacion y su respuesta, para que y hasta cuando (Aviso de Privacidad). La anterior (2026-12-02) ya explicaba la verificacion del correo, que la cuenta se elimina desde Perfil y que se borra y que se conserva al hacerlo, y que las tipografias van dentro de la app (ya no se piden a Google). La de las apelaciones se escribio el mismo 2026-12-02; lleva la fecha del dia siguiente porque la version es una fecha y la de ese dia ya estaba aceptada por varias cuentas.
+La version vigente es la del 2026-12-11: quita las piezas de la isla y el credito de los modelos 3D de Quaternius (ahora la isla es una ilustracion por nivel: 15 islas, una cada 10 niveles), y deja de mencionar la isla entre los datos que se guardan y se borran. La anterior (2026-12-03) agrega que una cuenta o un negocio suspendido puede apelar y como (Terminos), y que se guardan el mensaje de la apelacion y su respuesta, para que y hasta cuando (Aviso de Privacidad). Antes (2026-12-02) ya se explicaba la verificacion del correo, que la cuenta se elimina desde Perfil y que se borra y que se conserva al hacerlo, y que las tipografias van dentro de la app (ya no se piden a Google). La de las apelaciones se escribio el mismo 2026-12-02; lleva la fecha del dia siguiente porque la version es una fecha y la de ese dia ya estaba aceptada por varias cuentas.
 
 ### Aceptacion de cada cuenta
 
