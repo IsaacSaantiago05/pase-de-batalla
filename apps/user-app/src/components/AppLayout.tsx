@@ -1,11 +1,13 @@
+import { Suspense } from 'react'
 import type { ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { shade } from '@shared/colors'
 import { LEGAL } from '@shared/legal'
-import { Icon } from '@shared/ui'
+import { Icon, LoadingState } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { getSession } from '../lib/auth'
 import { NotificationsProvider } from '../lib/notifications'
+import { FinDeCarga } from '../lib/pantallaDeCarga'
 
 // Navegacion inferior del diseño: solo aparece en las pantallas principales.
 const NAV_ITEMS: { to: string; icon: IconName; label: string }[] = [
@@ -55,7 +57,12 @@ export function AppLayout() {
       {/* Vigila los avisos del cliente (sus canjes) y muestra el aviso emergente en cualquier pantalla. */}
       <NotificationsProvider>
         <div className="flex flex-1 flex-col anim-fade-up" key={pathname}>
-          <Outlet />
+          {/* Las pantallas con sesion se descargan aparte (App.tsx): mientras llega su modulo se ve el aviso.
+              FinDeCarga quita la pantalla de carga de index.html cuando la primera pantalla ya esta completa. */}
+          <Suspense fallback={<LoadingState text="Cargando módulo..." />}>
+            <FinDeCarga />
+            <Outlet />
+          </Suspense>
         </div>
         {showNav && <BottomNav />}
       </NotificationsProvider>

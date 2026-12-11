@@ -1,7 +1,5 @@
-import { Suspense, lazy } from 'react'
-import type { ReactNode } from 'react'
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { LoadingState } from '@shared/ui'
 import { AppLayout } from './components/AppLayout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages'
@@ -24,10 +22,6 @@ const HomePage = lazy(() => import('./pages/HomePage').then((module) => ({ defau
 const RewardDetailPage = lazy(() => import('./pages/RewardDetailPage').then((module) => ({ default: module.RewardDetailPage })))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })))
 const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage').then((module) => ({ default: module.VerifyEmailPage })))
-
-function Lazy({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<LoadingState text="Cargando módulo..." />}>{children}</Suspense>
-}
 
 const PROTECTED = [
   { path: '/home', element: <HomePage /> },
@@ -63,7 +57,7 @@ function App() {
 
         <Route element={<ProtectedRoute />}>
           {PROTECTED.map((route) => (
-            <Route element={<Lazy>{route.element}</Lazy>} key={route.path} path={route.path} />
+            <Route element={route.element} key={route.path} path={route.path} />
           ))}
         </Route>
 

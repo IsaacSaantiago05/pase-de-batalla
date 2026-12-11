@@ -32,8 +32,9 @@ export type PolicyOptions = {
 export function contentPolicy(html: string, apiUrl: string, options: PolicyOptions = {}): string {
   const api = originOf(apiUrl)
 
-  // El unico programa escrito dentro de index.html es el que pone el tema antes de pintar. Se autoriza por su
-  // huella (sha256): si su texto cambia, la huella se recalcula sola en la siguiente compilacion.
+  // Los programas escritos dentro de index.html (el que pone el tema antes de pintar y, en la app de clientes, el
+  // de la pantalla de carga) se autorizan por su huella (sha256): si su texto cambia, la huella se recalcula sola
+  // en la siguiente compilacion.
   // El navegador convierte los saltos de linea CRLF en LF antes de calcular la huella: sin hacer lo mismo aqui,
   // una compilacion hecha en Windows (git deja index.html con CRLF) bloquearia el programa del tema.
   const inlineScripts = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(
