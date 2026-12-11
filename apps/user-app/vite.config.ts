@@ -28,16 +28,13 @@ export default defineConfig({
       '/api': { target: process.env.PB_API_PROXY ?? 'http://127.0.0.1:8000', changeOrigin: false },
     },
   },
-  // three.js (la isla 3D) pesa unos 600 kB sin comprimir; va en su propio archivo y solo se descarga cuando hay
-  // una isla en pantalla, asi que no se avisa por ese tamaño.
-  build: { chunkSizeWarningLimit: 650 },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      // Los modelos 3D y las miniaturas de la isla no se descargan al instalar: se guardan la primera vez que
-      // se usan, para que la isla vuelva a cargar sin conexion. Si cambian, se actualizan en segundo plano.
+      // Las imagenes de las islas no se descargan al instalar: se guardan la primera vez que se ven, para que
+      // vuelvan a cargar sin conexion. Si cambian, se actualizan en segundo plano.
       workbox: {
         // Las tipografias tambien se guardan al instalar, para que la app se vea igual sin conexion.
         globPatterns: ['**/*.{js,css,html,woff2}'],
@@ -45,9 +42,9 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/\.well-known\//],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/island/modelos/') || url.pathname.startsWith('/island/miniaturas/'),
+            urlPattern: ({ url }) => url.pathname.startsWith('/island/islas/'),
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'isla-3d', expiration: { maxEntries: 200 } },
+            options: { cacheName: 'islas', expiration: { maxEntries: 30 } },
           },
         ],
       },
@@ -56,7 +53,7 @@ export default defineConfig({
         id: '/',
         name: 'Pase de Batalla',
         short_name: 'PaseApp',
-        description: 'Gana puntos con tus compras, sube de nivel y construye tu isla.',
+        description: 'Gana puntos con tus compras, sube de nivel y desbloquea nuevas islas.',
         lang: 'es-MX',
         start_url: '/',
         scope: '/',
@@ -73,8 +70,6 @@ export default defineConfig({
       },
     }),
     // Despues de VitePWA: la politica se calcula sobre el index.html ya terminado.
-    // blob: es para la isla 3D: three.js lee las texturas que vienen dentro de cada modelo .glb como archivos
-    // en memoria. Son datos que crea la propia pagina, no un servidor externo.
-    politicaDeContenido({ connect: ['blob:'] }),
+    politicaDeContenido(),
   ],
 })

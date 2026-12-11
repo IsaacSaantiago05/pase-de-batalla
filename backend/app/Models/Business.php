@@ -33,7 +33,7 @@ class Business extends Model
         'logo',
         'portada',
         'enlaces',
-        // Pieza de la isla que regala a sus clientes (ver GiftPieceService).
+        // Pieza de la isla 3D que regalaba a sus clientes. Ya no se usa en las apps; se conserva el dato.
         'elemento_regalo_id',
         'estado',
         'fecha_baja',

@@ -2,13 +2,11 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { alpha, dual, tone } from '@shared/colors'
-import { Card, ISLAND_SKY, Icon, IslandView, LevelBadge, ProgressBar, SectionTitle, Skeleton, SkeletonGroup, formatDate, formatPoints } from '@shared/ui'
+import { islandForLevel } from '@shared/islands'
+import { Card, Icon, IslandView, LevelBadge, ProgressBar, SectionTitle, Skeleton, SkeletonGroup, formatDate, formatPoints } from '@shared/ui'
 import type { IconName } from '@shared/ui'
 import { Page } from '../components/AppLayout'
 import { BadgeIcon, badgeName } from '../components/Badge'
-import { piezasEnIsla } from '../island/datos'
-import type { PiezaEnIsla, RespuestaIsla } from '../island/datos'
-import { Isla3D } from '../island/Isla3D'
 import { apiGet, listData } from '../lib/api'
 import { BellIcon, useNotifications } from '../lib/notifications'
 import { levelInfo, movementDetail, movementLabel } from '../lib/progress'
@@ -19,7 +17,7 @@ type Balance = { saldo_global: number }
 
 const ACTIONS: { to: string; icon: IconName; label: string; color: string; style: CSSProperties }[] = [
   { to: '/battle-pass', icon: 'points', label: 'PASE', color: 'text-yellow', style: { background: `linear-gradient(135deg, ${dual('#1e2a14', '#fff1cf')}, var(--pb-card-2))`, border: `1px solid ${alpha('var(--pb-gold)', 25)}` } },
-  { to: '/island', icon: 'palette', label: 'ISLA', color: 'text-purple-hi', style: { background: `linear-gradient(135deg, ${dual('#1a1040', '#ece3ff')}, var(--pb-card-2))`, border: `1px solid ${alpha('var(--pb-purple)', 25)}` } },
+  { to: '/island', icon: 'island', label: 'ISLA', color: 'text-purple-hi', style: { background: `linear-gradient(135deg, ${dual('#1a1040', '#ece3ff')}, var(--pb-card-2))`, border: `1px solid ${alpha('var(--pb-purple)', 25)}` } },
   { to: '/scan-qr', icon: 'scan', label: 'ESCANEAR', color: 'text-green-hi', style: { background: `linear-gradient(135deg, ${dual('#0a2018', '#dcf6ea')}, var(--pb-card-2))`, border: `1px solid ${alpha('var(--pb-green)', 25)}` } },
 ]
 
@@ -34,26 +32,28 @@ export function HomePage() {
   const [me, setMe] = useState<Me | null>(null)
   const [balance, setBalance] = useState<number | null>(null)
   const [progress, setProgress] = useState<BattlePassProgress | null>(null)
+  // La isla depende del nivel: hasta saberlo se muestra un bloque de carga en lugar de un cielo que luego cambie
+  // (las islas de noche tienen cielo oscuro).
+  const [progressLoaded, setProgressLoaded] = useState(false)
   // null mientras carga, para no decir "aún no tienes movimientos" antes de tiempo.
   const [recent, setRecent] = useState<Movement[] | null>(null)
-  const [island, setIsland] = useState<{ radio: number; piezas: PiezaEnIsla[] } | 'sin-datos' | null>(null)
   // Avisos sin leer (cambios en sus canjes).
   const { unread } = useNotifications()
 
   useEffect(() => {
     apiGet<Me>('/auth/me').then((response) => setMe(response.data)).catch(() => setMe(null))
     apiGet<Balance>('/points/balance').then((response) => setBalance(response.data.saldo_global)).catch(() => setBalance(null))
-    apiGet<BattlePassProgress>('/battle-pass/progress').then((response) => setProgress(response.data)).catch(() => setProgress(null))
+    apiGet<BattlePassProgress>('/battle-pass/progress')
+      .then((response) => setProgress(response.data))
+      .catch(() => setProgress(null))
+      .finally(() => setProgressLoaded(true))
     apiGet<{ data: Movement[] }>('/points/history')
       .then((response) => setRecent(listData(response.data).slice(0, 3)))
       .catch(() => setRecent([]))
-    // La isla 3D del cliente con sus piezas; si no se puede cargar se queda la imagen de la isla.
-    apiGet<RespuestaIsla>('/island/layout')
-      .then((response) => setIsland({ radio: response.data.isla.radio, piezas: piezasEnIsla(response.data.items, response.data.isla.radio) }))
-      .catch(() => setIsland('sin-datos'))
   }, [])
 
   const info = levelInfo(progress)
+  const island = islandForLevel(info.level)
 
   return (
     <Page background="var(--pb-bg)">
@@ -119,26 +119,21 @@ export function HomePage() {
 
       <div className="mb-4 px-5">
         <div className="relative overflow-hidden rounded-3xl" style={{ border: '1px solid var(--pb-veil-6)' }}>
-          {island === null ? (
-            <div aria-hidden="true" style={{ height: 260, background: ISLAND_SKY }} />
-          ) : island === 'sin-datos' ? (
+          {progressLoaded ? (
             <IslandView level={info.level} size="lg" />
           ) : (
-            <Isla3D
-              alto={260}
-              etiqueta={`Tu isla en 3D con ${island.piezas.length} ${island.piezas.length === 1 ? 'pieza' : 'piezas'}.`}
-              piezas={island.piezas}
-              radio={island.radio}
-              respaldo={<IslandView level={info.level} size="lg" />}
-            />
+            <SkeletonGroup label="Cargando tu isla...">
+              <Skeleton className="w-full" style={{ height: 260 }} />
+            </SkeletonGroup>
           )}
           <Link
-            className="absolute left-3 top-3 rounded-full px-3 py-1 font-display text-xs font-bold tracking-wider"
+            aria-label={progressLoaded ? `Mi isla: isla ${island.numero}, ${island.nombre}` : 'Mi isla'}
+            className="absolute left-3 top-3 max-w-[70%] truncate rounded-full px-3 py-1 font-display text-xs font-bold tracking-wider"
             style={{ background: 'rgba(0,0,0,0.6)', color: '#fcd34d', border: '1px solid rgba(245,158,11,0.3)' }}
             to="/island"
           >
             <Icon className="mr-1" color="currentColor" name="island" />
-            MI ISLA
+            {progressLoaded ? `ISLA ${island.numero} · ${island.nombre.toUpperCase()}` : 'MI ISLA'}
           </Link>
           {/* Si hay bonos del pase sin reclamar se avisa aqui; si no, se muestra la siguiente insignia. */}
           {info.pendingLevels > 0 ? (

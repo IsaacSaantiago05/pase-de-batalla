@@ -13,7 +13,7 @@ use Throwable;
 /**
  * Verificacion del correo de las cuentas de cliente con un codigo de 6 digitos que llega por correo.
  *
- * Una cuenta sin verificar puede entrar, ganar puntos y armar su isla; lo unico que no puede es canjear
+ * Una cuenta sin verificar puede entrar, ganar puntos y subir de nivel; lo unico que no puede es canjear
  * recompensas (ver RedemptionService). El codigo vence, tiene un tope de intentos y solo vale para el correo
  * al que se envio.
  */

@@ -290,7 +290,7 @@ class EmailVerificationTest extends TestCase
         // Entra, ve su saldo y las recompensas como cualquier cuenta.
         $this->getJson('/api/points/balance')->assertOk()->assertJsonPath('data.saldo_global', 250);
         $this->getJson('/api/rewards')->assertOk();
-        $this->getJson('/api/island/layout')->assertOk();
+        $this->getJson('/api/battle-pass/progress')->assertOk();
 
         $this->postJson('/api/redemptions', ['recompensa_id' => $reward->id])
             ->assertStatus(403)

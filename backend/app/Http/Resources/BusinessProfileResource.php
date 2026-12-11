@@ -24,9 +24,6 @@ class BusinessProfileResource extends JsonResource
             'enlaces' => $this->enlaces ?? [],
             // Solo cuando la consulta lo conto (withCount / loadCount con ese alias).
             'productos_activos' => $this->whenHas('productos_activos'),
-            // Solo en el perfil de un negocio: la pieza de la isla que regala (o null), con `recibida` si quien
-            // consulta ya tiene el regalo de ese negocio.
-            'pieza_regalo' => $this->whenHas('pieza_regalo'),
         ];
     }
 }

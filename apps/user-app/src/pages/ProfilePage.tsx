@@ -201,7 +201,7 @@ export function ProfilePage() {
     { icon: 'history' as IconName, label: 'Ver historial', action: () => navigate('/history') },
     { icon: 'ticket' as IconName, label: 'Mis canjes', action: () => navigate('/redemptions') },
     { icon: 'business' as IconName, label: 'Negocios participantes', action: () => navigate('/businesses') },
-    { icon: 'island' as IconName, label: 'Personalizar mi isla', action: () => navigate('/island') },
+    { icon: 'island' as IconName, label: 'Mis islas', action: () => navigate('/island') },
     { icon: 'clipboard' as IconName, label: 'Más información', action: () => navigate('/about') },
     { icon: 'receipt' as IconName, label: 'Términos y Condiciones', action: () => navigate('/terms') },
     { icon: 'shield' as IconName, label: 'Aviso de Privacidad', action: () => navigate('/privacy') },

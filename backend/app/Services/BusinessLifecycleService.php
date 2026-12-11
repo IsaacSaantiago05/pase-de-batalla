@@ -153,8 +153,8 @@ class BusinessLifecycleService
             // Actualizacion directa: se fija aqui la fecha desde la que corre el plazo de eliminacion del producto.
             Product::query()->where('negocio_id', $locked->id)->where('estado', true)->update(['estado' => false, 'desactivado_en' => now()]);
 
-            // Deja de regalar su pieza de la isla. Si algun cliente ya la recibio, la conserva y la pieza sigue
-            // apartada (GiftPieceService); si nadie la recibio, queda libre para otro negocio.
+            // Suelta la pieza de regalo que tuviera elegida. Las piezas ya no se usan en las apps (la isla ahora es
+            // una imagen por nivel), pero la columna y sus datos se conservan.
             $locked->update([
                 'fecha_baja' => now(),
                 'motivo_baja' => $reason,
