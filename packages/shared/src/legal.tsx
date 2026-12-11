@@ -11,7 +11,8 @@
 // Version de los documentos: la fecha de su ultima actualizacion, en formato AAAA-MM-DD.
 // Dos cambios el mismo dia necesitan fechas distintas, o quien ya acepto el primero no veria el segundo: por eso
 // la version que agrego las apelaciones (escrita el 2026-12-02, como la anterior) lleva la fecha del dia siguiente.
-const VERSION = '2026-12-03'
+// La del 2026-12-11 quita las piezas de la isla y el credito de los modelos 3D (ahora la isla es una imagen por nivel).
+const VERSION = '2026-12-11'
 
 export const LEGAL = {
   responsable: 'el equipo del proyecto Pase de Batalla',
@@ -47,7 +48,7 @@ export const TERMINOS: DocumentoLegal = {
     {
       titulo: 'Qué es Pase de Batalla',
       contenido: [
-        'Pase de Batalla es un programa de lealtad para negocios locales. Al comprar en un negocio participante ganas puntos que se juntan en una sola cuenta y que puedes cambiar por recompensas de esos negocios. También tiene niveles, un pase de batalla con bonos e insignias, y una isla que puedes decorar.',
+        'Pase de Batalla es un programa de lealtad para negocios locales. Al comprar en un negocio participante ganas puntos que se juntan en una sola cuenta y que puedes cambiar por recompensas de esos negocios. También tiene niveles, un pase de batalla con bonos e insignias, y una isla ilustrada que cambia conforme subes de nivel.',
         'La plataforma solo maneja puntos. No vende productos, no cobra ni procesa pagos y no guarda datos bancarios.',
       ],
     },
@@ -96,8 +97,8 @@ export const TERMINOS: DocumentoLegal = {
         [
           'Tu nivel depende de los puntos que has ganado en total. Canjear recompensas no te hace bajar de nivel.',
           'Cada nivel del pase entrega un bono de puntos que tú reclamas desde la app. Los bonos se suman a tu saldo, pero no cuentan para subir de nivel.',
-          'Las insignias y las piezas de la isla son decorativas: no tienen valor fuera de la app y no se pueden vender ni pasar a otra cuenta.',
-          'Podemos ajustar los niveles, los bonos y las piezas disponibles para mantener el programa equilibrado.',
+          'Tu isla depende de tu nivel: hay 15 islas y se desbloquea una cada 10 niveles. Las insignias y las islas son decorativas: no tienen valor fuera de la app y no se pueden vender ni pasar a otra cuenta.',
+          'Podemos ajustar los niveles, los bonos y las islas para mantener el programa equilibrado.',
         ],
       ],
     },
@@ -164,7 +165,6 @@ export const TERMINOS: DocumentoLegal = {
       titulo: 'Contenido y marcas',
       contenido: [
         'El nombre, el diseño y el contenido de Pase de Batalla están protegidos: no puedes copiarlos ni usarlos fuera de la plataforma sin permiso. Los nombres, logotipos y fotos de cada negocio pertenecen a ese negocio.',
-        'Los modelos 3D de la isla son del paquete Cube World Kit de Quaternius, publicado con licencia CC0.',
       ],
     },
     {
@@ -179,7 +179,7 @@ export const TERMINOS: DocumentoLegal = {
       contenido: [
         'Puedes dejar de usar la plataforma cuando quieras. Para cerrar tu cuenta de cliente y borrar tus datos, entra a Perfil y elige «Eliminar mi cuenta»: te pide tu contraseña y la cuenta se elimina en ese momento, sin vuelta atrás.',
         `Si no puedes entrar a tu cuenta, o si tu cuenta es del panel de negocios, escribe a ${contacto}; el Aviso de Privacidad explica cómo.`,
-        'Al cerrar la cuenta se pierden los puntos, bonos, insignias y piezas que tuviera: no se pueden recuperar ni pasar a otra cuenta. Los canjes que el negocio aún no te haya entregado se cancelan.',
+        'Al cerrar la cuenta se pierden los puntos, bonos e insignias que tuviera: no se pueden recuperar ni pasar a otra cuenta. Los canjes que el negocio aún no te haya entregado se cancelan.',
         'Después puedes crear una cuenta nueva con el mismo correo, que empieza de cero.',
       ],
     },
@@ -219,7 +219,7 @@ export const PRIVACIDAD: DocumentoLegal = {
         'Si usas la app como cliente:',
         [
           'Datos de tu cuenta: nombre, correo electrónico (y si ya lo verificaste), contraseña (se guarda protegida de forma que nadie puede leerla, ni nosotros) y, si quieres, una foto de perfil.',
-          'Tu actividad en el programa: los puntos que ganas y usas, en qué negocio y cuándo; los productos de las compras con las que ganaste puntos; tus canjes de recompensas; tu nivel, los bonos que reclamas y tus insignias; las piezas de tu isla y cómo las acomodas; y los avisos que te manda la app.',
+          'Tu actividad en el programa: los puntos que ganas y usas, en qué negocio y cuándo; los productos de las compras con las que ganaste puntos; tus canjes de recompensas; tu nivel, los bonos que reclamas y tus insignias; y los avisos que te manda la app.',
         ],
         'Si usas el panel como administrador de un negocio:',
         [
@@ -237,7 +237,7 @@ export const PRIVACIDAD: DocumentoLegal = {
       contenido: [
         [
           'Crear y administrar tu cuenta, e iniciar y mantener tu sesión.',
-          'Registrar los puntos que ganas y usas, calcular tu nivel y guardar tu pase de batalla y tu isla.',
+          'Registrar los puntos que ganas y usas, calcular tu nivel, guardar tu pase de batalla y mostrarte la isla que te toca.',
           'Gestionar tus canjes de recompensas con el negocio que las ofrece.',
           'Mostrar a cada negocio participante quiénes son sus clientes en el programa, como se explica en la siguiente sección.',
           'Avisarte dentro de la app sobre tus canjes y enviarte por correo el código para verificar tu correo y el enlace para recuperar tu contraseña cuando lo pidas.',
@@ -281,7 +281,7 @@ export const PRIVACIDAD: DocumentoLegal = {
       titulo: 'Cuánto tiempo los conservamos',
       contenido: [
         'Conservamos tus datos mientras tu cuenta esté activa. Si cierras tu cuenta, borramos tus datos personales o los dejamos sin relación contigo, salvo los que debamos conservar por una obligación legal.',
-        'Al eliminar tu cuenta de cliente se borran en ese momento tu nombre, tu correo, tu contraseña, tu foto, tu isla, los niveles que reclamaste, tus avisos, tus sesiones, las apelaciones que hayas enviado y la constancia de los términos que aceptaste. Tus movimientos de puntos y tus canjes se conservan sin tu nombre ni tu correo, como «Cuenta eliminada», porque forman parte del historial y de las estadísticas de los negocios; ya no se pueden relacionar contigo.',
+        'Al eliminar tu cuenta de cliente se borran en ese momento tu nombre, tu correo, tu contraseña, tu foto, los niveles que reclamaste, tus avisos, tus sesiones, las apelaciones que hayas enviado y la constancia de los términos que aceptaste. Tus movimientos de puntos y tus canjes se conservan sin tu nombre ni tu correo, como «Cuenta eliminada», porque forman parte del historial y de las estadísticas de los negocios; ya no se pueden relacionar contigo.',
         'Las sesiones vencen solas después de un tiempo y los códigos QR que nadie usó se eliminan periódicamente.',
       ],
     },
@@ -319,7 +319,7 @@ export const PRIVACIDAD: DocumentoLegal = {
 
 // Aviso de privacidad simplificado para el registro (los datos se piden por un medio electronico): quien es el
 // responsable y su domicilio, que datos usa, para que y como limitar su uso. El integral esta en PRIVACIDAD.
-export const AVISO_SIMPLIFICADO = `El responsable de tus datos es ${responsable}, con domicilio en ${domicilio}. Usamos tu nombre, tu correo, tu contraseña y la actividad de tu cuenta (puntos, canjes e isla) para crear tu cuenta y operar el programa de lealtad; los negocios donde ganes puntos verán tu nombre y tu correo. No los usamos para publicidad. Para limitar su uso o ejercer tus derechos escribe a ${contacto}.`
+export const AVISO_SIMPLIFICADO = `El responsable de tus datos es ${responsable}, con domicilio en ${domicilio}. Usamos tu nombre, tu correo, tu contraseña y la actividad de tu cuenta (puntos, canjes y nivel) para crear tu cuenta y operar el programa de lealtad; los negocios donde ganes puntos verán tu nombre y tu correo. No los usamos para publicidad. Para limitar su uso o ejercer tus derechos escribe a ${contacto}.`
 
 // Texto del documento. `encabezado` es el nivel de los titulos de seccion: h2 en una pagina (el titulo de la
 // pantalla es el h1) y h3 dentro de un dialogo (cuyo titulo ya es h2).
