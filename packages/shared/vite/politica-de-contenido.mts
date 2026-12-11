@@ -34,8 +34,10 @@ export function contentPolicy(html: string, apiUrl: string, options: PolicyOptio
 
   // El unico programa escrito dentro de index.html es el que pone el tema antes de pintar. Se autoriza por su
   // huella (sha256): si su texto cambia, la huella se recalcula sola en la siguiente compilacion.
+  // El navegador convierte los saltos de linea CRLF en LF antes de calcular la huella: sin hacer lo mismo aqui,
+  // una compilacion hecha en Windows (git deja index.html con CRLF) bloquearia el programa del tema.
   const inlineScripts = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(
-    (match) => `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`,
+    (match) => `'sha256-${createHash('sha256').update(match[1].replace(/\r\n?/g, '\n')).digest('base64')}'`,
   )
 
   return [

@@ -148,6 +148,7 @@ Captcha (registro y "Olvide mi contraseña"):
 Verificacion en dos pasos (administrador general):
 
 - Obligatoria **solo para el administrador general** (`User::requiresTwoFactor`). Los administradores de negocio entran al panel solo con la contraseña: POST /api/auth/login les da la sesion completa, las rutas /api/auth/two-factor/... les responden 403 y en sus respuestas no aparece `dos_factores_activo`. Hasta el 2026-12-02 tambien era obligatoria para ellos; se quito porque escribir el codigo en cada inicio de sesion resultaba tedioso.
+- **Interruptor `ADMIN_TWO_FACTOR`** (`config/auth.php`, `admin_two_factor`): encendido por defecto. Con `ADMIN_TWO_FACTOR=false` el administrador general entra solo con la contraseña, como uno de negocio: `requiresTwoFactor()` responde `false`, el login da la sesion completa, `dos_factores_activo` no aparece en las respuestas y la app oculta "Verificación en dos pasos" en Mi cuenta y en /administrators. No borra nada: los secretos y codigos de respaldo de quien ya la configuro se conservan y vuelven a pedirse al encender el interruptor otra vez. Es solo para pruebas o demostraciones: `scripts/presentacion.ps1` lo apaga para la API que arranca (y lo quita al terminar), y el `.env` queda como estaba. **En produccion debe quedar encendido** (no escribirlo, o `true`).
 - Usa codigos de 6 digitos que cambian cada 30 segundos (TOTP, RFC 6238), los de Google Authenticator, Microsoft Authenticator y apps parecidas. No hay SMS ni correo: nada sale a un tercero.
 - **La primera vez** (o despues de que se la quiten), POST /api/auth/login da una sesion que **solo sirve para configurarla** (token con la habilidad `dos-factores:configurar`). Con ella responden GET /api/auth/me, POST /api/auth/terms, POST /api/auth/logout y estas dos rutas; todo lo demas responde 403 "Configura la verificación en dos pasos para continuar." con `data.dos_factores_pendiente: true`.
   - POST /api/auth/two-factor/setup: genera la clave y devuelve `secreto` (para escribirla a mano en la app), `uri` (`otpauth://...`: en el telefono abre la app de autenticacion) y `qr` (el codigo QR como imagen SVG en una direccion `data:`). Pedirla otra vez la reemplaza.
@@ -627,7 +628,7 @@ Protecciones que no son de una pantalla en particular. Las pruebas estan en `bac
 
 ### En las apps
 
-- Politica de seguridad de contenido (CSP): al compilar (`npm run build`), `packages/shared/vite/politica-de-contenido.mts` agrega a `index.html` una etiqueta `<meta http-equiv="Content-Security-Policy">`. La pagina solo puede cargar programas, estilos y tipografias de su propio origen, imagenes propias y de la API, y conectarse a la API (`VITE_API_URL`). El unico programa escrito dentro de `index.html` (el que pone el tema antes de pintar) se autoriza por su huella sha256, que se recalcula en cada compilacion. La app del cliente permite ademas `blob:` en las conexiones: three.js lee asi las texturas que vienen dentro de cada modelo de la isla. En desarrollo (`npm run dev`) no hay CSP, porque el servidor de Vite inserta programas propios que la politica bloquearia: **hay que probar la app compilada** (`npm run build` y `npm run preview`) antes de publicar cualquier cambio que cargue algo de un servidor nuevo.
+- Politica de seguridad de contenido (CSP): al compilar (`npm run build`), `packages/shared/vite/politica-de-contenido.mts` agrega a `index.html` una etiqueta `<meta http-equiv="Content-Security-Policy">`. La pagina solo puede cargar programas, estilos y tipografias de su propio origen, imagenes propias y de la API, y conectarse a la API (`VITE_API_URL`). El unico programa escrito dentro de `index.html` (el que pone el tema antes de pintar) se autoriza por su huella sha256, que se recalcula en cada compilacion (con los saltos de linea como LF, igual que el navegador: en Windows git deja `index.html` con CRLF y sin esa conversion el programa del tema quedaba bloqueado). La app del cliente permite ademas `blob:` en las conexiones: three.js lee asi las texturas que vienen dentro de cada modelo de la isla. En desarrollo (`npm run dev`) no hay CSP, porque el servidor de Vite inserta programas propios que la politica bloquearia: **hay que probar la app compilada** (`npm run build` y `npm run preview`) antes de publicar cualquier cambio que cargue algo de un servidor nuevo.
 - Tipografias en el proyecto (`packages/shared/src/fonts`): Nunito, Rajdhani y JetBrains Mono ya no se piden a Google Fonts. Las apps no llaman a ningun servidor que no sea el suyo y la API, funcionan sin conexion con sus tipografias y la IP de quien las usa no sale hacia un tercero. Licencia SIL Open Font License 1.1 (archivos `OFL-*.txt` de esa carpeta).
 - Manifest de la PWA con iconos (192, 512 y "maskable" de 512), `id`, `scope`, descripcion e idioma, mas el icono para iPhone (`apple-touch-icon.png`). Sin iconos el navegador no ofrecia instalar la app. El dibujo es el emblema que ya muestran las apps (la isla de la bienvenida y la tienda del acceso al panel); se generan con `design/iconos/generar_iconos.mjs` y se pueden reemplazar por un logotipo propio conservando nombres y tamaños.
 - Las fotos se recodifican en el navegador antes de subirlas (`packages/shared/src/image.ts`): eso tambien les quita los datos EXIF (por ejemplo, la ubicacion donde se tomo). El servidor valida tipo, peso y medidas, y las vuelve a codificar (ver "En el servidor").
@@ -785,6 +786,49 @@ Admin app:
 cd apps/admin-app
 npm run dev
 ```
+
+## Presentacion desde la laptop
+
+Para mostrar la plataforma funcionando sin publicarla: la otra persona usa la app del cliente desde **su propio celular** (registro, escanear el QR con la camara, puntos, canjes) y el panel se usa en la laptop o tambien en un celular. Todo corre en la laptop con la **base de demo** (`backend/storage/app/demo/demo.sqlite`); un tunel de Cloudflare por cada app da direcciones `https://...trycloudflare.com` que llegan a la laptop. Con https el celular puede usar la camara.
+
+Requisitos (una sola vez): `winget install --id Cloudflare.cloudflared` (gratis, no pide cuenta). Para arrancar, desde la raiz del proyecto y con los servidores de desarrollo cerrados (usa los puertos 8000, 4173 y 5174):
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\presentacion.ps1
+```
+
+`scripts/presentacion.ps1`:
+
+- Compila la app del cliente y el panel (con la API en `/api` de su misma direccion) en carpetas `dist-presentacion` (ignoradas por git). Con `-SinCompilar` usa la compilacion anterior.
+- Sirve las dos con `vite preview`: en el `vite.config.ts` de cada app, `preview` acepta las direcciones `.trycloudflare.com` y pasa `/api` a la API de la laptop sin cambiar el Host.
+- Abre un tunel para la app del cliente y otro para el panel, y arranca la API con la base de demo, `TRUSTED_PROXIES=127.0.0.1` (asi arma las direcciones de las fotos con https y el dominio del tunel) y `FRONTEND_USER_URL` con la direccion del tunel de la app (el enlace del correo de recuperacion lleva ahi).
+- Abre una pagina con dos QR, el de la app del cliente y el del panel, para abrirlos en el celular. El panel tambien se usa en la laptop en `http://localhost:5174`.
+- Con `-PanelSoloLaptop` el panel no tiene direccion publica (solo el tunel de la app y un QR). Con `-SinAbrirQr` no abre la pagina de los QR.
+- Apaga la verificacion en dos pasos del administrador general **solo para la API que arranca** (`ADMIN_TWO_FACTOR=false`, ver "Verificacion en dos pasos"): en el panel entra con su correo y contraseña, sin app de autenticacion. Al detener el script la variable se quita y tu `.env` no cambia.
+- Con Enter detiene todo. Los registros quedan en `%TEMP%\pase-de-batalla-presentacion`.
+
+La direccion de cada tunel cambia cada vez que se arranca: el celular necesita la nueva (los QR de la pagina). Necesita internet en la laptop; el celular puede estar en cualquier red. El correo (verificacion y recuperacion) sale por el SMTP de `backend/.env`.
+
+**Cuidado con el panel en linea:** mientras el script esta abierto, cualquiera que tenga la direccion del panel llega a su pantalla de inicio de sesion, que trae precargados el correo y la contraseña del administrador general de desarrollo (ver "Pendientes antes de lanzar"), y durante la presentacion esa cuenta entra sin el codigo de dos pasos: con solo abrir la direccion y pulsar entrar se llega a todo el panel. La direccion es larga y aleatoria y deja de existir al detener el script, pero no compartas el QR ni la direccion del panel con nadie fuera de la prueba, o usa `-PanelSoloLaptop`.
+
+Antes de la presentacion:
+
+- Ensayar el recorrido completo con un celular propio, con la direccion del tunel, el mismo dia y en el mismo lugar (red, señal).
+- Laptop conectada a la corriente y sin suspenderse (Windows: Configuracion > Sistema > Inicio/apagado y suspension).
+- En el panel, entrar con la cuenta del negocio que se va a mostrar y revisar que tenga productos activos y recompensas con existencia.
+- Tener abierta la pagina de los QR y el panel en "Codigos QR".
+
+Guion sugerido (unos 10 minutos):
+
+1. En el celular de la otra persona: escanear el QR de la pagina, "Crear cuenta nueva", aceptar los terminos, escribir el codigo de 6 digitos que llega al correo. Ofrecer "Agregar a la pantalla de inicio" (PWA).
+2. Mostrar la isla 3D, el pase de batalla (niveles e insignias) y la lista de negocios con su perfil.
+3. En el panel: armar una venta en "Codigos QR" con productos del negocio y generar el QR (vence en 30 segundos).
+4. En el celular: "Escanear" y apuntar al QR de la laptop. Aparecen los puntos ganados y, si sube de nivel, el aviso para reclamar el bono; la primera compra en el negocio le da su pieza de regalo en la isla.
+5. En el celular: reclamar el bono en el pase y canjear una recompensa.
+6. En el panel: "Gestionar canjes", confirmar el canje y despues marcarlo como entregado. En el celular llega el aviso con sonido.
+7. Cerrar con el panel: movimientos de puntos, clientes del negocio y, con el administrador general, usuarios, negocios y estadisticas.
+
+Si algo falla: si el celular no abre la direccion, volver a escanear el QR de la pagina (puede que el tunel se haya reiniciado); si la camara no abre, revisar que la direccion sea `https://` y que el navegador tenga permiso de camara, o escribir el codigo debajo del lector. Los errores de la API quedan en `api-errores.log` de la carpeta de registros.
 
 ## Pruebas
 

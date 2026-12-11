@@ -14,6 +14,8 @@ type Me = {
   nombre: string
   correo: string
   rol: string
+  // Solo viene cuando la cuenta usa la verificacion en dos pasos (administrador general, con ADMIN_TWO_FACTOR encendida).
+  dos_factores_activo?: boolean
 }
 
 type FieldErrors = {
@@ -232,7 +234,7 @@ export function AccountPage() {
       {error && <Notice tone="error">{error}</Notice>}
 
       {/* Solo el administrador general usa la verificacion en dos pasos: aqui cambia de telefono o pide codigos de respaldo nuevos. */}
-      {me?.rol === 'ADMINISTRADOR_GENERAL' && (
+      {me?.rol === 'ADMINISTRADOR_GENERAL' && me.dos_factores_activo !== undefined && (
         <>
           <SectionTitle className="text-ink-40">Verificación en dos pasos</SectionTitle>
           <TwoFactorAccount />

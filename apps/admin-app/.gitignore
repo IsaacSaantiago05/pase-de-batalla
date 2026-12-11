@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+# Compilacion del modo presentacion (scripts/presentacion.ps1)
+dist-presentacion
 *.local
 
 # Editor directories and files

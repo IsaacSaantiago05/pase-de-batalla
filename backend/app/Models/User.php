@@ -69,10 +69,11 @@ class User extends Authenticatable
     }
 
     // Solo el administrador general entra al panel con la contraseña y un codigo de su app de autenticacion
-    // (TwoFactorService); los administradores de negocio, solo con la contraseña.
+    // (TwoFactorService); los administradores de negocio, solo con la contraseña. Con ADMIN_TWO_FACTOR=false
+    // (solo para pruebas o demostraciones) tampoco se pide al administrador general.
     public function requiresTwoFactor(): bool
     {
-        return $this->hasRole('ADMINISTRADOR_GENERAL');
+        return config('auth.admin_two_factor') && $this->hasRole('ADMINISTRADOR_GENERAL');
     }
 
     public function hasTwoFactorEnabled(): bool
