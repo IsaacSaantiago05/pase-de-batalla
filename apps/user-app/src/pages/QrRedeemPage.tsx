@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode'
 import { dual } from '@shared/colors'
@@ -37,7 +36,6 @@ export function QrRedeemPage() {
   const navigate = useNavigate()
   const goBack = useGoBack()
   const scannerRef = useRef<Html5Qrcode | null>(null)
-  const [token, setToken] = useState('')
   const [error, setError] = useState('')
   const [cameraError, setCameraError] = useState('')
   const [result, setResult] = useState<RedeemResult | null>(null)
@@ -92,9 +90,12 @@ export function QrRedeemPage() {
       const scanner = new Html5Qrcode(scannerElementId)
       scannerRef.current = scanner
 
+      // Sin `qrbox`: la libreria no dibuja su propio recuadro (que no coincidia con el marco de la app) y lee
+      // el QR en toda la imagen. Se pide la camara cuadrada, como el marco; si el telefono no puede, la imagen
+      // se recorta para llenarlo (object-cover).
       await scanner.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: 200 },
+        { fps: 10, aspectRatio: 1 },
         (decodedText) => {
           void stopScanner()
           void redeem(decodedText)
@@ -112,7 +113,7 @@ export function QrRedeemPage() {
   async function redeem(rawToken: string) {
     const parsedToken = normalizeScannedToken(rawToken)
     if (!parsedToken) {
-      setCameraError('Ingresa o escanea un código válido.')
+      setCameraError('Ese código QR no es válido. Escanea el que te muestra el negocio.')
       return
     }
 
@@ -122,17 +123,11 @@ export function QrRedeemPage() {
     try {
       const response = await apiPost<RedeemResult>('/qr/redeem', { token: parsedToken })
       setResult(response.data)
-      setToken('')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No fue posible canjear el QR')
     } finally {
       setRedeeming(false)
     }
-  }
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault()
-    void redeem(token)
   }
 
   function retry() {
@@ -289,14 +284,6 @@ export function QrRedeemPage() {
               ACTIVAR CÁMARA
             </GlowButton>
           )}
-
-          {/* Respaldo cuando la camara no esta disponible: el negocio puede dictar el codigo. */}
-          <form className="mt-1 flex items-stretch gap-2" onSubmit={onSubmit}>
-            <input className="pb-input min-w-0 flex-1" onChange={(e) => setToken(e.target.value)} placeholder="¿Sin cámara? Escribe el código" value={token} />
-            <GlowButton compact disabled={redeeming || !token.trim()} tone="green" type="submit">
-              CANJEAR
-            </GlowButton>
-          </form>
         </div>
       </div>
     </Page>
