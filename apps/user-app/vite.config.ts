@@ -48,7 +48,8 @@ export default defineConfig({
           },
         ],
       },
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      // Las imagenes de la pantalla de inicio y de carga si se guardan al instalar: se ven al abrir la app.
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'inicio/*.webp'],
       manifest: {
         id: '/',
         name: 'Pase de Batalla',

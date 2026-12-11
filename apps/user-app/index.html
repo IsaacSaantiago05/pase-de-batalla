@@ -18,9 +18,216 @@
         if (theme === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3f5fa')
       })()
     </script>
+    <!-- Pantalla de carga: la misma escena de la pantalla de inicio (src/pages/SplashPage.tsx), sin botones y con
+         una barra. Es una ilustracion, igual en los dos temas. Las medidas copian las de esa pantalla para que, al
+         terminar de cargar, la isla y el logo queden en el mismo lugar. -->
+    <style>
+      #pb-carga {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        overflow: hidden;
+        background: linear-gradient(180deg, #3b3f7a 0%, #c0507a 30%, #f08a3c 45%, #6a7a3a 60%, #c86a4a 80%, #3a2f5a 100%);
+        font-family: Rajdhani, system-ui, sans-serif;
+      }
+      #pb-carga[hidden] {
+        display: none;
+      }
+      .pb-carga-fondo {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+      }
+      .pb-carga-columna {
+        position: relative;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        max-width: 28rem;
+        height: 100%;
+        margin: 0 auto;
+        padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.25rem, env(safe-area-inset-bottom));
+      }
+      .pb-carga-logo {
+        flex-shrink: 0;
+        width: 92%;
+        max-width: 420px;
+        max-height: 32dvh;
+        object-fit: contain;
+        filter: drop-shadow(0 6px 10px rgba(30, 10, 40, 0.45));
+      }
+      .pb-carga-isla {
+        display: flex;
+        flex: 1;
+        align-items: flex-end;
+        justify-content: center;
+        width: calc(100% + 6rem);
+        min-height: 0;
+        margin: 0 -3rem;
+      }
+      .pb-carga-isla img {
+        width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        object-position: bottom;
+      }
+      /* Mismo alto que los botones de la pantalla de inicio (JUGAR, separacion y la fila de abajo). */
+      .pb-carga-abajo {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        width: 100%;
+        max-width: 24rem;
+        height: 8.75rem;
+        margin-top: -4rem;
+      }
+      .pb-carga-barra {
+        box-sizing: border-box;
+        width: 100%;
+        height: 1.75rem;
+        padding: 3px;
+        border: 3px solid #2a1606;
+        border-radius: 999px;
+        background: #1b2236;
+        box-shadow: 0 4px 0 #2a1606, 0 10px 18px rgba(20, 8, 30, 0.45);
+      }
+      .pb-carga-relleno {
+        width: 0;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #ffe066 0%, #fbbf24 45%, #f59e0b 75%, #e07b0c 100%);
+        box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6);
+        transition: width 0.15s linear;
+      }
+      .pb-carga-texto {
+        margin: 0;
+        color: #fff;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-align: center;
+        text-shadow: 0 2px 0 #2a1606, 2px 0 0 #2a1606, -2px 0 0 #2a1606, 0 -2px 0 #2a1606;
+      }
+      .pb-carga-reintentar {
+        min-height: 2.75rem;
+        padding: 0 1.5rem;
+        border: 3px solid #0b0f1a;
+        border-radius: 0.75rem;
+        background: linear-gradient(180deg, #34405e 0%, #232c45 55%, #1b2236 100%);
+        color: #f4ecda;
+        font: inherit;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+      }
+      .pb-carga-reintentar[hidden] {
+        display: none;
+      }
+      .pb-carga-pie {
+        margin: 1.25rem 0 0;
+        color: rgba(250, 236, 210, 0.85);
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.3em;
+        text-align: center;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pb-carga-relleno {
+          transition: none;
+        }
+      }
+    </style>
     <title>Pase de Batalla</title>
   </head>
   <body>
+    <div id="pb-carga" hidden>
+      <img alt="" class="pb-carga-fondo" src="/inicio/fondo.webp" />
+      <div class="pb-carga-columna">
+        <img alt="Hecho en Díaz Ordaz, Tamaulipas" class="pb-carga-logo" src="/inicio/logo.webp" />
+        <div class="pb-carga-isla"><img alt="" src="/inicio/isla.webp" /></div>
+        <div class="pb-carga-abajo">
+          <div aria-label="Cargando la app" aria-valuemax="100" aria-valuemin="0" aria-valuenow="0" class="pb-carga-barra" role="progressbar">
+            <div class="pb-carga-relleno"></div>
+          </div>
+          <p aria-live="polite" class="pb-carga-texto">CARGANDO...</p>
+          <button class="pb-carga-reintentar" hidden type="button">REINTENTAR</button>
+        </div>
+        <p class="pb-carga-pie">DÍAZ ORDAZ · TAMAULIPAS</p>
+      </div>
+    </div>
+    <!-- Controla la pantalla de carga. Solo aparece si la app tarda mas de medio segundo en abrir; asi, en una
+         conexion rapida no se ve. La barra avanza hacia un tope que sube cuando llega el codigo de la app
+         (src/lib/pantallaDeCarga.ts avisa) y se llena cuando la primera pantalla ya esta dibujada. -->
+    <script>
+      ;(function () {
+        var pantalla = document.getElementById('pb-carga')
+        var barra = pantalla.querySelector('.pb-carga-barra')
+        var relleno = pantalla.querySelector('.pb-carga-relleno')
+        var texto = pantalla.querySelector('.pb-carga-texto')
+        var reintentar = pantalla.querySelector('.pb-carga-reintentar')
+        var avance = 0
+        var tope = 70
+        var lista = false
+        var visible = false
+        var reloj = null
+
+        function pintar() {
+          relleno.style.width = avance + '%'
+          barra.setAttribute('aria-valuenow', String(Math.round(avance)))
+        }
+
+        function quitar() {
+          clearTimeout(espera)
+          clearTimeout(tardanza)
+          clearInterval(reloj)
+          pantalla.remove()
+        }
+
+        var espera = setTimeout(function () {
+          if (lista) return
+          visible = true
+          pantalla.hidden = false
+          pintar()
+          reloj = setInterval(function () {
+            avance += (tope - avance) * 0.05
+            pintar()
+          }, 100)
+        }, 500)
+
+        // Si en 25 segundos no termino (sin conexion, o el servidor no responde), se dice y se ofrece reintentar.
+        var tardanza = setTimeout(function () {
+          if (lista) return
+          texto.textContent = 'ESTÁ TARDANDO MÁS DE LO NORMAL. REVISA TU CONEXIÓN.'
+          reintentar.hidden = false
+        }, 25000)
+
+        reintentar.addEventListener('click', function () {
+          window.location.reload()
+        })
+
+        window.__pbCarga = {
+          codigo: function () {
+            tope = 94
+          },
+          lista: function () {
+            if (lista) return
+            lista = true
+            if (!visible) return quitar()
+            clearInterval(reloj)
+            avance = 100
+            pintar()
+            setTimeout(quitar, 300)
+          },
+        }
+      })()
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

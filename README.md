@@ -384,6 +384,7 @@ Los avisos `PIEZA_REGALO` que se guardaron antes (tipo `App\Notifications\GiftPi
 
 Rutas funcionales iniciales:
 
+- /welcome (pantalla de inicio, solo sin sesion; ver "Pantalla de inicio y de carga")
 - /login
 - /register (arriba del formulario se elige el tema, Oscuro o Claro; ver "Tema claro y oscuro")
 - /forgot-password
@@ -424,7 +425,19 @@ La ruta /battle-pass muestra el nivel actual y su insignia, lo que hay por recla
 
 Al canjear un QR, si el cliente sube de nivel se le avisa y se le lleva al pase. El inicio avisa cuando hay bonos sin reclamar, el perfil muestra la insignia junto al nivel y el historial distingue los «Bonos de nivel». La devolucion de un canje cancelado aparece como «Devolución de puntos», con su motivo si lo tiene (por ejemplo, que el negocio se suspendio).
 
-El cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela. Con la app abierta sube el numero de la campana del inicio, aparece un aviso emergente y suena el timbre (con vibracion en Android); el sonido se puede apagar en /notifications. Tocar un aviso, en la lista o en el emergente, lo marca como leido y lleva a /redemptions, donde un canje cancelado muestra su motivo. Tambien le avisa cuando un negocio le regala una pieza para su isla; ese aviso lleva a /island. Con la app cerrada no llega nada: los avisos push quedan para despues del despliegue.
+El cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela. Con la app abierta sube el numero de la campana del inicio, aparece un aviso emergente y suena el timbre (con vibracion en Android); el sonido se puede apagar en /notifications. Tocar un aviso, en la lista o en el emergente, lo marca como leido y lleva a /redemptions, donde un canje cancelado muestra su motivo. Con la app cerrada no llega nada: los avisos push quedan para despues del despliegue.
+
+### Pantalla de inicio y de carga
+
+/welcome es la pantalla de inicio de quien no tiene sesion, con estilo de juego: el atardecer sobre el rio Bravo de fondo, el letrero "Hecho en Díaz Ordaz · Tamaulipas" arriba, la isla de la ciudad (tanque de agua, plaza, iglesia y el rio) en medio y, abajo, "COMENZAR" (lleva a crear cuenta), "INICIAR SESIÓN" y "CREAR CUENTA". Con sesion se salta y entra a /home, como antes. Es una ilustracion y se ve igual en los dos temas; los botones estan hechos en codigo (`SplashPage.tsx`), no son imagenes.
+
+Las imagenes estan en `apps/user-app/public/inicio/` (`fondo.webp`, `logo.webp` e `isla.webp`, unos 420 KB en total). Se guardan al instalar la PWA, para que la pantalla aparezca de inmediato.
+
+La pantalla de carga es la misma escena sin botones, con una barra y "CARGANDO...". Esta escrita en `apps/user-app/index.html` (no en React), para verse antes de que llegue el codigo de la app:
+
+- Solo aparece si la app tarda mas de medio segundo en abrir; en una conexion rapida no se ve.
+- La barra avanza sola hacia un tope: 70 % mientras llega el codigo de la app y 94 % cuando ya llego (`avisarCodigoCargado` en `src/lib/pantallaDeCarga.ts`). Se llena y se quita cuando la primera pantalla ya esta dibujada completa (`FinDeCarga`, dentro del mismo `Suspense` que la pantalla en `AppLayout.tsx`; si la pantalla se descarga aparte, como /home, espera a que llegue). El navegador no dice cuanto falta de cada archivo, asi que la barra indica avance, no un porcentaje exacto.
+- Si a los 25 segundos no termino, dice "ESTÁ TARDANDO MÁS DE LO NORMAL. REVISA TU CONEXIÓN." y muestra "REINTENTAR", que recarga la pagina.
 
 ### Islas flotantes por nivel
 
@@ -597,9 +610,9 @@ Protecciones que no son de una pantalla en particular. Las pruebas estan en `bac
 
 ### En las apps
 
-- Politica de seguridad de contenido (CSP): al compilar (`npm run build`), `packages/shared/vite/politica-de-contenido.mts` agrega a `index.html` una etiqueta `<meta http-equiv="Content-Security-Policy">`. La pagina solo puede cargar programas, estilos y tipografias de su propio origen, imagenes propias y de la API, y conectarse a la API (`VITE_API_URL`). El unico programa escrito dentro de `index.html` (el que pone el tema antes de pintar) se autoriza por su huella sha256, que se recalcula en cada compilacion (con los saltos de linea como LF, igual que el navegador: en Windows git deja `index.html` con CRLF y sin esa conversion el programa del tema quedaba bloqueado). En desarrollo (`npm run dev`) no hay CSP, porque el servidor de Vite inserta programas propios que la politica bloquearia: **hay que probar la app compilada** (`npm run build` y `npm run preview`) antes de publicar cualquier cambio que cargue algo de un servidor nuevo.
+- Politica de seguridad de contenido (CSP): al compilar (`npm run build`), `packages/shared/vite/politica-de-contenido.mts` agrega a `index.html` una etiqueta `<meta http-equiv="Content-Security-Policy">`. La pagina solo puede cargar programas, estilos y tipografias de su propio origen, imagenes propias y de la API, y conectarse a la API (`VITE_API_URL`). Los programas escritos dentro de `index.html` (el que pone el tema antes de pintar y, en la app de clientes, el de la pantalla de carga) se autorizan por su huella sha256, que se recalcula en cada compilacion (con los saltos de linea como LF, igual que el navegador: en Windows git deja `index.html` con CRLF y sin esa conversion el programa del tema quedaba bloqueado). En desarrollo (`npm run dev`) no hay CSP, porque el servidor de Vite inserta programas propios que la politica bloquearia: **hay que probar la app compilada** (`npm run build` y `npm run preview`) antes de publicar cualquier cambio que cargue algo de un servidor nuevo.
 - Tipografias en el proyecto (`packages/shared/src/fonts`): Nunito, Rajdhani y JetBrains Mono ya no se piden a Google Fonts. Las apps no llaman a ningun servidor que no sea el suyo y la API, funcionan sin conexion con sus tipografias y la IP de quien las usa no sale hacia un tercero. Licencia SIL Open Font License 1.1 (archivos `OFL-*.txt` de esa carpeta).
-- Manifest de la PWA con iconos (192, 512 y "maskable" de 512), `id`, `scope`, descripcion e idioma, mas el icono para iPhone (`apple-touch-icon.png`). Sin iconos el navegador no ofrecia instalar la app. El dibujo es el emblema que ya muestran las apps (la isla de la bienvenida y la tienda del acceso al panel); se generan con `design/iconos/generar_iconos.mjs` y se pueden reemplazar por un logotipo propio conservando nombres y tamaños.
+- Manifest de la PWA con iconos (192, 512 y "maskable" de 512), `id`, `scope`, descripcion e idioma, mas el icono para iPhone (`apple-touch-icon.png`). Sin iconos el navegador no ofrecia instalar la app. El dibujo es el emblema de las apps (la isla, y la tienda del acceso al panel); se generan con `design/iconos/generar_iconos.mjs` y se pueden reemplazar por un logotipo propio conservando nombres y tamaños.
 - Las fotos se recodifican en el navegador antes de subirlas (`packages/shared/src/image.ts`): eso tambien les quita los datos EXIF (por ejemplo, la ubicacion donde se tomo). El servidor valida tipo, peso y medidas, y las vuelve a codificar (ver "En el servidor").
 
 ### Cabeceras del alojamiento
@@ -615,7 +628,7 @@ Permissions-Policy: camera=(self), microphone=(), geolocation=()
 Content-Security-Policy: frame-ancestors 'none'
 ```
 
-`camera=(self)` es por el lector de QR de la app del cliente; el panel puede llevar `camera=()`. Si el alojamiento reescribe o comprime el HTML (algunos CDN lo hacen), hay que desactivarlo para `index.html`: cambiaria la huella del programa del tema y el navegador lo bloquearia.
+`camera=(self)` es por el lector de QR de la app del cliente; el panel puede llevar `camera=()`. Si el alojamiento reescribe o comprime el HTML (algunos CDN lo hacen), hay que desactivarlo para `index.html`: cambiaria la huella de los programas escritos en el (el del tema y el de la pantalla de carga) y el navegador los bloquearia.
 
 ### Antes de publicar
 
