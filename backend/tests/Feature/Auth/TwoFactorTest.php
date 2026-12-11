@@ -115,6 +115,37 @@ class TwoFactorTest extends TestCase
         $this->assertSame(0, $general->tokens()->count());
     }
 
+    public function test_with_the_switch_off_the_general_admin_enters_with_just_the_password(): void
+    {
+        // ADMIN_TWO_FACTOR=false: solo para pruebas o demostraciones (scripts/presentacion.ps1).
+        config(['auth.admin_two_factor' => false]);
+
+        $withoutIt = $this->makeUser($this->generalRole, 'sin@example.com');
+        $withIt = $this->makeUser($this->generalRole, 'con@example.com');
+        $withIt->forceFill([
+            'dos_factores_secreto' => Totp::generateSecret(),
+            'dos_factores_activado_en' => now(),
+            'dos_factores_codigos_respaldo' => [Hash::make('AAAABBBB')],
+        ])->save();
+
+        foreach (['sin@example.com' => $withoutIt, 'con@example.com' => $withIt] as $email => $general) {
+            $login = $this->login($email)
+                ->assertOk()
+                ->assertJsonPath('message', 'Inicio de sesión correcto.')
+                ->assertJsonMissingPath('data.dos_factores')
+                ->assertJsonMissingPath('data.user.dos_factores_activo');
+            $token = $login->json('data.token');
+            $this->assertSame(['*'], $general->tokens()->sole()->abilities);
+
+            $this->as($token)->getJson('/api/statistics')->assertOk();
+            $this->as($token)->getJson('/api/auth/me')->assertOk()->assertJsonMissingPath('data.dos_factores_activo');
+        }
+
+        // Con el interruptor encendido (lo normal) la cuenta que ya la tenia vuelve a pedir el codigo.
+        config(['auth.admin_two_factor' => true]);
+        $this->login('con@example.com')->assertOk()->assertJsonStructure(['data' => ['dos_factores']])->assertJsonMissingPath('data.token');
+    }
+
     public function test_setting_it_up_gives_a_full_session_and_recovery_codes(): void
     {
         $general = $this->makeUser($this->generalRole, 'general@example.com');

@@ -18,6 +18,16 @@ export default defineConfig({
   server: {
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), sharedDir] },
   },
+  // Modo presentacion (scripts/presentacion.ps1): la app compilada se sirve con `vite preview` detras de un tunel
+  // de Cloudflare. Las llamadas a /api se pasan a la API de la laptop por la misma direccion, asi el celular no
+  // necesita llegar a localhost. El Host y los X-Forwarded-* del tunel pasan tal cual: la API los usa para armar
+  // las direcciones de las fotos con https y el dominio del tunel (TRUSTED_PROXIES=127.0.0.1).
+  preview: {
+    allowedHosts: ['.trycloudflare.com'],
+    proxy: {
+      '/api': { target: process.env.PB_API_PROXY ?? 'http://127.0.0.1:8000', changeOrigin: false },
+    },
+  },
   // three.js (la isla 3D) pesa unos 600 kB sin comprimir; va en su propio archivo y solo se descarga cuando hay
   // una isla en pantalla, asi que no se avisa por ese tamaño.
   build: { chunkSizeWarningLimit: 650 },

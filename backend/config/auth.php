@@ -126,4 +126,17 @@ return [
 
     'check_leaked_passwords' => (bool) env('PASSWORD_CHECK_LEAKS', true),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Verificacion en dos pasos del administrador general
+    |--------------------------------------------------------------------------
+    |
+    | Es obligatoria (true). Solo se apaga en pruebas o demostraciones puntuales
+    | (scripts/presentacion.ps1 la apaga para la API que arranca); en produccion
+    | debe quedar encendida.
+    |
+    */
+
+    'admin_two_factor' => filter_var(env('ADMIN_TWO_FACTOR', true), FILTER_VALIDATE_BOOLEAN),
+
 ];

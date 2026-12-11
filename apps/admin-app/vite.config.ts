@@ -18,6 +18,14 @@ export default defineConfig({
   server: {
     fs: { allow: [searchForWorkspaceRoot(process.cwd()), sharedDir] },
   },
+  // Modo presentacion (scripts/presentacion.ps1): igual que en la app del cliente, el panel compilado se sirve con
+  // `vite preview` detras de un tunel de Cloudflare y /api se pasa a la API de la laptop por la misma direccion.
+  preview: {
+    allowedHosts: ['.trycloudflare.com'],
+    proxy: {
+      '/api': { target: process.env.PB_API_PROXY ?? 'http://127.0.0.1:8000', changeOrigin: false },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
