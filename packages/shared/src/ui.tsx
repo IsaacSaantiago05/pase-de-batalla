@@ -1,7 +1,7 @@
 // Componentes visuales del diseño de Figma, comunes a user-app y admin-app.
 import { useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, PointerEvent, ReactNode } from 'react'
-import { alpha, dual, glow, shade, tone } from './colors'
+import { alpha, glow, shade, tone } from './colors'
 import type { Tone } from './colors'
 import { Icon } from './icons'
 import type { IconName } from './icons'
@@ -51,9 +51,6 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant
   size?: keyof typeof buttonSizes
 }
-
-// Fondo de las pantallas de acceso: el fondo de la app arriba que baja a un ambar del color del proyecto.
-export const GLOW_SCREEN_BACKGROUND = `linear-gradient(180deg, var(--pb-bg) 0%, var(--pb-bg) 35%, ${dual('#1a1408', '#fbf0d9')} 75%, ${dual('#2b1d06', '#f6dfae')} 100%)`
 
 // Boton principal con brillo: relleno claro arriba, halo de color alrededor y texto blanco.
 // El blanco solo no contrasta con el dorado claro: lleva un contorno oscuro del mismo tono para leerse bien.

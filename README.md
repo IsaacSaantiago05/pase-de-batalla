@@ -431,6 +431,8 @@ El cliente recibe un aviso cuando su canje se confirma, se entrega o se cancela.
 
 /welcome es la pantalla de inicio de quien no tiene sesion, con estilo de juego: el atardecer sobre el rio Bravo de fondo, el letrero "Hecho en Díaz Ordaz · Tamaulipas" arriba, la isla de la ciudad (tanque de agua, plaza, iglesia y el rio) en medio y, abajo, "COMENZAR" (lleva a crear cuenta), "INICIAR SESIÓN" y "CREAR CUENTA". Con sesion se salta y entra a /home, como antes. Es una ilustracion y se ve igual en los dos temas; los botones estan hechos en codigo (`SplashPage.tsx`), no son imagenes.
 
+Las pantallas de acceso (/login, /register, /forgot-password y /reset-password) usan el mismo estilo: el atardecer de fondo (se queda quieto al desplazar), el letrero arriba, el titulo en blanco con contorno y los mismos botones (dorado para la accion principal; oscuros para "CREAR CUENTA NUEVA" y "YA TENGO UNA CUENTA"). El formulario va en una tarjeta que si sigue el tema, para que los campos y los avisos se lean bien en claro y oscuro. Los botones estan en `apps/user-app/src/components/BotonesJuego.tsx`, compartidos con /welcome.
+
 Las imagenes estan en `apps/user-app/public/inicio/` (`fondo.webp`, `logo.webp` e `isla.webp`, unos 420 KB en total). Se guardan al instalar la PWA, para que la pantalla aparezca de inmediato.
 
 La pantalla de carga es la misma escena sin botones, con una barra y "CARGANDO...". Esta escrita en `apps/user-app/index.html` (no en React), para verse antes de que llegue el codigo de la app:
