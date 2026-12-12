@@ -49,7 +49,7 @@ export default defineConfig({
         ],
       },
       // Las imagenes de la pantalla de inicio y de carga si se guardan al instalar: se ven al abrir la app.
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'inicio/*.webp'],
+      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'inicio/*.webp'],
       manifest: {
         id: '/',
         name: 'Pase de Batalla',
@@ -59,10 +59,13 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        background_color: '#080c18',
+        // Android arma su pantalla de apertura con este color y el icono (no admite una imagen de fondo): es el
+        // morado del cielo de inicio/fondo.webp, que es lo que se ve justo despues (index.html).
+        background_color: '#4b4f86',
         theme_color: '#080c18',
-        // Generados con design/iconos/generar_iconos.mjs. El "maskable" llena todo el cuadro para que Android
-        // lo recorte a la forma de sus iconos.
+        // Generados con design/iconos/generar_iconos.mjs a partir de inicio/logo.webp. Los normales son el logo
+        // con fondo transparente (Android lo pone en medio de su pantalla de apertura); el "maskable" es el logo
+        // sobre el atardecer y llena todo el cuadro para que Android lo recorte a la forma de sus iconos.
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
