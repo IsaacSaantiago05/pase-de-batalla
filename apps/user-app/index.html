@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#080c18" />
@@ -138,6 +138,38 @@
         letter-spacing: 0.3em;
         text-align: center;
       }
+      /* La barra y su texto se muestran solo cuando la carga ya tardo (ver el programa de abajo). */
+      .pb-carga-abajo {
+        visibility: hidden;
+      }
+      #pb-carga.pb-carga-con-barra .pb-carga-abajo {
+        visibility: visible;
+      }
+      /* Apertura de la app instalada: el logo solo, en medio, sobre el atardecer. La barra, si hace falta, va
+         abajo sin mover el logo. */
+      #pb-carga.pb-carga-intro .pb-carga-fondo {
+        object-position: center;
+      }
+      #pb-carga.pb-carga-intro .pb-carga-columna {
+        justify-content: center;
+      }
+      #pb-carga.pb-carga-intro .pb-carga-isla,
+      #pb-carga.pb-carga-intro .pb-carga-pie {
+        display: none;
+      }
+      #pb-carga.pb-carga-intro .pb-carga-logo {
+        width: 86%;
+        max-height: 40dvh;
+      }
+      #pb-carga.pb-carga-intro .pb-carga-abajo {
+        position: absolute;
+        bottom: max(3rem, calc(env(safe-area-inset-bottom) + 2rem));
+        left: 50%;
+        width: calc(100% - 2rem);
+        height: auto;
+        margin: 0;
+        transform: translateX(-50%);
+      }
       @media (prefers-reduced-motion: reduce) {
         .pb-carga-relleno {
           transition: none;
@@ -162,8 +194,10 @@
         <p class="pb-carga-pie">DÍAZ ORDAZ · TAMAULIPAS</p>
       </div>
     </div>
-    <!-- Controla la pantalla de carga. Solo aparece si la app tarda mas de medio segundo en abrir; asi, en una
-         conexion rapida no se ve. La barra avanza hacia un tope que sube cuando llega el codigo de la app
+    <!-- Controla la pantalla de carga. En el navegador solo aparece si la app tarda mas de medio segundo en abrir;
+         asi, en una conexion rapida no se ve. En la app instalada (display-mode standalone) se ve desde el inicio
+         como apertura: el logo en medio sobre el atardecer, al menos un segundo, y la barra solo si tarda mas de
+         segundo y medio. La barra avanza hacia un tope que sube cuando llega el codigo de la app
          (src/lib/pantallaDeCarga.ts avisa) y se llena cuando la primera pantalla ya esta dibujada. -->
     <script>
       ;(function () {
@@ -177,6 +211,12 @@
         var lista = false
         var visible = false
         var reloj = null
+        // Tiempo minimo de la apertura de la app instalada, desde que se empezo a abrir (performance.now()).
+        var MINIMO = 1000
+        var intro = false
+        try {
+          intro = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
+        } catch (e) {}
 
         function pintar() {
           relleno.style.width = avance + '%'
@@ -190,16 +230,26 @@
           pantalla.remove()
         }
 
-        var espera = setTimeout(function () {
-          if (lista) return
-          visible = true
+        if (intro) {
+          pantalla.classList.add('pb-carga-intro')
           pantalla.hidden = false
-          pintar()
-          reloj = setInterval(function () {
-            avance += (tope - avance) * 0.05
+          visible = true
+        }
+
+        var espera = setTimeout(
+          function () {
+            if (lista) return
+            visible = true
+            pantalla.hidden = false
+            pantalla.classList.add('pb-carga-con-barra')
             pintar()
-          }, 100)
-        }, 500)
+            reloj = setInterval(function () {
+              avance += (tope - avance) * 0.05
+              pintar()
+            }, 100)
+          },
+          intro ? 1500 : 500,
+        )
 
         // Si en 25 segundos no termino (sin conexion, o el servidor no responde), se dice y se ofrece reintentar.
         var tardanza = setTimeout(function () {
@@ -220,10 +270,17 @@
             if (lista) return
             lista = true
             if (!visible) return quitar()
-            clearInterval(reloj)
-            avance = 100
-            pintar()
-            setTimeout(quitar, 300)
+            // La apertura de la app instalada dura al menos MINIMO; despues, si la barra se veia, se llena.
+            setTimeout(
+              function () {
+                clearInterval(reloj)
+                if (!pantalla.classList.contains('pb-carga-con-barra')) return quitar()
+                avance = 100
+                pintar()
+                setTimeout(quitar, 300)
+              },
+              intro ? Math.max(0, MINIMO - performance.now()) : 0,
+            )
           },
         }
       })()
