@@ -8,9 +8,10 @@ import type { CaptchaChallenge } from '@shared/captcha'
 import { AVISO_SIMPLIFICADO, LEGAL } from '@shared/legal'
 import { CasillaTerminos, TERMINOS_SIN_ACEPTAR } from '@shared/LegalAcceptance'
 import { ThemeChoice } from '@shared/ThemeSelector'
-import { BackButton, Button, GLOW_SCREEN_BACKGROUND, GlowButton, Icon, InputField, Notice } from '@shared/ui'
-import type { IconName } from '@shared/ui'
+import { dual } from '@shared/colors'
+import { InputField, Notice } from '@shared/ui'
 import { useGoBack } from '../components/AppLayout'
+import { BotonDorado, BotonOscuro, BotonVolver, CONTORNO, FONDO_RESPALDO, IconoMas, IconoUsuario, TEXTO_CON_CONTORNO } from '../components/BotonesJuego'
 import { PasswordRequirements } from '@shared/PasswordRequirements'
 import { ApiError, apiGet, apiPost, clearLoginNotice, readLoginNotice } from '../lib/api'
 import { APP_NAME, setSession } from '../lib/auth'
@@ -106,23 +107,50 @@ function focusFirstError(errors: FieldErrors, order: string[]) {
   if (first) document.getElementById(`auth-${first}`)?.focus()
 }
 
-// Marco comun de las pantallas de acceso: boton atras, icono, titulo dorado y subtitulo.
-function AuthShell({ icon, title, subtitle, children }: { icon: IconName; title: string; subtitle: string; children: ReactNode }) {
+// Marco comun de las pantallas de acceso, con el estilo de la pantalla de inicio: el atardecer de fondo, el letrero
+// "Hecho en Diaz Ordaz", el titulo con contorno y el formulario en una tarjeta. El fondo, el letrero y el titulo son
+// parte de la ilustracion (iguales en los dos temas); la tarjeta sigue el tema, para que los campos se lean bien.
+function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   const goBack = useGoBack('/welcome')
 
   return (
-    <div className="flex flex-1 flex-col" style={{ background: GLOW_SCREEN_BACKGROUND }}>
-      <div className="px-5 pt-5">
-        <BackButton onBack={goBack} />
+    <div className="relative flex flex-1 flex-col" style={{ background: FONDO_RESPALDO }}>
+      {/* El atardecer se queda quieto mientras el formulario se desplaza (el de crear cuenta es largo). */}
+      <div aria-hidden="true" className="pointer-events-none sticky top-0 -mb-[100dvh] h-dvh w-full overflow-hidden">
+        <img alt="" className="h-full w-full select-none object-cover object-top" draggable={false} src="/inicio/fondo.webp" />
       </div>
 
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-6 pb-8 pt-4">
-        <div className="flex flex-col items-center gap-2 pt-2">
-          <Icon className="text-6xl" color="var(--pb-icon-amber)" name={icon} style={{ filter: 'drop-shadow(0 0 16px rgba(245,158,11,0.35))' }} />
-          <h1 className="pb-text-gold text-center font-display text-3xl font-bold uppercase tracking-widest">{title}</h1>
-          <p className="text-sm text-ink-60">{subtitle}</p>
+      <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
+        <div className="flex items-start">
+          <BotonVolver onClick={goBack} />
         </div>
-        {children}
+
+        <div className="-mt-6 flex flex-col items-center gap-1">
+          <img
+            alt="Hecho en Díaz Ordaz, Tamaulipas"
+            className="w-[62%] max-w-[260px] select-none object-contain"
+            draggable={false}
+            src="/inicio/logo.webp"
+            style={{ maxHeight: '20dvh', filter: 'drop-shadow(0 6px 10px rgba(30,10,40,0.45))' }}
+          />
+          <h1 className="mt-1 text-center font-display text-3xl font-bold uppercase tracking-wide text-white" style={{ textShadow: TEXTO_CON_CONTORNO }}>
+            {title}
+          </h1>
+          <p className="text-center text-sm font-semibold" style={{ color: '#fff7e6', textShadow: `0 1px 2px ${CONTORNO}, 0 0 6px ${CONTORNO}` }}>
+            {subtitle}
+          </p>
+        </div>
+
+        <div
+          className="rounded-2xl p-5"
+          style={{
+            background: 'linear-gradient(180deg, var(--pb-card-1) 0%, var(--pb-card-2) 100%)',
+            border: `3px solid ${dual('#0b0f1a', CONTORNO)}`,
+            boxShadow: `0 5px 0 ${dual('#0b0f1a', CONTORNO)}, 0 14px 28px rgba(20,8,30,0.45)`,
+          }}
+        >
+          {children}
+        </div>
       </div>
     </div>
   )
@@ -190,7 +218,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthShell icon="island" subtitle="Continúa tu aventura" title="Iniciar Sesión">
+    <AuthShell subtitle="Continúa tu aventura" title="Iniciar Sesión">
       <form className="flex flex-col gap-8" noValidate onSubmit={onSubmit}>
         <div className="flex flex-col gap-4">
           <InputField
@@ -234,12 +262,12 @@ export function LoginPage() {
         {block && <AccessAppeal block={block} onSend={sendAppeal} />}
 
         <div className="flex flex-col gap-3">
-          <GlowButton className="w-full tracking-widest" disabled={sending} type="submit">
+          <BotonDorado disabled={sending} type="submit">
             {sending ? 'ENTRANDO...' : 'INICIAR SESIÓN'}
-          </GlowButton>
-          <Button className="w-full" onClick={() => navigate('/register')} variant="ghost">
-            Crear cuenta nueva
-          </Button>
+          </BotonDorado>
+          <BotonOscuro icono={<IconoMas />} onClick={() => navigate('/register')}>
+            CREAR CUENTA NUEVA
+          </BotonOscuro>
         </div>
       </form>
     </AuthShell>
@@ -311,7 +339,7 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthShell icon="sword" subtitle="Comienza tu aventura hoy" title="Crear Cuenta">
+    <AuthShell subtitle="Comienza tu aventura hoy" title="Crear Cuenta">
       <form className="flex flex-col gap-6" noValidate onSubmit={onSubmit}>
         {/* Quien llega por primera vez elige como ver la app; se guarda en este telefono y se cambia despues en Perfil. */}
         <ThemeChoice hint="Puedes cambiarlo cuando quieras en tu perfil." />
@@ -382,13 +410,14 @@ export function RegisterPage() {
 
         {error && <Notice tone="error">{error}</Notice>}
 
-        <GlowButton className="w-full tracking-widest" disabled={sending} type="submit">
-          {sending ? 'CREANDO...' : 'CREAR CUENTA'}
-        </GlowButton>
-
-        <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/login">
-          Ya tengo una cuenta
-        </Link>
+        <div className="flex flex-col gap-3">
+          <BotonDorado disabled={sending} type="submit">
+            {sending ? 'CREANDO...' : 'CREAR CUENTA'}
+          </BotonDorado>
+          <BotonOscuro icono={<IconoUsuario />} onClick={() => navigate('/login')}>
+            YA TENGO UNA CUENTA
+          </BotonOscuro>
+        </div>
       </form>
     </AuthShell>
   )
@@ -420,14 +449,14 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell icon="key" subtitle="Te enviaremos un enlace a tu correo" title="Recuperar Contraseña">
+    <AuthShell subtitle="Te enviaremos un enlace a tu correo" title="Recuperar Contraseña">
       <form className="flex flex-col gap-6" onSubmit={onSubmit}>
         <InputField autoComplete="email" label="Correo electrónico" onChange={(e) => setCorreo(e.target.value)} placeholder="tu@correo.com" type="email" value={correo} />
         {error && <Notice tone="error">{error}</Notice>}
         {message && <Notice tone="success">{message}</Notice>}
-        <GlowButton className="w-full tracking-widest" disabled={sending} type="submit">
+        <BotonDorado disabled={sending} type="submit">
           {sending ? 'ENVIANDO...' : 'ENVIAR'}
-        </GlowButton>
+        </BotonDorado>
         <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/login">
           Volver a iniciar sesión
         </Link>
@@ -487,12 +516,10 @@ export function ResetPasswordPage() {
   // Enlace abierto a medias (copiado incompleto, o se entro a la pantalla sin el enlace).
   if (!token || !correo) {
     return (
-      <AuthShell icon="shield" subtitle="Elige una contraseña nueva" title="Nueva Contraseña">
+      <AuthShell subtitle="Elige una contraseña nueva" title="Nueva Contraseña">
         <div className="flex flex-col gap-6">
           <Notice tone="error">El enlace para restablecer la contraseña no está completo. Ábrelo de nuevo desde el correo o pide uno nuevo.</Notice>
-          <GlowButton className="w-full tracking-widest" onClick={() => navigate('/forgot-password')}>
-            PEDIR UN ENLACE NUEVO
-          </GlowButton>
+          <BotonDorado onClick={() => navigate('/forgot-password')}>PEDIR UN ENLACE NUEVO</BotonDorado>
           <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/login">
             Volver a iniciar sesión
           </Link>
@@ -502,7 +529,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthShell icon="shield" subtitle="Elige una contraseña nueva" title="Nueva Contraseña">
+    <AuthShell subtitle="Elige una contraseña nueva" title="Nueva Contraseña">
       <form className="flex flex-col gap-6" noValidate onSubmit={onSubmit}>
         <div className="flex flex-col gap-4">
           <p className="rounded-xl px-4 py-3 text-center text-sm text-ink-60" style={{ background: 'var(--pb-veil-3)', border: '1px solid var(--pb-veil-6)' }}>
@@ -529,9 +556,9 @@ export function ResetPasswordPage() {
         {error && <Notice tone="error">{error}</Notice>}
         {message && <Notice tone="success">{message}</Notice>}
         {/* Despues de guardarla el boton se queda desactivado: el enlace ya se uso. */}
-        <GlowButton className="w-full tracking-widest" disabled={sending} type="submit">
+        <BotonDorado disabled={sending} type="submit">
           {message ? 'GUARDADA' : sending ? 'GUARDANDO...' : 'GUARDAR CONTRASEÑA'}
-        </GlowButton>
+        </BotonDorado>
         <Link className="inline-flex min-h-11 items-center justify-center text-sm font-semibold" style={{ color: 'var(--pb-gold-ink)' }} to="/login">
           Volver a iniciar sesión
         </Link>
