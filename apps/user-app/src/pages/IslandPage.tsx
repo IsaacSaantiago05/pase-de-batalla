@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import { alpha } from '@shared/colors'
 import { ISLANDS, islandForLevel } from '@shared/islands'
 import type { Island } from '@shared/islands'
-import { Button, Icon, IslandView, LoadingState, Notice, ProgressBar, ScreenHeader, SectionTitle } from '@shared/ui'
+import { Icon, IslandView, LoadingState, Notice, ProgressBar, SectionTitle } from '@shared/ui'
+import { BotonOscuro } from '../components/BotonesJuego'
+import { ScreenHeader } from '../components/Encabezado'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet } from '../lib/api'
 import { levelInfo } from '../lib/progress'
@@ -56,9 +58,9 @@ export function IslandPage() {
       {!cargando && error && (
         <div className="flex flex-col gap-3 px-5">
           <Notice tone="error">{error}</Notice>
-          <Button onClick={() => void cargar()} size="sm" variant="ghost">
+          <BotonOscuro className="w-full" compacto onClick={() => void cargar()}>
             VOLVER A INTENTAR
-          </Button>
+          </BotonOscuro>
         </div>
       )}
 

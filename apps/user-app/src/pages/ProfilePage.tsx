@@ -4,7 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { alpha, dual } from '@shared/colors'
 import { Dialog } from '@shared/Dialog'
 import { ThemeSelector } from '@shared/ThemeSelector'
-import { Button, ChevronRight, GlowButton, Icon, InputField, Notice, ScreenHeader, formatDate, formatPoints } from '@shared/ui'
+import { ChevronRight, Icon, InputField, Notice, formatDate, formatPoints } from '@shared/ui'
+import { BotonDorado, BotonOscuro, BotonRojo, BotonVerde } from '../components/BotonesJuego'
+import { ScreenHeader } from '../components/Encabezado'
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { PasswordRequirements } from '@shared/PasswordRequirements'
@@ -280,9 +282,9 @@ export function ProfilePage() {
                   <p className="mt-0.5 text-xs leading-relaxed text-ink-60">Verifícalo con el código que te enviamos para poder canjear recompensas.</p>
                 </div>
               </div>
-              <GlowButton className="w-full tracking-widest" onClick={verifyEmail} small>
+              <BotonDorado compacto onClick={verifyEmail}>
                 VERIFICAR CORREO
-              </GlowButton>
+              </BotonDorado>
             </div>
           </div>
         )}
@@ -324,9 +326,9 @@ export function ProfilePage() {
                         value={emailPassword}
                       />
                     )}
-                    <GlowButton className="w-full tracking-widest" small tone="green" type="submit">
+                    <BotonVerde compacto type="submit">
                       GUARDAR DATOS
-                    </GlowButton>
+                    </BotonVerde>
                   </form>
                 )}
 
@@ -356,9 +358,9 @@ export function ProfilePage() {
                       type="password"
                       value={passwordConfirmation}
                     />
-                    <GlowButton className="w-full tracking-widest" small tone="green" type="submit">
+                    <BotonVerde compacto type="submit">
                       CAMBIAR CONTRASEÑA
-                    </GlowButton>
+                    </BotonVerde>
                   </form>
                 )}
               </div>
@@ -367,16 +369,9 @@ export function ProfilePage() {
             {/* Tema claro u oscuro: se guarda en este telefono. */}
             <ThemeSelector className="mt-2" />
 
-            <button
-              className="mt-2 flex items-center gap-3 rounded-xl px-4 py-3.5 text-left transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={closing}
-              onClick={() => void logout()}
-              style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.2)' }}
-              type="button"
-            >
-              <Icon className="w-7 text-xl" name="logout" />
-              <span className="flex-1 text-sm font-bold text-red-hi">{closing ? 'Cerrando sesión...' : 'Cerrar sesión'}</span>
-            </button>
+            <BotonRojo className="mt-3" compacto disabled={closing} icono={<Icon color="currentColor" name="logout" />} onClick={() => void logout()}>
+              {closing ? 'CERRANDO SESIÓN...' : 'CERRAR SESIÓN'}
+            </BotonRojo>
 
             {/* Discreto y al final: es definitivo, y el dialogo lo explica antes de pedir la contraseña. */}
             <button className="mt-3 min-h-11 self-center px-4 text-sm font-semibold text-ink-40 underline underline-offset-4" onClick={() => setDeleteStep(1)} type="button">
@@ -392,28 +387,27 @@ export function ProfilePage() {
         footer={
           deleteStep === 2 ? (
             <>
-              <Button disabled={deleting} onClick={() => setDeleteStep(1)} size="sm" variant="ghost">
+              <BotonOscuro className="w-full" compacto disabled={deleting} onClick={() => setDeleteStep(1)}>
                 ATRÁS
-              </Button>
-              <Button disabled={deleting || deletePassword === ''} onClick={() => void deleteAccount()} size="sm" variant="danger">
+              </BotonOscuro>
+              <BotonRojo compacto disabled={deleting || deletePassword === ''} onClick={() => void deleteAccount()}>
                 {deleting ? 'ELIMINANDO...' : 'ELIMINAR DEFINITIVAMENTE'}
-              </Button>
+              </BotonRojo>
             </>
           ) : (
             <>
-              <Button onClick={closeDelete} size="sm" variant="ghost">
+              <BotonOscuro className="w-full" compacto onClick={closeDelete}>
                 CANCELAR
-              </Button>
-              <Button
+              </BotonOscuro>
+              <BotonRojo
+                compacto
                 onClick={() => {
                   setDeleteError('')
                   setDeleteStep(2)
                 }}
-                size="sm"
-                variant="danger"
               >
                 CONTINUAR
-              </Button>
+              </BotonRojo>
             </>
           )
         }

@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BusinessContact, BusinessCover, BusinessCoverSkeleton, BusinessLinks, businessAccent } from '@shared/business-profile'
 import type { BusinessProfile } from '@shared/business-profile'
-import { BackButton, Notice, ScreenHeader, SectionTitle, SkeletonCard, SkeletonGroup, SkeletonList } from '@shared/ui'
+import { Notice, SectionTitle, SkeletonCard, SkeletonGroup, SkeletonList } from '@shared/ui'
+import { BotonVolver } from '../components/BotonesJuego'
+import { ScreenHeader } from '../components/Encabezado'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, listData } from '../lib/api'
 import { RewardCard } from './RewardsPages'
@@ -56,11 +58,7 @@ export function BusinessProfilePage() {
       <Page>
         <SkeletonGroup label="Cargando negocio...">
           <BusinessCoverSkeleton
-            topLeft={
-              <div className="rounded-xl" data-theme="dark" style={{ background: 'rgba(8,12,24,0.7)', backdropFilter: 'blur(6px)' }}>
-                <BackButton onBack={goBack} />
-              </div>
-            }
+            topLeft={<BotonVolver onClick={goBack} />}
           />
           <div className="flex flex-col gap-3 px-5 pb-8 pt-5">
             <SkeletonCard lines={1} />
@@ -81,12 +79,8 @@ export function BusinessProfilePage() {
         logoUrl={business.logo_url}
         nombre={business.nombre}
         portadaUrl={business.portada_url}
-        topLeft={
-          // Fondo oscuro propio en los dos temas: el boton debe leerse sobre cualquier foto.
-          <div className="rounded-xl" data-theme="dark" style={{ background: 'rgba(8,12,24,0.7)', backdropFilter: 'blur(6px)' }}>
-            <BackButton onBack={goBack} />
-          </div>
-        }
+        // El boton oscuro de juego se lee sobre cualquier foto, en los dos temas.
+        topLeft={<BotonVolver onClick={goBack} />}
       />
 
       <div className="flex flex-col gap-5 px-5 pb-8 pt-5">

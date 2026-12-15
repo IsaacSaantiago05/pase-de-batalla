@@ -1,5 +1,6 @@
 import { alpha } from '@shared/colors'
-import { Icon, IslandView, ScreenHeader, SectionTitle } from '@shared/ui'
+import { Icon, IslandView, SectionTitle } from '@shared/ui'
+import { ScreenHeader } from '../components/Encabezado'
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 

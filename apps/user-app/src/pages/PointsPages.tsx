@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { dual } from '@shared/colors'
-import { EmptyState, FilterTabs, Icon, LevelBadge, Notice, ProgressBar, ScreenHeader, SectionTitle, Skeleton, SkeletonList, formatDate, formatPoints } from '@shared/ui'
+import { EmptyState, FilterTabs, Icon, LevelBadge, Notice, ProgressBar, SectionTitle, Skeleton, SkeletonList, formatDate, formatPoints } from '@shared/ui'
+import { ScreenHeader } from '../components/Encabezado'
 import { Page, useGoBack } from '../components/AppLayout'
 import { BadgeChip } from '../components/Badge'
 import { apiGet, listData } from '../lib/api'

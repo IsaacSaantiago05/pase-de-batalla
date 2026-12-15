@@ -10,7 +10,8 @@ import type { FormEvent } from 'react'
 import { Dialog } from './Dialog'
 import { LEGAL, PRIVACIDAD, TERMINOS, TextoLegal } from './legal'
 import type { DocumentoLegal } from './legal'
-import { Button, Icon, LoadingState, Notice } from './ui'
+import { BotonPrincipal, BotonSecundario } from './botones'
+import { Icon, LoadingState, Notice } from './ui'
 
 export const TERMINOS_SIN_ACEPTAR = 'Marca la casilla para aceptar los Términos y Condiciones y el Aviso de Privacidad.'
 
@@ -60,9 +61,9 @@ export function CasillaTerminos({ id, checked, onChange, error, disabled = false
 
       <Dialog
         footer={
-          <Button onClick={() => setAbierto(null)} size="sm" variant="ghost">
+          <BotonSecundario onClick={() => setAbierto(null)} size="sm">
             CERRAR
-          </Button>
+          </BotonSecundario>
         }
         onClose={() => setAbierto(null)}
         open={abierto !== null}
@@ -184,12 +185,12 @@ export function AceptarTerminos({ consultar, aceptar, onAceptado, onSalir }: Ace
         {error && <Notice tone="error">{error}</Notice>}
 
         <div className="flex flex-col gap-2">
-          <Button className="w-full tracking-widest" disabled={guardando} type="submit">
+          <BotonPrincipal className="w-full tracking-widest" disabled={guardando} type="submit">
             {guardando ? 'GUARDANDO...' : 'ACEPTAR Y CONTINUAR'}
-          </Button>
-          <Button className="w-full" disabled={guardando} onClick={onSalir} size="sm" variant="ghost">
+          </BotonPrincipal>
+          <BotonSecundario className="w-full" disabled={guardando} onClick={onSalir} size="sm">
             CERRAR SESIÓN
-          </Button>
+          </BotonSecundario>
         </div>
       </form>
     </div>

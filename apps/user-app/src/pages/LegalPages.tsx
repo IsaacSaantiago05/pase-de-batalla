@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { PRIVACIDAD, TERMINOS, TextoLegal } from '@shared/legal'
 import type { DocumentoLegal } from '@shared/legal'
-import { ScreenHeader } from '@shared/ui'
+import { ScreenHeader } from '../components/Encabezado'
 import { Page, useGoBack } from '../components/AppLayout'
 import { getSession } from '../lib/auth'
 
