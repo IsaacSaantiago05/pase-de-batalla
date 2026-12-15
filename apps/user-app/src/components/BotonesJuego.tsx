@@ -23,18 +23,32 @@ export const TEXTO_CON_CONTORNO = [
   `-2px -2px 0 ${CONTORNO}`,
 ].join(', ')
 
-type BotonProps = ButtonHTMLAttributes<HTMLButtonElement> & { icono?: ReactNode }
+// Mismo contorno con otro color y grosor (los botones compactos llevan uno mas delgado).
+function textoConContorno(color: string, px: number) {
+  return [`0 ${px}px 0 ${color}`, `${px}px 0 0 ${color}`, `-${px}px 0 0 ${color}`, `0 -${px}px 0 ${color}`, `${px}px ${px}px 0 ${color}`, `-${px}px ${px}px 0 ${color}`, `${px}px -${px}px 0 ${color}`, `-${px}px -${px}px 0 ${color}`].join(', ')
+}
 
-// Boton principal dorado. `grande` es el de la pantalla de inicio; el normal, el de los formularios.
-export function BotonDorado({ children, className = '', grande = false, icono, style, type = 'button', ...props }: BotonProps & { grande?: boolean }) {
+// `compacto`: para botones dentro de tarjetas y dialogos, o con textos largos.
+type BotonProps = ButtonHTMLAttributes<HTMLButtonElement> & { icono?: ReactNode; compacto?: boolean }
+
+// Colores del boton con relleno: el dorado de la pantalla de inicio y sus variantes verde (guardar) y rojo (peligro).
+const TONOS = {
+  dorado: { relleno: 'linear-gradient(180deg, #ffe066 0%, #fbbf24 45%, #f59e0b 75%, #e07b0c 100%)', contorno: CONTORNO, sombra: 'rgba(160,72,0,0.45)' },
+  verde: { relleno: 'linear-gradient(180deg, #a7f3c0 0%, #4ade80 40%, #16a34a 78%, #0f7a37 100%)', contorno: '#06240f', sombra: 'rgba(5,80,30,0.45)' },
+  rojo: { relleno: 'linear-gradient(180deg, #ffb4a8 0%, #f87171 40%, #dc2626 78%, #a51b1b 100%)', contorno: '#2a0606', sombra: 'rgba(120,10,10,0.45)' },
+}
+
+function BotonColor({ children, className = '', compacto = false, grande = false, icono, style, tono, type = 'button', ...props }: BotonProps & { grande?: boolean; tono: keyof typeof TONOS }) {
+  const { relleno, contorno, sombra } = TONOS[tono]
+  const tamano = grande ? 'h-[4.5rem] gap-4 text-[2.5rem] rounded-2xl' : compacto ? 'min-h-12 gap-2 px-3 py-2 text-lg rounded-xl' : 'min-h-14 gap-3 px-3 py-2 text-2xl rounded-2xl'
   return (
     <button
-      className={`flex w-full items-center justify-center rounded-2xl font-display font-bold leading-none tracking-wide text-white transition-transform enabled:active:translate-y-1 disabled:opacity-60 ${grande ? 'h-[4.5rem] gap-4 text-[2.5rem]' : 'min-h-14 gap-3 px-3 text-2xl'} ${className}`}
+      className={`flex w-full items-center justify-center text-center font-display font-bold leading-none tracking-wide text-white transition-transform enabled:active:translate-y-1 disabled:cursor-not-allowed disabled:opacity-60 ${tamano} ${className}`}
       style={{
-        background: 'linear-gradient(180deg, #ffe066 0%, #fbbf24 45%, #f59e0b 75%, #e07b0c 100%)',
-        border: `3px solid ${CONTORNO}`,
-        boxShadow: `inset 0 3px 0 rgba(255,255,255,0.6), inset 0 -5px 0 rgba(160,72,0,0.45), 0 5px 0 ${CONTORNO}, 0 10px 18px rgba(20,8,30,0.45)`,
-        textShadow: TEXTO_CON_CONTORNO,
+        background: relleno,
+        border: `3px solid ${contorno}`,
+        boxShadow: `inset 0 3px 0 rgba(255,255,255,0.6), inset 0 -5px 0 ${sombra}, 0 ${compacto ? 4 : 5}px 0 ${contorno}, 0 10px 18px rgba(20,8,30,0.4)`,
+        textShadow: textoConContorno(contorno, compacto ? 1.5 : 2),
         ...style,
       }}
       type={type}
@@ -46,11 +60,26 @@ export function BotonDorado({ children, className = '', grande = false, icono, s
   )
 }
 
+// Boton principal dorado. `grande` es el de la pantalla de inicio; el normal, el de los formularios.
+export function BotonDorado(props: BotonProps & { grande?: boolean }) {
+  return <BotonColor tono="dorado" {...props} />
+}
+
+// Acciones de guardar o confirmar algo que salio bien.
+export function BotonVerde(props: BotonProps) {
+  return <BotonColor tono="verde" {...props} />
+}
+
+// Acciones de peligro (eliminar, reintentar tras un error, cerrar sesion).
+export function BotonRojo(props: BotonProps) {
+  return <BotonColor tono="rojo" {...props} />
+}
+
 // Boton oscuro de la fila de abajo de la pantalla de inicio: icono y texto claros sobre azul noche.
-export function BotonOscuro({ children, className = '', icono, style, type = 'button', ...props }: BotonProps) {
+export function BotonOscuro({ children, className = '', compacto = false, icono, style, type = 'button', ...props }: BotonProps) {
   return (
     <button
-      className={`flex min-h-14 items-center justify-center gap-2 rounded-xl px-2 font-display text-base font-bold leading-tight tracking-wide transition-transform enabled:active:translate-y-0.5 disabled:opacity-60 ${className}`}
+      className={`flex items-center justify-center gap-2 rounded-xl text-center font-display font-bold leading-tight tracking-wide transition-transform enabled:active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 ${compacto ? 'min-h-11 px-3 py-1.5 text-sm' : 'min-h-14 px-2 text-base'} ${className}`}
       style={{
         background: 'linear-gradient(180deg, #34405e 0%, #232c45 55%, #1b2236 100%)',
         border: `3px solid ${CONTORNO_OSCURO}`,

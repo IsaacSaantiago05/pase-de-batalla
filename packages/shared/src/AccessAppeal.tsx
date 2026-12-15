@@ -6,7 +6,8 @@
 import { useState } from 'react'
 import { ApiError } from './api'
 import { Dialog } from './Dialog'
-import { Button, FieldLabel, Icon, Notice, formatDate } from './ui'
+import { BotonPrincipal, BotonSecundario } from './botones'
+import { FieldLabel, Icon, Notice, formatDate } from './ui'
 
 export type AccessBlock = {
   // CUENTA: la cuenta esta desactivada. NEGOCIO: el negocio de un administrador esta suspendido.
@@ -103,21 +104,21 @@ export function AccessAppeal({ block, onSend }: AccessAppealProps) {
       )}
 
       {block.puede_apelar && (
-        <Button className="w-full tracking-widest" onClick={openForm} size="sm" variant="ghost">
+        <BotonSecundario className="w-full tracking-widest" onClick={openForm} size="sm">
           {appeal === null ? 'APELAR' : 'APELAR DE NUEVO'}
-        </Button>
+        </BotonSecundario>
       )}
 
       <Dialog
         busy={sending}
         footer={
           <>
-            <Button disabled={sending} onClick={() => setOpen(false)} size="sm" variant="ghost">
+            <BotonSecundario disabled={sending} onClick={() => setOpen(false)} size="sm">
               CANCELAR
-            </Button>
-            <Button disabled={sending} onClick={() => void submit()} size="sm">
+            </BotonSecundario>
+            <BotonPrincipal disabled={sending} onClick={() => void submit()} size="sm">
               {sending ? 'ENVIANDO...' : 'ENVIAR APELACIÓN'}
-            </Button>
+            </BotonPrincipal>
           </>
         }
         onClose={() => setOpen(false)}

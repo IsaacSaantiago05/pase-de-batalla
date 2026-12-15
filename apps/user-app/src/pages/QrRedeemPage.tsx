@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode'
 import { dual } from '@shared/colors'
 import { islandForLevel } from '@shared/islands'
-import { Button, GlowButton, Icon, Notice, ScreenHeader, formatPoints } from '@shared/ui'
+import { Icon, Notice, formatPoints } from '@shared/ui'
+import { ScreenHeader } from '../components/Encabezado'
+import { BotonDorado, BotonOscuro, BotonRojo } from '../components/BotonesJuego'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiPost } from '../lib/api'
 
@@ -191,18 +193,20 @@ export function QrRedeemPage() {
 
         <div className="flex w-full max-w-sm flex-col gap-3">
           {result.nivel > result.nivel_anterior && (
-            <GlowButton className="w-full tracking-widest" onClick={() => navigate('/battle-pass')}>
-              IR AL PASE
-            </GlowButton>
+            <BotonDorado onClick={() => navigate('/battle-pass')}>IR AL PASE</BotonDorado>
           )}
           {newIsland && (
-            <Button className="w-full tracking-widest" onClick={() => navigate('/island')} variant="ghost">
+            <BotonOscuro className="w-full" onClick={() => navigate('/island')}>
               VER MI ISLA
-            </Button>
+            </BotonOscuro>
           )}
-          <Button className="w-full tracking-widest" onClick={() => navigate('/home')} size="lg" variant={result.nivel > result.nivel_anterior ? 'ghost' : 'gold'}>
-            CONTINUAR
-          </Button>
+          {result.nivel > result.nivel_anterior ? (
+            <BotonOscuro className="w-full" onClick={() => navigate('/home')}>
+              CONTINUAR
+            </BotonOscuro>
+          ) : (
+            <BotonDorado onClick={() => navigate('/home')}>CONTINUAR</BotonDorado>
+          )}
         </div>
       </Page>
     )
@@ -225,9 +229,7 @@ export function QrRedeemPage() {
         </div>
 
         <div className="flex w-full max-w-sm flex-col gap-3">
-          <Button className="w-full tracking-widest" onClick={retry} variant="danger">
-            INTENTAR NUEVAMENTE
-          </Button>
+          <BotonRojo onClick={retry}>INTENTAR NUEVAMENTE</BotonRojo>
           <button className="text-center text-sm font-semibold text-ink-40" onClick={goBack} type="button">
             Volver atrás
           </button>
@@ -276,13 +278,13 @@ export function QrRedeemPage() {
         <div className="flex w-full max-w-sm flex-col gap-3">
           {cameraError && <Notice tone="error">{cameraError}</Notice>}
           {isScanning ? (
-            <Button className="w-full" onClick={() => void stopScanner()} variant="ghost">
+            <BotonOscuro className="w-full" onClick={() => void stopScanner()}>
               DETENER CÁMARA
-            </Button>
+            </BotonOscuro>
           ) : (
-            <GlowButton className="w-full tracking-widest" disabled={redeeming} onClick={() => void startScanner()}>
+            <BotonDorado disabled={redeeming} onClick={() => void startScanner()}>
               ACTIVAR CÁMARA
-            </GlowButton>
+            </BotonDorado>
           )}
         </div>
       </div>

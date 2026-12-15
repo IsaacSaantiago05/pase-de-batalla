@@ -1,4 +1,5 @@
-import { Icon, ScreenHeader, SectionTitle } from '@shared/ui'
+import { Icon, SectionTitle } from '@shared/ui'
+import { ScreenHeader } from '../components/Encabezado'
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 

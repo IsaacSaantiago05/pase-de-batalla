@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { alpha, dual, glow } from '@shared/colors'
-import { Button, Icon, Notice, ScreenHeader, Skeleton, SkeletonGroup, formatPoints } from '@shared/ui'
+import { Icon, Notice, Skeleton, SkeletonGroup, formatPoints } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
+import { BotonDorado, BotonOscuro } from '../components/BotonesJuego'
+import { ScreenHeader } from '../components/Encabezado'
 import { apiGet, apiPost } from '../lib/api'
 import type { VerifyEmailState } from './VerifyEmailPage'
 
@@ -122,9 +124,7 @@ export function RewardDetailPage() {
           </p>
         </div>
         <div className="flex w-full max-w-sm flex-col gap-3">
-          <Button className="w-full tracking-widest" onClick={() => navigate('/redemptions')}>
-            VER MIS CANJES
-          </Button>
+          <BotonDorado onClick={() => navigate('/redemptions')}>VER MIS CANJES</BotonDorado>
           <button className="text-center text-sm font-semibold text-ink-40" onClick={() => navigate('/rewards')} type="button">
             Seguir explorando
           </button>
@@ -161,12 +161,12 @@ export function RewardDetailPage() {
           </div>
         </div>
         <div className="flex w-full max-w-sm flex-col gap-3">
-          <Button className="w-full tracking-widest" disabled={saving} onClick={() => void redeem()}>
+          <BotonDorado disabled={saving} onClick={() => void redeem()}>
             {saving ? 'CANJEANDO...' : 'CONFIRMAR CANJE'}
-          </Button>
-          <Button className="w-full" disabled={saving} onClick={() => setStep('detail')} variant="ghost">
+          </BotonDorado>
+          <BotonOscuro className="w-full" disabled={saving} onClick={() => setStep('detail')}>
             CANCELAR
-          </Button>
+          </BotonOscuro>
         </div>
       </Page>
     )
@@ -258,14 +258,14 @@ export function RewardDetailPage() {
                 // Ya le alcanza, pero su correo sigue sin verificar: es lo unico que le falta para canjear.
                 <div className="flex flex-col gap-3">
                   <Notice tone="info">Verifica tu correo para poder canjear recompensas. Solo toma un minuto.</Notice>
-                  <Button className="w-full tracking-widest" onClick={() => navigate('/verify-email', { state: { volver: location.pathname } satisfies VerifyEmailState })} size="lg">
+                  <BotonDorado onClick={() => navigate('/verify-email', { state: { volver: location.pathname } satisfies VerifyEmailState })}>
                     VERIFICAR CORREO
-                  </Button>
+                  </BotonDorado>
                 </div>
               ) : (
-                <Button className="w-full tracking-widest" onClick={() => setStep('confirm')} size="lg">
-                  CANJEAR POR {formatPoints(reward.puntos_requeridos)} PUNTOS <Icon className="ml-1" color="currentColor" name="pointsSolid" />
-                </Button>
+                <BotonDorado onClick={() => setStep('confirm')}>
+                  CANJEAR POR {formatPoints(reward.puntos_requeridos)} PUNTOS <Icon color="currentColor" name="pointsSolid" />
+                </BotonDorado>
               )}
             </div>
           </>

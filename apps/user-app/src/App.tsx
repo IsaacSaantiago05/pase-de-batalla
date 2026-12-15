@@ -1,6 +1,9 @@
 import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { BotonesProvider } from '@shared/botones'
+import type { BotonesApp } from '@shared/botones'
 import { AppLayout } from './components/AppLayout'
+import { BotonDorado, BotonOscuro } from './components/BotonesJuego'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { ForgotPasswordPage, LoginPage, RegisterPage, ResetPasswordPage } from './pages/AuthPages'
 import { PrivacyPage, TermsPage } from './pages/LegalPages'
@@ -42,8 +45,15 @@ const PROTECTED = [
   { path: '/about', element: <AboutPage /> },
 ]
 
+// Las pantallas comunes (terminos, apelacion) usan los botones de juego de esta app.
+const BOTONES: BotonesApp = {
+  Principal: (props) => <BotonDorado compacto {...props} />,
+  Secundario: ({ className = '', ...props }) => <BotonOscuro compacto className={`w-full ${className}`} {...props} />,
+}
+
 function App() {
   return (
+    <BotonesProvider botones={BOTONES}>
     <Routes>
       <Route element={<AppLayout />}>
         <Route path="/welcome" element={<SplashPage />} />
@@ -64,6 +74,7 @@ function App() {
         <Route path="*" element={<Navigate to="/home" replace />} />
       </Route>
     </Routes>
+    </BotonesProvider>
   )
 }
 

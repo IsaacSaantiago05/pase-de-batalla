@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { alpha, tone } from '@shared/colors'
-import { Button, ChevronRight, EmptyState, Icon, Notice, ScreenHeader, SkeletonList, StatusChip, formatDate, formatPoints, statusTone } from '@shared/ui'
+import { ChevronRight, EmptyState, Icon, Notice, SkeletonList, StatusChip, formatDate, formatPoints, statusTone } from '@shared/ui'
+import { BotonOscuro } from '../components/BotonesJuego'
+import { ScreenHeader } from '../components/Encabezado'
 import type { IconName } from '@shared/ui'
 import { Page, useGoBack } from '../components/AppLayout'
 import { apiGet, listData } from '../lib/api'
@@ -92,9 +94,9 @@ function usePagedList<T extends { id: number }>(url: (page: number) => string, e
 
 function MoreButton({ loading, onClick }: { loading: boolean; onClick: () => void }) {
   return (
-    <Button className="mt-4 w-full tracking-widest" disabled={loading} onClick={onClick} size="sm" variant="ghost">
+    <BotonOscuro className="mt-4 w-full" compacto disabled={loading} onClick={onClick}>
       {loading ? 'CARGANDO...' : 'VER MÁS'}
-    </Button>
+    </BotonOscuro>
   )
 }
 

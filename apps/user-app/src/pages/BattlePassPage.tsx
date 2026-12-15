@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { dual } from '@shared/colors'
-import { ChevronRight, ChipButton, EmptyState, GlowButton, Icon, Notice, ProgressBar, ScreenHeader, SectionTitle, Skeleton, SkeletonGroup, formatPoints } from '@shared/ui'
+import { ChevronRight, ChipButton, EmptyState, Icon, Notice, ProgressBar, SectionTitle, Skeleton, SkeletonGroup, formatPoints } from '@shared/ui'
+import { BotonDorado } from '../components/BotonesJuego'
+import { ScreenHeader } from '../components/Encabezado'
 import { Page, useGoBack } from '../components/AppLayout'
 import { BADGES, BadgeIcon, badgeInk, badgeName } from '../components/Badge'
 import { apiGet, apiPost } from '../lib/api'
@@ -231,9 +233,9 @@ export function BattlePassPage() {
                   </p>
                 </div>
               </div>
-              <GlowButton className="w-full tracking-widest" disabled={busy} onClick={() => void claim('all')} small>
+              <BotonDorado compacto disabled={busy} onClick={() => void claim('all')}>
                 {claiming === 'all' ? 'RECLAMANDO...' : 'RECLAMAR TODO'}
-              </GlowButton>
+              </BotonDorado>
             </section>
           )}
 

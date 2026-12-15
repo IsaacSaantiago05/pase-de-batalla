@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Button, GlowButton, Icon, InputField, LoadingState, Notice, ScreenHeader } from '@shared/ui'
+import { Icon, InputField, LoadingState, Notice } from '@shared/ui'
+import { BotonDorado, BotonOscuro, BotonVerde } from '../components/BotonesJuego'
+import { ScreenHeader } from '../components/Encabezado'
 import { Page, useGoBack } from '../components/AppLayout'
 import { ApiError, apiGet, apiPost } from '../lib/api'
 
@@ -135,9 +137,7 @@ export function VerifyEmailPage() {
                 Tu correo ya está confirmado. Puedes canjear recompensas.
               </p>
             </div>
-            <GlowButton className="w-full tracking-widest" onClick={leave} tone="green">
-              CONTINUAR
-            </GlowButton>
+            <BotonVerde onClick={leave}>CONTINUAR</BotonVerde>
           </>
         )}
 
@@ -178,17 +178,17 @@ export function VerifyEmailPage() {
                   style={{ fontFamily: 'var(--font-mono-game)', fontSize: '1.5rem', letterSpacing: '0.4em', textAlign: 'center' }}
                   value={code}
                 />
-                <GlowButton className="w-full tracking-widest" disabled={checking} type="submit">
+                <BotonDorado disabled={checking} type="submit">
                   {checking ? 'VERIFICANDO...' : 'VERIFICAR'}
-                </GlowButton>
-                <Button className="w-full" disabled={sending || wait > 0} onClick={() => void sendCode()} variant="ghost">
-                  {sending ? 'Enviando...' : wait > 0 ? `Reenviar código (${wait} s)` : 'Reenviar código'}
-                </Button>
+                </BotonDorado>
+                <BotonOscuro className="w-full" disabled={sending || wait > 0} onClick={() => void sendCode()}>
+                  {sending ? 'ENVIANDO...' : wait > 0 ? `REENVIAR CÓDIGO (${wait} S)` : 'REENVIAR CÓDIGO'}
+                </BotonOscuro>
               </form>
             ) : (
-              <GlowButton className="w-full tracking-widest" disabled={sending} onClick={() => void sendCode()}>
+              <BotonDorado disabled={sending} onClick={() => void sendCode()}>
                 {sending ? 'ENVIANDO...' : 'ENVIAR CÓDIGO'}
-              </GlowButton>
+              </BotonDorado>
             )}
 
             <button className="min-h-11 text-center text-sm font-semibold text-ink-40" onClick={leave} type="button">
